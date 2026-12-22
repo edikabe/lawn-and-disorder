@@ -59,7 +59,7 @@ Pour comparer deux réglages, conserver la campagne, le jour, la graine et les a
 
 ## Sauvegarde et maintenance
 
-Le navigateur conserve la progression dans `localStorage.winstonGarden` et le meilleur nombre de crottes ramassées en une manche dans `winstonDailyBest`. Les pièces et les multiplicateurs augmentent le solde, sans gonfler ce record. Le calendrier des jours à bonus persiste lors des nouvelles tentatives. Le debug ne réécrit aucune de ces deux clés.
+Le navigateur conserve la progression dans `localStorage.winstonGarden` et le meilleur nombre de crottes ramassées en une manche dans `winstonDailyBest`. Les sacs noués et les multiplicateurs augmentent le solde, sans gonfler ce record. Le calendrier des jours à bonus persiste lors des nouvelles tentatives. Le debug ne réécrit aucune de ces deux clés.
 
 Les rangs sont enregistrés par position dans un tableau. Pour ajouter une amélioration, conserver l’ordre des entrées existantes, compléter `extraRanks` et prévoir la lecture des anciennes sauvegardes. Vérifier les plafonds des deux campagnes.
 

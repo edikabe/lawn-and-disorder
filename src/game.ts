@@ -1,9 +1,9 @@
 import { debugForm } from './debug'
 import { context2D, required } from './dom'
 import {
+  drawBag,
   drawBones,
   drawFlies,
-  drawLoot,
   drawReward,
   drawRobot,
   landscape,
@@ -416,11 +416,11 @@ function forecast() {
     n +
     ' chat' +
     (n > 1 ? 's' : '') +
-    ' · Attention aux feintes ! Pièce d’or = +4'
+    ' · Attention aux feintes ! Sac noué = +4'
   )
 }
 
-let coin: (Point & { expires: number }) | null, coinAt: number, bonus: number
+let bag: (Point & { expires: number }) | null, bagAt: number, bonus: number
 function remoteSpot(origin: Point, minRange: number) {
   let bestSpot: Point = origin,
     quality = -Infinity
@@ -432,7 +432,7 @@ function remoteSpot(origin: Point, minRange: number) {
       dist(p, w) - 110,
       ...cats.map((a) => dist(a, p) - 55),
       ...piles.map((a) => dist(a, p) - 48),
-      coin ? dist(p, coin) - 60 : 99,
+      bag ? dist(p, bag) - 60 : 99,
       rare ? dist(p, rare) - 60 : 99,
       ...bones.map((b) => dist(p, b) - 55),
     )
@@ -445,19 +445,19 @@ function remoteSpot(origin: Point, minRange: number) {
   return bestSpot
 }
 function distractions() {
-  if (!coin && time >= coinAt && time < duration - 2.95) {
-    coin = { ...remoteSpot(w, 165), expires: time + 3 }
-    coinAt = time + 6 + roll()
+  if (!bag && time >= bagAt && time < duration - 2.95) {
+    bag = { ...remoteSpot(w, 165), expires: time + 3 }
+    bagAt = time + 6 + roll()
     beep(880, 1350)
-    say('Pièce d’or ! +4 en boutique')
+    say('Sac déjà plein ! +4')
   }
-  if (coin && time >= coin.expires) coin = null
-  if (coin && dist(w, coin) < 23) {
-    coin = null
+  if (bag && time >= bag.expires) bag = null
+  if (bag && dist(w, bag) < 23) {
+    bag = null
     bonus += 4
     bank += 4
     beep(820, 1850, 0.32)
-    speak('Quatre de plus !')
+    speak('Déjà emballé ? Merci !')
   }
 }
 // Seule la simulation écrit les positions. Le rendu lit les mêmes acteurs.
@@ -634,9 +634,9 @@ function start() {
   culprit = null
   piles = []
   time = cool = freeze = lost = earned = bonus = 0
-  coin = null
+  bag = null
   planReward()
-  coinAt = 3.6
+  bagAt = 3.6
   robot = levels[3]
     ? {
         ...pos(76, 120),
@@ -775,15 +775,15 @@ function shop() {
     (day === 1 && !plus ? '' : 's') +
     '</small></div>'
   let info =
-    earned || lost
+    earned || bonus || lost
       ? '+' +
         earned +
-        (bonus ? ` et +${bonus} en or` : ' ramassées') +
+        (bonus ? ` et +${bonus} de bonus` : ' ramassées') +
         ' · ' +
         lost +
         ' avalée' +
         (lost === 1 ? '' : 's')
-      : 'Chaque crotte vaut une pièce.'
+      : 'Une crotte vaut 1, un sac vaut 4.'
   if (extraPay) info = `Diamant ! +${extraPay} en prime`
   dialog(
     heading,
@@ -930,7 +930,7 @@ function aim(e: PointerEvent) {
   const hit = piles.find((p) => dist(pos(p.x, p.y - 12), pointer) < 25)
   if (hit) goal = pos(hit.x, hit.y)
   else
-    for (const obj of [rare, ...bones, coin])
+    for (const obj of [rare, ...bones, bag])
       if (obj && dist(pos(obj.x, obj.y - 13), goal) < 24) {
         goal = pos(obj.x, obj.y)
         break
@@ -1124,7 +1124,7 @@ function draw() {
     else pile(p.x, p.y, 2, time)
   }
 
-  drawLoot(coin, time)
+  drawBag(bag, time)
   drawBones(bones, lure, time)
   drawReward(rare, time, coffeeUntil, steakUntil, doublePay)
   const actors: (Walter | Dog | Cat | Robot)[] = [w, ...pack, ...cats]
@@ -1205,7 +1205,7 @@ function draw() {
   let caption = time < until ? msg : ''
   if (time < speechEnd) {
     const protectedObjects: Point[] = [...piles, ...bones]
-    for (const item of [coin, rare, lure, goal])
+    for (const item of [bag, rare, lure, goal])
       if (item) protectedObjects.push(item)
     if (!drawSpeech(speech, w, actors, protectedObjects) && !caption)
       caption = `« ${speech} »`

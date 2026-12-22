@@ -164,6 +164,14 @@ with sync_playwright() as pw:
     assert run('robot.target===piles[0] && robot.x>76 && earned===0')
     run('piles=[{...pos(180,120),ready:100}];for(let i=0;i<30;i++)update(.01)')
     assert run('!piles.length && earned===1 && robot.charge>6')
+    # Sealed bags grant shop credit, never a bite or a robot target.
+    run("""launch({...trial,day:1,plus:true,bank:0,reward:'off',levels:[0,0,0,1,0,0]})
+        cats=[];time=3.6;robot.charge=0;update(.01);draw()""")
+    assert run('bag && !d.target && !guest.target && !robot.target')
+    run('w.x=bag.x;w.y=bag.y;update(.01)')
+    assert run('!bag && bank===4 && earned===0 && bonus===4')
+    run('time=bagAt;distractions();time=bag.expires;distractions()')
+    assert run('!bag && bank===4')
     assert original == run('localStorage.winstonGarden')
     # Exercise the actual animation loop and embedded font without a server.
     offline = browser.new_context(offline=True)

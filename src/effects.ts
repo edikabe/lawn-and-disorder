@@ -61,31 +61,59 @@ export function rainfall(
   }
 }
 
-export function drawLoot(
-  coin: (Point & { expires: number }) | null,
+// Sac fermé, nœud jaune et empreinte blanche. Seul Walter peut le récupérer.
+const bagSprite = [
+  '....XXX...XXX....',
+  '...XwttX.XttdX...',
+  '...XdtwtXttddX...',
+  '....XXttttdXX....',
+  '.....XyyyyyX.....',
+  '.....XoooooX.....',
+  '....XattdttdX....',
+  '...XawttttttdX...',
+  '..XawttwtwtttdX..',
+  '..XatwtwtwtwtdX..',
+  '.XattwtttttwttdX.',
+  '.XattttwwwttttdX.',
+  '.XatttwwwwwttddX.',
+  '.XdttwwwwwwwtddX.',
+  '.XddtwwtttwwddDX.',
+  '..XddtttttdddDX..',
+  '...XDDDDDDDDDX...',
+  '....XXXXXXXXX....',
+]
+const bagColors: Palette = {
+  X: ink,
+  w: '#fffced',
+  a: '#7bfff3',
+  t: '#00b9bf',
+  d: '#00728b',
+  D: '#164868',
+  y: '#ffeb54',
+  o: '#ff8a28',
+}
+export function drawBag(
+  bag: (Point & { expires: number }) | null,
   time: number,
 ) {
-  if (!coin) return
-  const x = coin.x,
-    y = coin.y - 15 + Math.round(Math.sin(time * 7) * 2)
-  oval(x, coin.y, 12, 3, '#63973a')
-  for (const [size, col] of [
-    [12, ink],
-    [10, '#ff9126'],
-    [8, '#ffde37'],
-  ] as const)
-    oval(x, y, size, size, col)
-  r(x - 1, y - 6, 3, 12, '#ba641d')
-  r(x - 3, y - 4, 2, 3, '#ba641d')
-  r(x - 7, y - 7, 4, 2, '#fffbd9')
+  if (!bag) return
+  const x = bag.x,
+    y = bag.y - 19 + Math.round(Math.sin(time * 7) * 2)
+  oval(x, bag.y, 15, 3, '#24443866')
+  for (const [row, line] of bagSprite.entries()) {
+    for (const [column, key] of [...line].entries()) {
+      if (bagColors[key])
+        r(x - 17 + column * 2, y - 18 + row * 2, 2, 2, bagColors[key])
+    }
+  }
   for (const side of [-1, 1]) {
-    const sx = x + side * 15,
+    const sx = x + side * 18,
       sy = y + side * 7 + Math.sin(time * 10) * 3
     r(sx - 3, sy, 7, 1, 'white')
     r(sx, sy - 3, 1, 7, 'white')
   }
-  r(x - 13, coin.y + 4, 26, 4, ink)
-  r(x - 12, coin.y + 5, (24 * (coin.expires - time)) / 3, 2, '#ffd437')
+  r(x - 13, bag.y + 4, 26, 4, ink)
+  r(x - 12, bag.y + 5, (24 * (bag.expires - time)) / 3, 2, '#ffd437')
 }
 export function drawFlies(p: Pile, time: number) {
   for (let i = 0; i < 3; i++) {

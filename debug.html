@@ -291,12 +291,25 @@ i {
   display: inline-block;
   width: 1.7cqw;
   height: 1.7cqw;
-  background: #ffd83d;
-  border: 0.22cqw solid #623524;
-  box-shadow:
-    inset 0.25cqw 0.2cqw #fff6a0,
-    inset -0.22cqw -0.15cqw #e78d23;
-  border-radius: 50%;
+  background: linear-gradient(#e09545, #80432a);
+  clip-path: polygon(
+    35% 0,
+    65% 0,
+    65% 23%,
+    80% 23%,
+    80% 47%,
+    92% 47%,
+    92% 67%,
+    100% 67%,
+    100% 100%,
+    0 100%,
+    0 67%,
+    10% 67%,
+    10% 47%,
+    25% 47%,
+    25% 23%,
+    35% 23%
+  );
 }
 .hint {
   font-size: 2.6cqw;
@@ -1665,26 +1678,53 @@ function rainfall(t, sky2, w2) {
       r(w2.x - 12 + i * 5, w2.y - (i * 3 + t * 36) % 8, 2, 2, "#c7efff");
   }
 }
-function drawLoot(coin2, time2) {
-  if (!coin2) return;
-  const x = coin2.x, y = coin2.y - 15 + Math.round(Math.sin(time2 * 7) * 2);
-  oval(x, coin2.y, 12, 3, "#63973a");
-  for (const [size, col] of [
-    [12, ink],
-    [10, "#ff9126"],
-    [8, "#ffde37"]
-  ])
-    oval(x, y, size, size, col);
-  r(x - 1, y - 6, 3, 12, "#ba641d");
-  r(x - 3, y - 4, 2, 3, "#ba641d");
-  r(x - 7, y - 7, 4, 2, "#fffbd9");
+const bagSprite = [
+  "....XXX...XXX....",
+  "...XwttX.XttdX...",
+  "...XdtwtXttddX...",
+  "....XXttttdXX....",
+  ".....XyyyyyX.....",
+  ".....XoooooX.....",
+  "....XattdttdX....",
+  "...XawttttttdX...",
+  "..XawttwtwtttdX..",
+  "..XatwtwtwtwtdX..",
+  ".XattwtttttwttdX.",
+  ".XattttwwwttttdX.",
+  ".XatttwwwwwttddX.",
+  ".XdttwwwwwwwtddX.",
+  ".XddtwwtttwwddDX.",
+  "..XddtttttdddDX..",
+  "...XDDDDDDDDDX...",
+  "....XXXXXXXXX...."
+];
+const bagColors = {
+  X: ink,
+  w: "#fffced",
+  a: "#7bfff3",
+  t: "#00b9bf",
+  d: "#00728b",
+  D: "#164868",
+  y: "#ffeb54",
+  o: "#ff8a28"
+};
+function drawBag(bag2, time2) {
+  if (!bag2) return;
+  const x = bag2.x, y = bag2.y - 19 + Math.round(Math.sin(time2 * 7) * 2);
+  oval(x, bag2.y, 15, 3, "#24443866");
+  for (const [row, line] of bagSprite.entries()) {
+    for (const [column, key] of [...line].entries()) {
+      if (bagColors[key])
+        r(x - 17 + column * 2, y - 18 + row * 2, 2, 2, bagColors[key]);
+    }
+  }
   for (const side of [-1, 1]) {
-    const sx = x + side * 15, sy = y + side * 7 + Math.sin(time2 * 10) * 3;
+    const sx = x + side * 18, sy = y + side * 7 + Math.sin(time2 * 10) * 3;
     r(sx - 3, sy, 7, 1, "white");
     r(sx, sy - 3, 1, 7, "white");
   }
-  r(x - 13, coin2.y + 4, 26, 4, ink);
-  r(x - 12, coin2.y + 5, 24 * (coin2.expires - time2) / 3, 2, "#ffd437");
+  r(x - 13, bag2.y + 4, 26, 4, ink);
+  r(x - 12, bag2.y + 5, 24 * (bag2.expires - time2) / 3, 2, "#ffd437");
 }
 function drawFlies(p, time2) {
   for (let i = 0; i < 3; i++) {
@@ -2430,9 +2470,9 @@ function forecast() {
   const n = difficulty(day, plus).count;
   if (n > difficulty(day - 1, plus).count)
     return `${crew[n - 1][0]} rejoint la bande ! ${n} chats dans le jardin.`;
-  return n + " chat" + (n > 1 ? "s" : "") + " · Attention aux feintes ! Pièce d’or = +4";
+  return n + " chat" + (n > 1 ? "s" : "") + " · Attention aux feintes ! Sac noué = +4";
 }
-let coin, coinAt, bonus;
+let bag, bagAt, bonus;
 function remoteSpot(origin, minRange) {
   let bestSpot = origin, quality = -Infinity;
   for (let i = 0; i < 32; i++) {
@@ -2443,7 +2483,7 @@ function remoteSpot(origin, minRange) {
       dist(p, w) - 110,
       ...cats.map((a) => dist(a, p) - 55),
       ...piles.map((a) => dist(a, p) - 48),
-      coin ? dist(p, coin) - 60 : 99,
+      bag ? dist(p, bag) - 60 : 99,
       rare ? dist(p, rare) - 60 : 99,
       ...bones.map((b) => dist(p, b) - 55)
     );
@@ -2456,19 +2496,19 @@ function remoteSpot(origin, minRange) {
   return bestSpot;
 }
 function distractions() {
-  if (!coin && time >= coinAt && time < duration - 2.95) {
-    coin = { ...remoteSpot(w, 165), expires: time + 3 };
-    coinAt = time + 6 + roll();
+  if (!bag && time >= bagAt && time < duration - 2.95) {
+    bag = { ...remoteSpot(w, 165), expires: time + 3 };
+    bagAt = time + 6 + roll();
     beep(880, 1350);
-    say("Pièce d’or ! +4 en boutique");
+    say("Sac déjà plein ! +4");
   }
-  if (coin && time >= coin.expires) coin = null;
-  if (coin && dist(w, coin) < 23) {
-    coin = null;
+  if (bag && time >= bag.expires) bag = null;
+  if (bag && dist(w, bag) < 23) {
+    bag = null;
     bonus += 4;
     bank += 4;
     beep(820, 1850, 0.32);
-    speak("Quatre de plus !");
+    speak("Déjà emballé ? Merci !");
   }
 }
 function moveWalter(x, y, dt) {
@@ -2621,9 +2661,9 @@ function start() {
   culprit = null;
   piles = [];
   time = cool = freeze = lost = earned = bonus = 0;
-  coin = null;
+  bag = null;
   planReward();
-  coinAt = 3.6;
+  bagAt = 3.6;
   robot = levels[3] ? {
     ...pos(76, 120),
     waypoint: pos(410, 228),
@@ -2697,7 +2737,7 @@ function shop() {
   }).join("");
   const outlook = weather(day);
   rows += '<div class="weather ' + (outlook.apocalypse ? "lava" : outlook.rain ? "wet" : "") + '"><span>Jour ' + day + " · " + outlook.label + "</span><small>" + (outlook.rain ? levels[4] >= 3 ? "Crampons au maximum" : "Terrain glissant" : "Terrain sec") + " · " + difficulty(day, plus).count + " chat" + (day === 1 && !plus ? "" : "s") + "</small></div>";
-  let info = earned || lost ? "+" + earned + (bonus ? ` et +${bonus} en or` : " ramassées") + " · " + lost + " avalée" + (lost === 1 ? "" : "s") : "Chaque crotte vaut une pièce.";
+  let info = earned || bonus || lost ? "+" + earned + (bonus ? ` et +${bonus} de bonus` : " ramassées") + " · " + lost + " avalée" + (lost === 1 ? "" : "s") : "Une crotte vaut 1, un sac vaut 4.";
   if (extraPay) info = `Diamant ! +${extraPay} en prime`;
   dialog(
     heading,
@@ -2816,7 +2856,7 @@ function aim(e) {
   const hit = piles.find((p) => dist(pos(p.x, p.y - 12), pointer) < 25);
   if (hit) goal = pos(hit.x, hit.y);
   else
-    for (const obj of [rare, ...bones, coin])
+    for (const obj of [rare, ...bones, bag])
       if (obj && dist(pos(obj.x, obj.y - 13), goal) < 24) {
         goal = pos(obj.x, obj.y);
         break;
@@ -2967,7 +3007,7 @@ function draw() {
     if (p.forgotten) sprite(poo, p.x, p.y, 2);
     else pile(p.x, p.y, 2, time);
   }
-  drawLoot(coin, time);
+  drawBag(bag, time);
   drawBones(bones, lure, time);
   drawReward(rare, time, coffeeUntil, steakUntil, doublePay);
   const actors = [w, ...pack, ...cats];
@@ -3047,7 +3087,7 @@ function draw() {
   let caption = time < until ? msg : "";
   if (time < speechEnd) {
     const protectedObjects = [...piles, ...bones];
-    for (const item of [coin, rare, lure, goal])
+    for (const item of [bag, rare, lure, goal])
       if (item) protectedObjects.push(item);
     if (!drawSpeech(speech, w, actors, protectedObjects) && !caption)
       caption = `« ${speech} »`;

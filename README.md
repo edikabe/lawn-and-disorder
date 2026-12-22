@@ -40,7 +40,7 @@ Après deux secondes, les mouches signalent une crotte qui traîne. Les chiens l
 
 ## Boutique
 
-Une crotte ordinaire vaut 1. Une pièce rapporte 4 et disparaît après 3 secondes. Chaque achat augmente le prix du rang suivant. Les plafonds indiquent les rangs disponibles en campagne normale puis en New Game+.
+Une crotte ordinaire vaut 1. Un petit sac turquoise déjà rempli et noué rapporte 4 et disparaît après 3 secondes. Winston, Biscuit et le robot le laissent tranquille. Chaque achat augmente le prix du rang suivant. Les plafonds indiquent les rangs disponibles en campagne normale puis en New Game+.
 
 | Achat | Premier prix | Plafonds | Effet |
 | --- | ---: | ---: | --- |
@@ -66,7 +66,7 @@ Le premier bonus rare apparaît au jour 2 ou 3, puis chaque intervalle dure deux
 | Café | Double la vitesse de Walter pendant cinq secondes. |
 | Aimant | Ramasse toutes les crottes présentes. |
 | Dentifrice | Annule une bouchée. Apparaît seulement si une crotte a déjà été avalée. |
-| Diamant | Double les gains de la journée, pièces comprises, en cas de victoire. |
+| Diamant | Double les gains de la journée, sacs compris, en cas de victoire. |
 
 ## Les deux campagnes
 
