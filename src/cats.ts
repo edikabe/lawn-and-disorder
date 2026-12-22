@@ -1,6 +1,6 @@
-import type { Cat, CatMove, Point, Pile } from './model'
-import { pos, dist, walk } from './motion'
-import { duration, type difficulty } from './rules'
+import type { Cat, CatMove, Pile, Point } from './model'
+import { dist, pos, walk } from './motion'
+import { type difficulty, duration } from './rules'
 
 // Les mouches signalent uniquement les dépôts encore convoités.
 export function attractsFlies(p: Pile, time: number) {
@@ -22,7 +22,7 @@ export function destinationFor(
   dogDistance: (p: Point) => number,
   roll: () => number,
 ) {
-  let best,
+  let best: ReturnType<typeof pos> | undefined,
     highest = -Infinity
   for (let i = 0; i < 32; i++) {
     const angle = roll() * Math.PI * 2

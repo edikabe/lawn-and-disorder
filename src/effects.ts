@@ -1,9 +1,10 @@
 // Le rendu des effets ne modifie ni les acteurs ni les compteurs.
-import { dist } from './motion'
-import { c, ink, r, oval, bone, poo, colors } from './render'
+
 import { rewards } from './bonuses'
+import type { Palette, Pile, Point, Reward, Robot, Walter } from './model'
+import { dist } from './motion'
+import { bone, c, colors, ink, oval, poo, r } from './render'
 import type { weather } from './rules'
-import type { Point, Palette, Robot, Reward, Pile, Walter } from './model'
 export function drawBones(bones: Point[], lure: Point | null, time: number) {
   for (const o of bones) {
     oval(o.x, o.y, 16, 3, '#467942')
@@ -23,7 +24,7 @@ export function landscape(
   if (sky.rain) {
     r(0, 0, 480, 270, sky.type === 3 ? '#1b326b88' : '#19468061')
     for (let i = 0; i < 9; i++) {
-      let x = 30 + ((i * 157 + day * 43) % 420),
+      const x = 30 + ((i * 157 + day * 43) % 420),
         y = 89 + ((i * 49 + day * 27) % 169)
       oval(x, y, 26, 6, '#467a74')
       oval(x, y - 1, 24, 5, '#73aba9')
@@ -34,7 +35,7 @@ export function landscape(
   } else if (sky.type === 1) {
     r(0, 0, 480, 270, '#b5385836')
     for (let i = 0; i < 30; i++) {
-      let x = (i * 157 + 7 * Math.sin(t + i) + 20) % 480,
+      const x = (i * 157 + 7 * Math.sin(t + i) + 20) % 480,
         y = 65 + ((i * 43) % 191) + 5 * Math.sin(2 * t + i)
       if (Math.cos(t * 3 + i) > 0.1) {
         oval(Math.round(x), Math.round(y), 3, 3, '#ffec6e45')
@@ -49,8 +50,8 @@ export function rainfall(
   w: Walter,
 ) {
   for (let i = 0; i < (sky.type === 3 ? 192 : 110); i++) {
-    let y = ((i * 131 + t * (190 + 35 * (i % 4))) % 280) - 12
-    let x = (i * 179 + 560 - y * 0.24) % 500
+    const y = ((i * 131 + t * (190 + 35 * (i % 4))) % 280) - 12
+    const x = (i * 179 + 560 - y * 0.24) % 500
     for (let j = 0; j < 3; j++)
       r(x - j, y + 3 * j, 1, 3, i % 3 ? '#d1efff99' : '#e4faffce')
   }
@@ -164,16 +165,16 @@ export function drawReward(
     oval(x, cy, 20, 20, '#54265b')
     oval(x, cy, 18, 18, '#fff479')
     oval(x, cy, 16, 16, '#76377f')
-    const pic = gold ? poo : rewards[kind][2]!
+    const pic = gold ? poo : (rewards[kind][2] ?? poo)
     const palette: Palette = gold
       ? { ...colors, o: '#fff692', b: '#ffb616' }
       : { ...colors, l: '#55edff' }
-    pic.forEach((row, i) =>
-      [...row].forEach((ch, j) => {
+    pic.forEach((row, i) => {
+      ;[...row].forEach((ch, j) => {
         if (palette[ch])
           r(x - 12 + 2 * j, cy - pic.length + 2 * i, 2, 2, palette[ch])
-      }),
-    )
+      })
+    })
     for (let i = 0; i < 3; i++) {
       const a = i * 2.094 + time * 2
       const sx = x + 21 * Math.cos(a),
@@ -184,12 +185,12 @@ export function drawReward(
     r(x - 17, y + 10, 34, 5, ink)
     r(x - 16, y + 11, (32 * (rare.expires - time)) / 4, 3, '#ffec43')
   }
-  let label = rare
+  const label = rare
     ? rewards[rare.kind][0] + (gold ? ' +10' : '')
     : time < coffeeUntil
-      ? 'Vitesse ×2 · ' + Math.ceil(coffeeUntil - time) + ' s'
+      ? `Vitesse ×2 · ${Math.ceil(coffeeUntil - time)} s`
       : time < steakUntil
-        ? 'Entrecôte · ' + Math.ceil(steakUntil - time) + ' s'
+        ? `Entrecôte · ${Math.ceil(steakUntil - time)} s`
         : doublePay
           ? '×2 si victoire'
           : ''

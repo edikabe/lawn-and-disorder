@@ -1,5 +1,5 @@
-import { lastDay } from './rules'
 import type { RewardKind } from './model'
+import { lastDay } from './rules'
 // One rare pickup per scheduled day, independent of the regular coins.
 export const rewards: Record<RewardKind, [string, string, string[]?]> = {
   gold: ['Crotte dorée', 'Vaut 10 crottes. Les chiens foncent dessus !'],

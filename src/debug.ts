@@ -1,8 +1,9 @@
 import { debugCalendar, rewards } from './bonuses'
-import { extraRanks, items, weather, lastDay } from './rules'
+import { required } from './dom'
 import type { RewardKind, Trial } from './model'
-const field = (s: string) =>
-  document.querySelector<HTMLInputElement | HTMLSelectElement>(s)!
+import { extraRanks, items, lastDay, weather } from './rules'
+
+const field = (s: string) => required<HTMLInputElement | HTMLSelectElement>(s)
 
 // Ce formulaire prépare une tentative isolée. Aucun accès à la sauvegarde.
 export function debugForm(
@@ -11,7 +12,7 @@ export function debugForm(
   launch: (settings: Trial) => void,
   showEnding: () => void,
 ) {
-  const $ = (s: string) => document.querySelector<HTMLElement>(s)!
+  const $ = (s: string) => required<HTMLElement>(s)
   const days = Array.from(
     { length: lastDay },
     (_, i) =>
@@ -24,10 +25,7 @@ export function debugForm(
       '</option>',
   ).join('')
   const fields = items
-    .map(
-      ([name], i) =>
-        '<label>' + name + '<select id="rank' + i + '"></select></label>',
-    )
+    .map(([name], i) => `<label>${name}<select id="rank${i}"></select></label>`)
     .join('')
   dialog(
     'Mode debug',
@@ -40,7 +38,7 @@ export function debugForm(
     () => launch(configure()),
   )
   field('#catMove').value = config.catMove || 'auto'
-  const selector = document.querySelector<HTMLSelectElement>('#reward')!
+  const selector = required<HTMLSelectElement>('#reward')
   for (const [key, [name]] of Object.entries(rewards))
     selector.add(new Option(name, key))
   selector.value = config.reward || 'auto'
@@ -62,16 +60,19 @@ export function debugForm(
   function ranks(values: number[]) {
     items.forEach((item, i) => {
       const max = item[3] + (+field('#mode').value ? extraRanks[i] : 0)
-      const select = field('#rank' + i)
+      const select = field(`#rank${i}`)
       select.innerHTML = Array.from(
         { length: max + 1 },
-        (_, n) => '<option value="' + n + '">' + n + ' / ' + max + '</option>',
+        (_, n) => `<option value="${n}">${n} / ${max}</option>`,
       ).join('')
       select.value = String(Math.min(max, values[i]))
     })
   }
   function readSeed() {
-    return Math.min(999999, Math.max(1, parseInt(field('#seed').value) || 1))
+    return Math.min(
+      999999,
+      Math.max(1, parseInt(field('#seed').value, 10) || 1),
+    )
   }
   function configure(): Trial {
     return {
@@ -80,8 +81,11 @@ export function debugForm(
       seed: readSeed(),
       catMove: field('#catMove').value as Trial['catMove'],
       reward: field('#reward').value as Trial['reward'],
-      bank: Math.min(99999, Math.max(0, parseInt(field('#stock').value) || 0)),
-      levels: items.map((_, i) => +field('#rank' + i).value),
+      bank: Math.min(
+        99999,
+        Math.max(0, parseInt(field('#stock').value, 10) || 0),
+      ),
+      levels: items.map((_, i) => +field(`#rank${i}`).value),
     }
   }
   ranks(config.levels)
@@ -96,7 +100,7 @@ export function debugForm(
     refreshBonus()
   }
   $('#exitDebug').onclick = () =>
-    location.replace(location.href.split(/[?#]/)[0] + '?debug=0')
+    location.replace(`${location.href.split(/[?#]/)[0]}?debug=0`)
   $('#seeEnd').onclick = () => {
     launch(configure())
     showEnding()

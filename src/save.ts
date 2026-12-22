@@ -1,4 +1,4 @@
-import { items, extraRanks, lastDay } from './rules'
+import { extraRanks, items, lastDay } from './rules'
 
 export interface Campaign {
   day: number

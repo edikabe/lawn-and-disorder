@@ -53,7 +53,7 @@ body {
   height: 100dvh;
   color: #35243a;
   font:
-    4cqw/1 J,
+    4cqw / 1 J,
     monospace;
 }
 main {
@@ -72,7 +72,9 @@ canvas {
 }
 button,
 .badge {
-  font: 3cqw/0.95 J;
+  font:
+    3cqw / 0.95 J,
+    monospace;
   color: inherit;
   background: #fff3ce;
   border: 0.32cqw solid #362039;
@@ -87,12 +89,6 @@ button,
   justify-content: center;
   gap: 0.7cqw;
 }
-button:hover {
-  filter: brightness(1.09);
-}
-button:active {
-  translate: 0 0.35cqw;
-}
 nav {
   position: absolute;
   inset: 2cqw 2.4cqw auto;
@@ -100,10 +96,19 @@ nav {
   gap: 1cqw;
   align-items: start;
 }
+button {
+  pointer-events: auto;
+}
 nav button {
   width: 4.7cqw;
   height: 4.6cqw;
   font-size: 4cqw;
+}
+button:hover {
+  filter: brightness(1.09);
+}
+button:active {
+  translate: 0 0.35cqw;
 }
 .badge {
   margin-right: auto;
@@ -121,9 +126,6 @@ svg {
   inset: 0;
   text-align: center;
   pointer-events: none;
-}
-button {
-  pointer-events: auto;
 }
 h1 {
   font-size: 12cqw;
@@ -205,6 +207,7 @@ article .primary {
   text-shadow: 0.17cqw 0.2cqw #272238;
 }
 [hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: hidden doit aussi masquer les panneaux positionnés par ID. */
   display: none !important;
 }
 .shop article {
@@ -238,7 +241,7 @@ article .primary {
   text-align: left;
   padding: 0.8cqw;
   gap: 0.45cqw;
-  min-height: 9cqw;
+  min-height: 8.4cqw;
   font-size: 2.7cqw;
   position: relative;
   justify-content: start;
@@ -253,7 +256,9 @@ article .primary {
 }
 .item em {
   display: block;
-  font: 2cqw/1 J;
+  font:
+    2cqw / 1 J,
+    monospace;
   margin-top: 0.7cqw;
 }
 .item b {
@@ -262,7 +267,9 @@ article .primary {
   right: 0.6cqw;
   padding: 0.25cqw 0.45cqw;
   border-radius: 0.4cqw;
-  font: 2.35cqw/1 J;
+  font:
+    2.35cqw / 1 J,
+    monospace;
   background: #ffcd39;
 }
 .item:disabled {
@@ -312,9 +319,6 @@ i {
 .shop article {
   padding: 1cqw 2.4cqw 1.8cqw;
 }
-.item {
-  min-height: 8.4cqw;
-}
 
 #throw {
   position: absolute;
@@ -329,10 +333,10 @@ main.ng #story {
   font-size: 2.3cqw;
   max-width: 51cqw;
 }
-.finale {
-  align-items: end !important;
+#panel.finale {
+  align-items: end;
   padding-bottom: 1.2cqw;
-  background: transparent !important;
+  background: transparent;
 }
 .finale article {
   width: 80%;
@@ -371,16 +375,8 @@ main.ng .badge {
   gap: 0.8cqw;
   z-index: 3;
 }
-#debugBar button {
-  font-size: 1.9cqw;
-  padding: 0.3cqw 0.65cqw 0.55cqw;
-  background: #ffdd6e;
-}
 main:has(#panel.shop:not([hidden])) #debugBar {
   top: 0.4cqw;
-}
-#debugBar:not([hidden]) ~ #panel.shop article {
-  margin-top: 3cqw;
 }
 .config article {
   width: 85%;
@@ -407,7 +403,9 @@ main:has(#panel.shop:not([hidden])) #debugBar {
   width: 100%;
   min-width: 0;
   margin-top: 0.5cqw;
-  font: 2.45cqw J;
+  font:
+    2.45cqw J,
+    monospace;
   border: 0.25cqw solid #362039;
   border-radius: 0.5cqw;
   background: #fffaf0;
@@ -459,7 +457,7 @@ main:has(#panel.shop:not([hidden])) #debugBar {
   margin: 1cqw 0;
 }
 .weather {
-  grid-column: 1/-1;
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -469,9 +467,6 @@ main:has(#panel.shop:not([hidden])) #debugBar {
 .ranks {
   grid-template-columns: repeat(6, minmax(0, 1fr));
   font-size: 1.98cqw;
-}
-.config .bonusTest select {
-  color: #35243a;
 }
 .shop .grid {
   row-gap: 1.04cqw;
@@ -493,6 +488,17 @@ main:has(#panel.shop:not([hidden])) #debugBar {
 .catTest select {
   width: 26cqw;
   margin: 0;
+}
+#debugBar button {
+  font-size: 1.9cqw;
+  padding: 0.3cqw 0.65cqw 0.55cqw;
+  background: #ffdd6e;
+}
+#debugBar:not([hidden]) ~ #panel.shop article {
+  margin-top: 3cqw;
+}
+.config .bonusTest select {
+  color: #35243a;
 }
 </style>
 <script>"use strict";
@@ -622,35 +628,6 @@ function weather(n) {
 function upgradePrice(i, rank) {
   return Math.ceil(items[i][2] * 1.65 ** rank);
 }
-const integer = (value) => typeof value === "number" && Number.isSafeInteger(value);
-function readCampaign(raw, fallbackCalendar) {
-  if (!raw) return null;
-  let data;
-  try {
-    data = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  if (!data || typeof data !== "object") return null;
-  const { day: day2, bank: bank2, levels: levels2, plus: plus2, finished: finished2, rewardDays: rewardDays2 } = data;
-  if (!integer(day2) || day2 < 1 || !integer(bank2) || bank2 < 0 || !Array.isArray(levels2))
-    return null;
-  if (levels2.length < 4 || levels2.length > items.length) return null;
-  while (levels2.length < items.length) levels2.push(0);
-  const ng = plus2 === true;
-  if (!items.every(
-    (item, i) => integer(levels2[i]) && levels2[i] >= 0 && levels2[i] <= item[3] + (ng ? extraRanks[i] : 0)
-  ))
-    return null;
-  return {
-    day: Math.min(day2, lastDay),
-    bank: bank2,
-    levels: levels2,
-    plus: ng,
-    finished: finished2 === true || day2 > lastDay,
-    rewardDays: Array.isArray(rewardDays2) && rewardDays2.every((n) => integer(n) && n >= 1 && n <= lastDay) ? rewardDays2 : fallbackCalendar
-  };
-}
 const rewards = {
   gold: ["Crotte dorée", "Vaut 10 crottes. Les chiens foncent dessus !"],
   steak: [
@@ -753,16 +730,24 @@ function debugCalendar(seed2, plus2) {
     return value / 2147483647;
   });
 }
-const field = (s) => document.querySelector(s);
+function required(selector, root = document) {
+  const element = root.querySelector(selector);
+  if (!element) throw new Error(`Élément manquant ${selector}`);
+  return element;
+}
+function context2D(canvas2) {
+  const context = canvas2.getContext("2d");
+  if (!context) throw new Error("Canvas 2D indisponible");
+  return context;
+}
+const field = (s) => required(s);
 function debugForm(config, dialog2, launch2, showEnding) {
-  const $2 = (s) => document.querySelector(s);
+  const $2 = (s) => required(s);
   const days = Array.from(
     { length: lastDay },
     (_, i) => '<option value="' + (i + 1) + '">' + (i + 1) + " · " + weather(i + 1).label + "</option>"
   ).join("");
-  const fields = items.map(
-    ([name], i) => "<label>" + name + '<select id="rank' + i + '"></select></label>'
-  ).join("");
+  const fields = items.map(([name], i) => `<label>${name}<select id="rank${i}"></select></label>`).join("");
   dialog2(
     "Mode debug",
     '<p>Tests isolés · Ta sauvegarde et ton record restent intacts.</p><div class="selects"><label>Campagne<select id="mode"><option value="0">Normale</option><option value="1">New Game+</option></select></label><label>Jour<select id="stage">' + days + '</select></label><label>Graine<input id="seed" type="number" min="1" max="999999"></label><label>Crottes ramassées<input id="stock" type="number" min="0" max="99999"></label></div><div class="ranks">' + fields + '</div><div class="bonusTest"><label>Bonus rare <select id="reward"><option value="auto">Automatique</option><option value="off">Désactivé</option></select></label><span id="effect"></span></div><div class="catTest"><label>Premier mouvement de Félix <select id="catMove"><option value="auto">Automatique</option><option value="fake">Feinte</option><option value="stealth">Cadeau furtif</option><option value="double">Double service</option><option value="sprint">Sprint de soulagement</option></select></label></div><div class="presets"><button id="empty">À zéro</button><button id="maxed">Au maximum</button><button id="randomize">Nouvelle graine</button></div><p>R pour rejouer · F2 pour régler · Même graine, mêmes tirages</p><button id="exitDebug">Accueil</button><button id="seeEnd">Voir la fin</button>',
@@ -770,7 +755,7 @@ function debugForm(config, dialog2, launch2, showEnding) {
     () => launch2(configure())
   );
   field("#catMove").value = config.catMove || "auto";
-  const selector = document.querySelector("#reward");
+  const selector = required("#reward");
   for (const [key, [name]] of Object.entries(rewards))
     selector.add(new Option(name, key));
   selector.value = config.reward || "auto";
@@ -786,16 +771,19 @@ function debugForm(config, dialog2, launch2, showEnding) {
   function ranks(values) {
     items.forEach((item, i) => {
       const max = item[3] + (+field("#mode").value ? extraRanks[i] : 0);
-      const select = field("#rank" + i);
+      const select = field(`#rank${i}`);
       select.innerHTML = Array.from(
         { length: max + 1 },
-        (_, n) => '<option value="' + n + '">' + n + " / " + max + "</option>"
+        (_, n) => `<option value="${n}">${n} / ${max}</option>`
       ).join("");
       select.value = String(Math.min(max, values[i]));
     });
   }
   function readSeed() {
-    return Math.min(999999, Math.max(1, parseInt(field("#seed").value) || 1));
+    return Math.min(
+      999999,
+      Math.max(1, parseInt(field("#seed").value, 10) || 1)
+    );
   }
   function configure() {
     return {
@@ -804,8 +792,11 @@ function debugForm(config, dialog2, launch2, showEnding) {
       seed: readSeed(),
       catMove: field("#catMove").value,
       reward: field("#reward").value,
-      bank: Math.min(99999, Math.max(0, parseInt(field("#stock").value) || 0)),
-      levels: items.map((_, i) => +field("#rank" + i).value)
+      bank: Math.min(
+        99999,
+        Math.max(0, parseInt(field("#stock").value, 10) || 0)
+      ),
+      levels: items.map((_, i) => +field(`#rank${i}`).value)
     };
   }
   ranks(config.levels);
@@ -819,7 +810,7 @@ function debugForm(config, dialog2, launch2, showEnding) {
     field("#seed").value = String(1 + Math.floor(Math.random() * 999999));
     refreshBonus();
   };
-  $2("#exitDebug").onclick = () => location.replace(location.href.split(/[?#]/)[0] + "?debug=0");
+  $2("#exitDebug").onclick = () => location.replace(`${location.href.split(/[?#]/)[0]}?debug=0`);
   $2("#seeEnd").onclick = () => {
     launch2(configure());
     showEnding();
@@ -830,10 +821,10 @@ function pos(x, y) {
 }
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 function walk(a, b, s) {
-  let l = dist(a, b);
+  const l = dist(a, b);
   a.moving = l > 1;
   if (!a.moving) return;
-  let v = Math.min(1, s / l);
+  const v = Math.min(1, s / l);
   if (Math.abs(b.x - a.x) > 1) a.f = Math.sign(b.x - a.x);
   a.x = Math.max(22, Math.min(458, a.x + v * (b.x - a.x)));
   a.y = Math.max(98, Math.min(259, a.y + v * (b.y - a.y)));
@@ -867,15 +858,15 @@ function movePlayer(w2, goal2, x, y, dt, sky2, levels2, coffee) {
   if (Math.abs(w2.vx) > 10) w2.f = Math.sign(w2.vx);
   return goal2;
 }
-const canvas = document.querySelector("canvas");
-const c = canvas.getContext("2d");
+const canvas = required("canvas");
+const c = context2D(canvas);
 const ink = "#342036", r = (x, y, w2, h, color) => {
   c.fillStyle = color;
   c.fillRect(Math.round(x), Math.round(y), Math.ceil(w2), Math.ceil(h));
 };
 function oval(x, y, a, b, col) {
   for (let i = -b; i <= b; i++) {
-    let d2 = Math.round(a * Math.sqrt(1 - i * i / (b * b)));
+    const d2 = Math.round(a * Math.sqrt(1 - i * i / (b * b)));
     r(x - d2, y + i, d2 * 2 + 1, 1, col);
   }
 }
@@ -885,9 +876,9 @@ function rand(n) {
   return Math.floor(seed / 2147483647 * n);
 }
 function cloud(x, y) {
-  for (let k of [3, 0]) {
-    let col = k ? "#bce3ed" : "#fffce7";
-    for (let [a, b, d2, e] of [
+  for (const k of [3, 0]) {
+    const col = k ? "#bce3ed" : "#fffce7";
+    for (const [a, b, d2, e] of [
       [0, 0, 52, 5],
       [6, -5, 40, 7],
       [14, -12, 21, 9],
@@ -901,13 +892,13 @@ function cloud(x, y) {
 function tree(x, y, s) {
   r(x - 5, y, 11, 45, "#623845");
   r(x - 3, y, 4, 43, "#a85e39");
-  for (let [a, b] of [
+  for (const [a, b] of [
     [-19, 5],
     [21, 4],
     [0, -14],
     [0, 9]
   ]) {
-    for (let [dy, sz, col] of [
+    for (const [dy, sz, col] of [
       [3, 2, "#20534a"],
       [0, 0, "#30814e"],
       [-5, -3, "#58ae45"],
@@ -973,7 +964,7 @@ function apocalypse(t) {
   for (let j = 0; j < 44; j++) {
     const width = 11 + Math.floor(j * 1.5) + rand(3);
     r(345 - width, 23 + j, width * 2, 1, "#37172c");
-    for (let side of [-1, 1]) {
+    for (const side of [-1, 1]) {
       const channel = 345 + side * (4 + j * 0.79 + 3 * Math.sin(j / 4));
       r(channel, 23 + j, 5, 1, "#e34322");
       r(
@@ -1010,20 +1001,20 @@ function apocalypse(t) {
       1,
       j % 2 ? "#ffca5955" : "#54263b33"
     );
-  for (let h of [61, 70]) r(0, h, 480, 4, "#653237");
+  for (const h of [61, 70]) r(0, h, 480, 4, "#653237");
   for (let a = 1; a < 480; a += 14) {
-    let h = 52 + rand(11);
+    const h = 52 + rand(11);
     r(a, h, 10, 78 - h, "#4e2531");
     r(a + 2, h, 6, 74 - h, "#ad5240");
     r(a + 2, h - 2, 6, 3, "#ff9743");
     if (rand(4) === 0) r(a, h, 10, 8, "#2d172a");
   }
-  for (let side of [0, 479]) {
+  for (const side of [0, 479]) {
     for (let j = 0; j < 6; j++) {
       let row = 88 + j * 35;
       for (let k = 0; k < 15; k++) {
         row += rand(5) - 2;
-        let left = side ? side - 3 * k : 3 * k;
+        const left = side ? side - 3 * k : 3 * k;
         r(left, row, 5, Math.max(3, 10 - k), "#622333");
         r(left, row + 1, 4, Math.max(1, 6 - k), "#ff6325");
         if (k < 6) r(left, row + 2, 4, 2, "#ffdc52");
@@ -1035,7 +1026,7 @@ function apocalypse(t) {
     let size = 7 + rand(13) + Math.round(4 * Math.sin(t * 9 + j));
     if (a > 35 && a < 445) size = Math.floor(size * 0.63);
     for (let k = 0; k < size; k += 2) {
-      let w2 = Math.max(1, Math.floor((size - k) * 0.4));
+      const w2 = Math.max(1, Math.floor((size - k) * 0.4));
       r(
         a - w2 + 2 * Math.sin(k * 0.35 - t * 8),
         base - k,
@@ -1060,13 +1051,13 @@ function apocalypse(t) {
 function garden(menu, t, day2 = 1, sky2 = weather(day2)) {
   if (!menu && sky2.apocalypse) return apocalypse(t);
   seed = menu ? 51 : 51 + day2 * 71;
-  let h = menu ? 151 : 58;
-  let g = c.createLinearGradient(0, 0, 0, h);
+  const h = menu ? 151 : 58;
+  const g = c.createLinearGradient(0, 0, 0, h);
   const tone = menu ? 0 : sky2.type;
   g.addColorStop(0, ["#50baf4", "#935391", "#6e849f", "#474865"][tone]);
   g.addColorStop(1, ["#d1f6ee", "#ffba64", "#ccd5e2", "#93a4c8"][tone]);
   r(0, 0, 480, h, g);
-  for (let [x, y] of [
+  for (const [x, y] of [
     [14, 64],
     [91, 35],
     [356, 49],
@@ -1077,7 +1068,7 @@ function garden(menu, t, day2 = 1, sky2 = weather(day2)) {
   ])
     cloud((x + t * 2) % 570 - 24, y);
   for (let i = -15; i < 520; i += 14) oval(i, h, 28, rand(22) + 16, "#68b99b");
-  for (let x of menu ? [38, 364] : [
+  for (const x of menu ? [38, 364] : [
     [38, 364],
     [86, 276],
     [170, 376]
@@ -1092,20 +1083,20 @@ function garden(menu, t, day2 = 1, sky2 = weather(day2)) {
         1,
         j > 20 ? "#933f48" : j > 3 ? "#e46542" : "#ff9260"
       );
-    for (let a of [9, 40]) {
+    for (const a of [9, 40]) {
       r(x + a, h - 30, 14, 19, "#fffada");
       r(x + a + 2, h - 28, 10, 15, "#527597");
       r(x + a + 6, h - 28, 2, 15, "#fffada");
     }
   }
-  for (let x of menu ? [6, 474, 116, 331] : [
+  for (const x of menu ? [6, 474, 116, 331] : [
     [6, 474, 116, 331],
     [6, 474, 186, 382],
     [6, 474, 102, 267]
   ][(day2 - 1) % 3])
     tree(x, h - 36, x === 6 || x === 474 ? 34 : 20);
   for (let x = 0; x < 510; x += 9) {
-    let y = h - rand(9);
+    const y = h - rand(9);
     oval(x, y, 15, 13, "#297444");
     oval(x, y - 5, 13, 10, "#5eaf42");
   }
@@ -1113,7 +1104,7 @@ function garden(menu, t, day2 = 1, sky2 = weather(day2)) {
   for (let i = 0; i < 480; i += 62)
     r(i, h, 31, 300, tone >= 2 ? "#73b97d" : "#95d54c");
   r(0, h, 480, 8, "#65b447");
-  for (let y of [h - 16, h - 5]) {
+  for (const y of [h - 16, h - 5]) {
     r(0, y, 480, 5, "#b48258");
     r(0, y, 480, 3, "#ffdea0");
   }
@@ -1124,7 +1115,7 @@ function garden(menu, t, day2 = 1, sky2 = weather(day2)) {
     r(x + 3, h - 15, 2, 2, "#bc946b");
   }
   for (let i = 0; i < 640; i++) {
-    let x = rand(480), y = h + 5 + rand(293 - h);
+    const x = rand(480), y = h + 5 + rand(293 - h);
     r(x, y, rand(6) + 1, 1, i % 2 ? "#7ec448" : "#b8e760");
     if (i % 6 === 0) {
       r(x, y - 2, 1, 2, "#65ae40");
@@ -1134,9 +1125,9 @@ function garden(menu, t, day2 = 1, sky2 = weather(day2)) {
   for (let i = 0; i < 75; i++)
     flower(rand(480), h + rand(10), ["#fffbd9", "#ff8675", "#ffd93d"][i % 3]);
   if (menu) {
-    for (let side of [0, 480])
+    for (const side of [0, 480])
       for (let i = 0; i < 60; i++) {
-        let x = side + (side ? -1 : 1) * rand(127), y = 254 + rand(70) + Math.floor(Math.abs(side - x) / 5);
+        const x = side + (side ? -1 : 1) * rand(127), y = 254 + rand(70) + Math.floor(Math.abs(side - x) / 5);
         oval(x, y, 17, 14, "#409744");
         oval(x, y - 5, 15, 10, "#65b43d");
         flower(x, y - 10, ["#fffbd9", "#ff8675", "#ffdc41"][i % 3]);
@@ -1265,11 +1256,11 @@ const man = [
   "...XXXXXXXXXXXXXX."
 ];
 function sprite(pic, x, y, z, flip = 1, bob = 0, palette = pic === dog ? coat : colors, night = false) {
-  let w2 = Math.max(...pic.map((l) => l.length));
+  const w2 = Math.max(...pic.map((l) => l.length));
   const shadow = night ? "#743b34" : "#568e38";
   oval(x, y, Math.round(w2 * z * 0.46), Math.ceil(z * 1.35), shadow);
-  pic.forEach(
-    (l, i) => [...l].forEach((a, j) => {
+  pic.forEach((l, i) => {
+    [...l].forEach((a, j) => {
       if (palette[a])
         r(
           x + flip * (j - w2 / 2) * z - (flip < 0 ? z : 0),
@@ -1278,8 +1269,8 @@ function sprite(pic, x, y, z, flip = 1, bob = 0, palette = pic === dog ? coat : 
           Math.ceil(z),
           palette[a]
         );
-    })
-  );
+    });
+  });
 }
 function pile(x, y, z, t) {
   sprite(poo, x, y, z);
@@ -1298,7 +1289,7 @@ function title(t) {
   sprite(dog, 117, 220, 4, 1, Math.round(Math.sin(t * 5) * 2));
   sprite(cat, 369, 217, 4, 1, Math.round(Math.sin(t * 3) * 1.5));
   pile(240, 217, 3, t);
-  for (let [x, y, a] of [
+  for (const [x, y, a] of [
     [184, 140, -0.4],
     [196, 144, 0.4],
     [204, 152, 1]
@@ -1355,8 +1346,8 @@ function drawCloseup(t, deadline2, blond, cool2) {
     const px = 363 - 71 * snap, py = 226 - 21 * snap;
     oval(px, py, 55, 7, "#963325");
     const size = 6 * (1 - snap * 0.65);
-    poo.forEach(
-      (row, i) => [...row].forEach((ch, j) => {
+    poo.forEach((row, i) => {
+      [...row].forEach((ch, j) => {
         if (colors[ch])
           r(
             px + (j - 6) * size,
@@ -1365,8 +1356,8 @@ function drawCloseup(t, deadline2, blond, cool2) {
             size + 0.75,
             colors[ch]
           );
-      })
-    );
+      });
+    });
     for (let i = -1; i <= 1; i++)
       for (let j = 0; j < 10; j++)
         r(
@@ -1422,7 +1413,7 @@ function drawCloseup(t, deadline2, blond, cool2) {
   r(266, 77, 39, 41, black);
   r(259, 84, 53, 24, black);
   r(271, 83, 21, 6, "#534e63");
-  for (let x of [206, 220, 234]) r(x, 115 + x % 3 * 3, 4, 4, "#794137");
+  for (const x of [206, 220, 234]) r(x, 115 + x % 3 * 3, 4, 4, "#794137");
   for (let i = 0; i < 5; i++) r(246 + i, 143 + i * 3, 12 - i * 2, 3, "#fff6d8");
   oval(176, 70, 29, 34, black);
   oval(176, 70, 23, 28, "#fff3d4");
@@ -1481,7 +1472,7 @@ function landscape(t, sky2, day2) {
   if (sky2.rain) {
     r(0, 0, 480, 270, sky2.type === 3 ? "#1b326b88" : "#19468061");
     for (let i = 0; i < 9; i++) {
-      let x = 30 + (i * 157 + day2 * 43) % 420, y = 89 + (i * 49 + day2 * 27) % 169;
+      const x = 30 + (i * 157 + day2 * 43) % 420, y = 89 + (i * 49 + day2 * 27) % 169;
       oval(x, y, 26, 6, "#467a74");
       oval(x, y - 1, 24, 5, "#73aba9");
       r(x - 17, y - 3, 13, 1, "#c2e9db");
@@ -1491,7 +1482,7 @@ function landscape(t, sky2, day2) {
   } else if (sky2.type === 1) {
     r(0, 0, 480, 270, "#b5385836");
     for (let i = 0; i < 30; i++) {
-      let x = (i * 157 + 7 * Math.sin(t + i) + 20) % 480, y = 65 + i * 43 % 191 + 5 * Math.sin(2 * t + i);
+      const x = (i * 157 + 7 * Math.sin(t + i) + 20) % 480, y = 65 + i * 43 % 191 + 5 * Math.sin(2 * t + i);
       if (Math.cos(t * 3 + i) > 0.1) {
         oval(Math.round(x), Math.round(y), 3, 3, "#ffec6e45");
         r(x, y, 2, 2, "#fff78e");
@@ -1501,8 +1492,8 @@ function landscape(t, sky2, day2) {
 }
 function rainfall(t, sky2, w2) {
   for (let i = 0; i < (sky2.type === 3 ? 192 : 110); i++) {
-    let y = (i * 131 + t * (190 + 35 * (i % 4))) % 280 - 12;
-    let x = (i * 179 + 560 - y * 0.24) % 500;
+    const y = (i * 131 + t * (190 + 35 * (i % 4))) % 280 - 12;
+    const x = (i * 179 + 560 - y * 0.24) % 500;
     for (let j = 0; j < 3; j++)
       r(x - j, y + 3 * j, 1, 3, i % 3 ? "#d1efff99" : "#e4faffce");
   }
@@ -1596,14 +1587,14 @@ function drawReward(rare2, time2, coffeeUntil2, steakUntil2, doublePay2) {
     oval(x, cy, 20, 20, "#54265b");
     oval(x, cy, 18, 18, "#fff479");
     oval(x, cy, 16, 16, "#76377f");
-    const pic = gold ? poo : rewards[kind][2];
+    const pic = gold ? poo : rewards[kind][2] ?? poo;
     const palette = gold ? { ...colors, o: "#fff692", b: "#ffb616" } : { ...colors, l: "#55edff" };
-    pic.forEach(
-      (row, i) => [...row].forEach((ch, j) => {
+    pic.forEach((row, i) => {
+      [...row].forEach((ch, j) => {
         if (palette[ch])
           r(x - 12 + 2 * j, cy - pic.length + 2 * i, 2, 2, palette[ch]);
-      })
-    );
+      });
+    });
     for (let i = 0; i < 3; i++) {
       const a = i * 2.094 + time2 * 2;
       const sx = x + 21 * Math.cos(a), sy = cy + 21 * Math.sin(a);
@@ -1613,7 +1604,7 @@ function drawReward(rare2, time2, coffeeUntil2, steakUntil2, doublePay2) {
     r(x - 17, y + 10, 34, 5, ink);
     r(x - 16, y + 11, 32 * (rare2.expires - time2) / 4, 3, "#ffec43");
   }
-  let label = rare2 ? rewards[rare2.kind][0] + (gold ? " +10" : "") : time2 < coffeeUntil2 ? "Vitesse ×2 · " + Math.ceil(coffeeUntil2 - time2) + " s" : time2 < steakUntil2 ? "Entrecôte · " + Math.ceil(steakUntil2 - time2) + " s" : doublePay2 ? "×2 si victoire" : "";
+  const label = rare2 ? rewards[rare2.kind][0] + (gold ? " +10" : "") : time2 < coffeeUntil2 ? `Vitesse ×2 · ${Math.ceil(coffeeUntil2 - time2)} s` : time2 < steakUntil2 ? `Entrecôte · ${Math.ceil(steakUntil2 - time2)} s` : doublePay2 ? "×2 si victoire" : "";
   if (!label) return;
   c.save();
   c.font = "14px J";
@@ -1622,26 +1613,34 @@ function drawReward(rare2, time2, coffeeUntil2, steakUntil2, doublePay2) {
   c.fillText(label, 18, 47);
   c.restore();
 }
-function stepRobot(bot, piles2, rank, time2, dt) {
-  bot.charge = Math.max(0, bot.charge - dt);
-  if (bot.target && !piles2.includes(bot.target)) bot.target = null;
-  if (bot.charge <= 0.65 && !bot.target) {
-    bot.target = piles2.find((p) => p.kind !== "gold");
+const integer = (value) => typeof value === "number" && Number.isSafeInteger(value);
+function readCampaign(raw, fallbackCalendar) {
+  if (!raw) return null;
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return null;
   }
-  if (!bot.target) {
-    if (dist(bot, bot.waypoint) < 2)
-      bot.waypoint = pos(bot.x < 240 ? 410 : 70, bot.y < 175 ? 228 : 122);
-    walk(bot, bot.waypoint, dt * 38);
-    return;
-  }
-  walk(bot, bot.target, dt * 480);
-  if (bot.charge > 0 || dist(bot, bot.target) > 13) return;
-  piles2.splice(piles2.indexOf(bot.target), 1);
-  const collected = bot.target;
-  bot.target = null;
-  bot.charge = 8 - rank;
-  bot.pulse = time2 + 0.65;
-  return collected;
+  if (!data || typeof data !== "object") return null;
+  const { day: day2, bank: bank2, levels: levels2, plus: plus2, finished: finished2, rewardDays: rewardDays2 } = data;
+  if (!integer(day2) || day2 < 1 || !integer(bank2) || bank2 < 0 || !Array.isArray(levels2))
+    return null;
+  if (levels2.length < 4 || levels2.length > items.length) return null;
+  while (levels2.length < items.length) levels2.push(0);
+  const ng = plus2 === true;
+  if (!items.every(
+    (item, i) => integer(levels2[i]) && levels2[i] >= 0 && levels2[i] <= item[3] + (ng ? extraRanks[i] : 0)
+  ))
+    return null;
+  return {
+    day: Math.min(day2, lastDay),
+    bank: bank2,
+    levels: levels2,
+    plus: ng,
+    finished: finished2 === true || day2 > lastDay,
+    rewardDays: Array.isArray(rewardDays2) && rewardDays2.every((n) => integer(n) && n >= 1 && n <= lastDay) ? rewardDays2 : fallbackCalendar
+  };
 }
 function attractsFlies(p, time2) {
   return !p.forgotten && time2 - p.born >= 2;
@@ -1758,8 +1757,29 @@ function targetPiles(d2, guest2, ready, time2) {
     if (guest2) guest2.target = jackpot;
   }
 }
-const $ = (s) => document.querySelector(s);
-const button = (s) => document.querySelector(s);
+function stepRobot(bot, piles2, rank, time2, dt) {
+  bot.charge = Math.max(0, bot.charge - dt);
+  if (bot.target && !piles2.includes(bot.target)) bot.target = null;
+  if (bot.charge <= 0.65 && !bot.target) {
+    bot.target = piles2.find((p) => p.kind !== "gold");
+  }
+  if (!bot.target) {
+    if (dist(bot, bot.waypoint) < 2)
+      bot.waypoint = pos(bot.x < 240 ? 410 : 70, bot.y < 175 ? 228 : 122);
+    walk(bot, bot.waypoint, dt * 38);
+    return;
+  }
+  walk(bot, bot.target, dt * 480);
+  if (bot.charge > 0 || dist(bot, bot.target) > 13) return;
+  piles2.splice(piles2.indexOf(bot.target), 1);
+  const collected = bot.target;
+  bot.target = null;
+  bot.charge = 8 - rank;
+  bot.pulse = time2 + 0.65;
+  return collected;
+}
+const $ = (s) => required(s);
+const button = (s) => required(s);
 const home = $("#home"), panel = $("#panel"), score = $("#score"), toy = button("#toy"), story = $("#story"), sound = $("#sound");
 let guest, pack = [], culprit;
 const dogDistance = (p) => Math.min(...pack.map((h) => dist(h, p)));
@@ -1776,7 +1796,7 @@ let muted = false, ac;
 function beep(f, end2, len = 0.13) {
   if (muted || !window.AudioContext) return;
   ac ??= new AudioContext();
-  let a = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime;
+  const a = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime;
   a.type = "triangle";
   a.frequency.value = f;
   a.frequency.exponentialRampToValueAtTime(end2, t + len);
@@ -1868,7 +1888,7 @@ function missions() {
   });
   if (lure && lure.end <= time) lure = null;
   throwBtn.disabled = !ammo || !!lure || !!freeze;
-  throwBtn.textContent = "Lancer (B) × " + ammo;
+  throwBtn.textContent = `Lancer (B) × ${ammo}`;
 }
 let epilogue = false;
 function ending() {
@@ -1931,7 +1951,7 @@ function podium(t) {
   sprite(man, 240, 172, 5);
   sprite(cat, plus ? 52 : 355, 172, plus ? 2 : 3, plus ? -1 : 1);
   const y = Math.round(23 + Math.sin(t * 3) * 3);
-  for (let [i, row] of [
+  for (const [i, row] of [
     "XXyyyyyXX",
     "yXyyyyyXy",
     "yXywyyyXy",
@@ -1954,7 +1974,7 @@ function briefing() {
       plus = true;
       finished = false;
       day = 1;
-      rewardDays = testing ? debugCalendar(trial.seed, plus) : rewardCalendar();
+      rewardDays = trial ? debugCalendar(trial.seed, plus) : rewardCalendar();
       cleared = false;
       time = earned = lost = bonus = found = extraPay = 0;
       panel.classList.remove("finale");
@@ -1989,13 +2009,14 @@ try {
 } catch {
 }
 const hasSave = plus || day > 1 || bank || levels.some(Boolean);
-if (hasSave) $("#play").lastChild.textContent = "SUITE";
+const playLabel = $("#play").lastChild;
+if (hasSave && playLabel) playLabel.textContent = "SUITE";
 function intro() {
   beep(330, 660);
   dialog(
     "12 jours pour un trophée",
     "<p>Walter vise la Pelouse d’or. Les chats peuvent feinter ! Les mouches attirent les chiens vers les vieilles crottes.</p><p>Clique sur les crottes ou utilise les flèches pour les ramasser. Espace ou « Pouic ! » distrait Winston.</p><p>Tiens 25 secondes. Au départ, la troisième bouchée est fatale. Guette les bonus violets !</p>",
-    hasSave ? "Boutique · Jour " + day : "Jour 1 · Au jardin !",
+    hasSave ? `Boutique · Jour ${day}` : "Jour 1 · Au jardin !",
     hasSave ? shop : start
   );
 }
@@ -2045,18 +2066,18 @@ const crew = [
 ];
 function forecast() {
   if (plus)
-    return "Winston et Biscuit · " + quota() + " os sur 3 · B pour les distraire";
+    return `Winston et Biscuit · ${quota()} os sur 3 · B pour les distraire`;
   if (day === lastDay)
     return "Fin du monde dans 25 s. Le jury maintient le concours.";
   if (day === 3) return "Première pluie ! Les crampons sont disponibles.";
   const n = difficulty(day, plus).count;
   if (n > difficulty(day - 1, plus).count)
-    return crew[n - 1][0] + " rejoint la bande ! " + n + " chats dans le jardin.";
+    return `${crew[n - 1][0]} rejoint la bande ! ${n} chats dans le jardin.`;
   return n + " chat" + (n > 1 ? "s" : "") + " · Attention aux feintes ! Pièce d’or = +4";
 }
 let coin, coinAt, bonus;
 function remoteSpot(origin, minRange) {
-  let bestSpot, quality = -Infinity;
+  let bestSpot = origin, quality = -Infinity;
   for (let i = 0; i < 32; i++) {
     const p = pos(38 + roll() * 404, 110 + roll() * 139);
     const value = Math.min(
@@ -2124,7 +2145,7 @@ function updateCats(dt) {
     drop: (cat2) => dropPile(cat2),
     next: nextMove,
     fake: (cat2) => {
-      say(cat2.name + " : « Tu y as cru ? »");
+      say(`${cat2.name} : « Tu y as cru ? »`);
       beep(660, 200, 0.22);
     },
     sound: () => beep(175, 95)
@@ -2144,7 +2165,7 @@ function planReward() {
   rare = null;
   coffeeUntil = steakUntil = extraPay = 0;
   doublePay = false;
-  scheduled = testing && trial.reward || "auto";
+  scheduled = testing && trial?.reward || "auto";
   spawnTime = scheduled === "auto" ? rewardDays.includes(day) ? 7 + roll() * 2 : Infinity : 2;
   if (scheduled === "paste") lost = 1;
 }
@@ -2167,7 +2188,7 @@ function spawnReward() {
     rare = { ...remoteSpot(w, 130), kind, expires: time + 4, ready: time };
   }
   beep(500, 1650, 0.36);
-  say(rewards[kind][0] + " !");
+  say(`${rewards[kind][0]} !`);
 }
 function collectPile(p) {
   earned++;
@@ -2204,7 +2225,7 @@ function updateReward() {
     const count = piles.length;
     piles.forEach(collectPile);
     piles = [];
-    say("Aimant ! +" + count);
+    say(`Aimant ! +${count}`);
   } else if (kind === "paste") {
     lost = Math.max(0, lost - 1);
     say("Une bouchée annulée !");
@@ -2214,7 +2235,7 @@ function updateReward() {
   }
 }
 function start() {
-  if (testing) {
+  if (trial) {
     rngState = trial.seed;
     accum = 0;
   }
@@ -2249,7 +2270,7 @@ function start() {
     charge: 8 - levels[3],
     pulse: 0
   } : null;
-  cats = crew.slice(0, stats.count).map(([name, palette, x, y, tx, ty], i) => ({
+  cats = crew.slice(0, stats.count).map(([name, palette, x, y, tx, ty]) => ({
     ...pos(x, y),
     name,
     palette,
@@ -2265,7 +2286,7 @@ function start() {
     fakeUntil: 0
   }));
   cats.forEach((kitty, i) => {
-    const forced = testing && i === 0 && trial.catMove;
+    const forced = testing && i === 0 && trial?.catMove;
     planMove(
       kitty,
       forced && forced !== "auto" ? forced : i === 0 ? "normal" : chooseMove(kitty, w, roll),
@@ -2275,7 +2296,7 @@ function start() {
     );
   });
   say(
-    plus && day === 1 ? "Biscuit est en pension !" : sky.apocalypse ? "Walter : « Qui a allumé le barbecue ? »" : sky.rain ? sky.label + " · Attention, ça glisse !" : "Jour " + day + " · " + intros[(day - 1) % intros.length]
+    plus && day === 1 ? "Biscuit est en pension !" : sky.apocalypse ? "Walter : « Qui a allumé le barbecue ? »" : sky.rain ? `${sky.label} · Attention, ça glisse !` : `Jour ${day} · ${intros[(day - 1) % intros.length]}`
   );
 }
 function shop() {
@@ -2286,19 +2307,19 @@ function shop() {
   throwBtn.hidden = true;
   state = "shop";
   if (!home.hidden) {
-    score.textContent = "Jour " + (cleared ? day - 1 : day) + " · Record " + best;
+    score.textContent = `Jour ${cleared ? day - 1 : day} · Record ${best}`;
   } else {
     title(0);
     home.hidden = true;
     record();
   }
   panel.classList.add("shop");
-  let heading = plus && !cleared && lost < biteLimit() && time >= duration && found < quota() ? "Il manque des os !" : earned || lost ? cleared ? "Jour " + (day - 1) + " réussi !" : (culprit?.name || "Winston") + " a tout gobé !" : plus ? "New Game+" : "Chez Walter";
-  let rows = items.map(([name, desc, base, max], i) => {
+  const heading = plus && !cleared && lost < biteLimit() && time >= duration && found < quota() ? "Il manque des os !" : earned || lost ? cleared ? `Jour ${day - 1} réussi !` : `${culprit?.name || "Winston"} a tout gobé !` : plus ? "New Game+" : "Chez Walter";
+  let rows = items.map(([name, desc, , max], i) => {
     max = cap(i);
-    let lv = levels[i], full = lv === max, locked = i === 4 && day < 3 && !plus;
+    const lv = levels[i], full = lv === max, locked = i === 4 && day < 3 && !plus;
     if (i === 5)
-      desc = full ? "Limite de " + biteLimit() + " bouchées" : "Limite de " + biteLimit() + " à " + (biteLimit() + 1) + " bouchées";
+      desc = full ? `Limite de ${biteLimit()} bouchées` : `Limite de ${biteLimit()} à ${biteLimit() + 1} bouchées`;
     if (i === 4)
       desc = locked ? "Disponible au jour 3" : [
         "Glisse réduite de 39 %",
@@ -2307,13 +2328,13 @@ function shop() {
         "Vitesse sous pluie +15 %",
         "Vitesse sous pluie +15 %"
       ][lv];
-    if (i === 3 && lv) desc = "Recharge en " + (full ? 8 - lv : 7 - lv) + " s";
-    return '<button class="item" data-i="' + i + '" ' + (locked || full || bank < price(i) ? "disabled" : "") + '><canvas width="12" height="12"></canvas><span>' + name + " <small>" + lv + "/" + max + "</small><em>" + desc + "</em></span><b>" + (locked ? "J3" : full ? "MAX" : price(i) + " <i></i>") + "</b></button>";
+    if (i === 3 && lv) desc = `Recharge en ${full ? 8 - lv : 7 - lv} s`;
+    return '<button class="item" data-i="' + i + '" ' + (locked || full || bank < price(i) ? "disabled" : "") + '><canvas width="12" height="12"></canvas><span>' + name + " <small>" + lv + "/" + max + "</small><em>" + desc + "</em></span><b>" + (locked ? "J3" : full ? "MAX" : `${price(i)} <i></i>`) + "</b></button>";
   }).join("");
   const outlook = weather(day);
   rows += '<div class="weather ' + (outlook.apocalypse ? "lava" : outlook.rain ? "wet" : "") + '"><span>Jour ' + day + " · " + outlook.label + "</span><small>" + (outlook.rain ? levels[4] >= 3 ? "Crampons au maximum" : "Terrain glissant" : "Terrain sec") + " · " + difficulty(day, plus).count + " chat" + (day === 1 && !plus ? "" : "s") + "</small></div>";
-  let info = earned || lost ? "+" + earned + (bonus ? " et +" + bonus + " en or" : " ramassées") + " · " + lost + " avalée" + (lost === 1 ? "" : "s") : "Chaque crotte vaut une pièce.";
-  if (extraPay) info = "Diamant ! +" + extraPay + " en prime";
+  let info = earned || lost ? "+" + earned + (bonus ? ` et +${bonus} en or` : " ramassées") + " · " + lost + " avalée" + (lost === 1 ? "" : "s") : "Chaque crotte vaut une pièce.";
+  if (extraPay) info = `Diamant ! +${extraPay} en prime`;
   dialog(
     heading,
     '<div class="summary">' + info + "<strong><i></i> Crottes ramassées " + bank + '</strong></div><div class="grid">' + rows + '</div><div class="hint">' + forecast() + "</div>",
@@ -2321,15 +2342,15 @@ function shop() {
     start
   );
   document.querySelectorAll(".item").forEach((btn, i) => {
-    let ctx = btn.querySelector("canvas").getContext("2d");
-    items[i][4].forEach(
-      (l, y) => [...l].forEach((ch, x) => {
+    const ctx = context2D(required("canvas", btn));
+    items[i][4].forEach((l, y) => {
+      [...l].forEach((ch, x) => {
         if (colors[ch]) {
           ctx.fillStyle = colors[ch];
           ctx.fillRect(x + 1, y + 1, 1, 1);
         }
-      })
-    );
+      });
+    });
     btn.onclick = () => {
       if (state !== "shop" || i === 4 && day < 3 && !plus || levels[i] >= cap(i) || bank < price(i))
         return;
@@ -2369,14 +2390,15 @@ function backToGarden() {
   throwBtn.hidden = !plus;
   $("nav").hidden = story.hidden = toy.hidden = false;
   toy.disabled = cool > 0;
-  toy.textContent = cool ? "Pouic dans " + Math.ceil(cool) + " s" : "Pouic !  [Espace]";
+  toy.textContent = cool ? `Pouic dans ${Math.ceil(cool)} s` : "Pouic !  [Espace]";
   state = "run";
 }
 function movieStep(dt) {
   const shot = closeup;
   if (shot.paused) return;
   const prev = shot.elapsed;
-  const t = shot.elapsed += dt;
+  shot.elapsed += dt;
+  const t = shot.elapsed;
   if (t < deadline && t >= shot.beat) {
     beep(185 + 35 * t, 48, 0.11);
     shot.beat = t + 0.235 - 0.087 * t;
@@ -2421,12 +2443,13 @@ function squeak() {
 toy.onclick = squeak;
 function aim(e) {
   if (state !== "run") return;
-  let b = canvas.getBoundingClientRect();
-  goal = pos(
+  const b = canvas.getBoundingClientRect();
+  const pointer = pos(
     (e.clientX - b.left) * 480 / b.width,
     (e.clientY - b.top) * 300 / b.height
   );
-  let hit = piles.find((p) => dist(pos(p.x, p.y - 12), goal) < 25);
+  goal = pointer;
+  const hit = piles.find((p) => dist(pos(p.x, p.y - 12), pointer) < 25);
   if (hit) goal = pos(hit.x, hit.y);
   else
     for (const obj of [rare, ...bones, coin])
@@ -2442,7 +2465,7 @@ canvas.onpointerdown = (e) => {
 canvas.onpointermove = (e) => {
   if (e.buttons) aim(e);
 };
-onkeydown = (e) => {
+window.onkeydown = (e) => {
   if (e.key === "F2") {
     e.preventDefault();
     if (state !== "config") debugMenu();
@@ -2451,10 +2474,10 @@ onkeydown = (e) => {
   if (state === "config") return;
   if (testing && e.key.toLowerCase() === "r" && !e.ctrlKey && !e.metaKey) {
     e.preventDefault();
-    launch(trial);
+    trial && launch(trial);
     return;
   }
-  let a = e.key.toLowerCase();
+  const a = e.key.toLowerCase();
   if (state === "drama" && a === " ") {
     e.preventDefault();
     if (!e.repeat) squeak();
@@ -2470,11 +2493,11 @@ onkeydown = (e) => {
   if (a === " " && !e.repeat) squeak();
   keys[a] = 1;
 };
-onkeyup = (e) => delete keys[e.key.toLowerCase()];
-onfocus = () => {
+window.onkeyup = (e) => delete keys[e.key.toLowerCase()];
+window.onfocus = () => {
   if (state === "drama") closeup.paused = false;
 };
-onblur = () => {
+window.onblur = () => {
   if (state === "drama") closeup.paused = true;
   if (state === "run") $("#help").click();
 };
@@ -2483,7 +2506,7 @@ function update(dt) {
   cool = Math.max(0, cool - dt);
   const justWoke = freeze > 0 && freeze <= dt;
   freeze = Math.max(0, freeze - dt);
-  let x = Number(Boolean(keys.arrowright || keys.d)) - Number(Boolean(keys.arrowleft || keys.q || keys.a)), y = Number(Boolean(keys.arrowdown || keys.s)) - Number(Boolean(keys.arrowup || keys.z || keys.w));
+  const x = Number(Boolean(keys.arrowright || keys.d)) - Number(Boolean(keys.arrowleft || keys.q || keys.a)), y = Number(Boolean(keys.arrowdown || keys.s)) - Number(Boolean(keys.arrowup || keys.z || keys.w));
   moveWalter(x, y, dt);
   distractions();
   missions();
@@ -2519,7 +2542,7 @@ function update(dt) {
     guest.y = Math.max(98, Math.min(259, guest.y + dir * gap));
     d.y = Math.max(98, Math.min(259, d.y - dir * gap));
   }
-  for (let p of [...piles]) {
+  for (const p of [...piles]) {
     if (dist(w, p) < 19 + 10 * levels[1]) {
       collectPile(p);
       if (!p.kind) beep(660, 1220);
@@ -2537,14 +2560,14 @@ function update(dt) {
       piles.splice(piles.indexOf(p), 1);
       beep(220, 45, 0.35);
       say(
-        plus ? culprit.name + " a craqué !" : lost === 1 ? "Walter : « Oh non, pas de bisous ! »" : "Walter : « WINSTON !!! »"
+        plus ? `${culprit.name} a craqué !` : lost === 1 ? "Walter : « Oh non, pas de bisous ! »" : "Walter : « WINSTON !!! »"
       );
       if (lost >= biteLimit()) break;
     }
   }
-  score.textContent = (plus ? "NG+ " : "Jour ") + day + "/12 · " + (plus ? "Os " + found + "/" + quota() : sky.label) + "   •   Crottes ramassées " + bank + "   •   Avalées " + lost + "/" + biteLimit() + "   •   " + Math.max(0, Math.ceil(duration - time)) + " s";
+  score.textContent = (plus ? "NG+ " : "Jour ") + day + "/12 · " + (plus ? `Os ${found}/${quota()}` : sky.label) + "   •   Crottes ramassées " + bank + "   •   Avalées " + lost + "/" + biteLimit() + "   •   " + Math.max(0, Math.ceil(duration - time)) + " s";
   story.textContent = time < until ? msg : sky.apocalypse ? time < 10 ? "Fin du monde. Le jury est en route." : time < 19 ? "Félix reste très régulier." : "Dernier sprint avant la fin du monde !" : time < 10 ? "Walter : « J’ai bien fermé la chatière… »" : time < 19 ? "Félix remet le couvert…" : "Sprint final !";
-  toy.textContent = cool ? "Pouic dans " + Math.ceil(cool) + " s" : "Pouic !  [Espace]";
+  toy.textContent = cool ? `Pouic dans ${Math.ceil(cool)} s` : "Pouic !  [Espace]";
   toy.disabled = !!cool || time < steakUntil;
   if (lost >= biteLimit() || time >= duration)
     end(lost < biteLimit() && (!plus || found >= quota()));
@@ -2647,7 +2670,10 @@ function debugMenu() {
   panel.className = "config";
   title(0);
   const config = trial || {
-    day: Math.max(1, Math.min(12, parseInt(params.get("day") || "") || day)),
+    day: Math.max(
+      1,
+      Math.min(12, parseInt(params.get("day") || "", 10) || day)
+    ),
     plus: params.has("plus") ? params.get("plus") === "1" : plus,
     levels: [...levels],
     seed: 123,
@@ -2675,12 +2701,12 @@ function launch(settings) {
   start();
 }
 $("#debug").onclick = $("#configure").onclick = debugMenu;
-$("#retry").onclick = () => launch(trial);
+$("#retry").onclick = () => trial && launch(trial);
 if (params.get("debug") === "1" || params.get("debug") !== "0" && document.documentElement.hasAttribute("data-debug"))
   debugMenu();
 let last = 0;
 function frame(t) {
-  let dt = Math.min(0.05, (t - last) / 1e3);
+  const dt = Math.min(0.05, (t - last) / 1e3);
   last = t;
   if (state === "ending") podium(t / 1e3);
   else if (state === "menu") title(t / 1e3);

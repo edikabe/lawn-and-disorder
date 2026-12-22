@@ -97,22 +97,34 @@ Le [guide technique](docs/technique.md) explique le découpage des modules, la p
 
 ## Modifier le jeu
 
-Avec Node.js 22.12 ou plus récent et npm, depuis la racine du dépôt, lance les commandes suivantes.
+Avec [Mise](https://mise.jdx.dev/), lance ces commandes à la racine du dépôt. Le fichier [mise.toml](mise.toml) sélectionne Node.js 24 et délègue les tâches aux scripts de [package.json](package.json).
 
 ```sh
-npm ci
-npm run dev
+mise trust
+mise install
+mise run setup
+mise run dev
 ```
 
 Ouvre l’adresse affichée par Vite. Pour tester la journée 7 en New Game+, ajoute `?debug=1&day=7&plus=1` à cette adresse. Le serveur lit les sources dans `src/`. Le stockage local dépend de l’adresse utilisée.
 
-| Commande | Utilité |
-| --- | --- |
-| `npm run typecheck` | Vérifie les types avec TypeScript |
-| `npm test` | Lance les tests Vitest une fois |
-| `npx vitest --watch` | Relance les tests pendant les modifications |
-| `npm run build` | Vérifie les types et régénère les fichiers autonomes `index.html` et `debug.html` à la racine |
-| `npm run test:e2e` | Reconstruit les pages puis joue les scénarios Chromium avec Playwright |
+Pour lister les tâches, utilise `mise tasks`. Tu peux aussi exécuter directement les commandes npm avec Node.js 22.12 ou 24.
+
+| Mise | npm | Utilité |
+| --- | --- | --- |
+| `mise run setup` | `npm ci` | Installe les dépendances à partir de `package-lock.json` |
+| `mise run dev` | `npm run dev` | Lance Vite. Les alias `mise run start` et `npm start` fonctionnent aussi |
+| `mise run typecheck` | `npm run typecheck` | Vérifie les types TypeScript |
+| `mise run build` | `npm run build` | Vérifie les types et régénère `index.html` et `debug.html` à la racine |
+| `mise run test` | `npm test` | Lance les tests Vitest une fois |
+| `mise run test:watch` | `npm run test:watch` | Relance les tests pendant les modifications |
+| `mise run lint` | `npm run lint` | Analyse les sources avec Biome |
+| `mise run format` | `npm run format` | Formate les sources sur disque |
+| `mise run fix` | `npm run fix` | Applique les corrections sûres de Biome, organise les imports et formate les sources |
+| `mise run check` | `npm run check` | Vérifie le lint, les imports et le formatage, puis lance les tests unitaires et le build avec vérification des types |
+| `mise run test:e2e` | `npm run test:e2e` | Reconstruit les pages puis joue les scénarios Chromium avec Playwright |
+
+[Biome](biome.json) contrôle le TypeScript, le CSS et les fichiers JSON de configuration. Les pages HTML générées et le fichier de verrouillage npm restent hors de son périmètre.
 
 Pour les scénarios Chromium, installe Playwright pour Python dans un environnement virtuel. Cette étape est facultative pour le développement et les tests Vitest.
 

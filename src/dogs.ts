@@ -1,6 +1,6 @@
+import { attractsFlies } from './cats'
 import type { Dog, Pile } from './model'
 import { dist } from './motion'
-import { attractsFlies } from './cats'
 
 // Les deux chiens partagent les mêmes priorités, mais Biscuit se démarque si possible.
 export function targetPiles(

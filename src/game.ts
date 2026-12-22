@@ -1,15 +1,19 @@
-import { readCampaign } from './save'
 import { debugForm } from './debug'
+import { context2D, required } from './dom'
 import {
   drawBones,
+  drawFlies,
+  drawLoot,
+  drawReward,
+  drawRobot,
   landscape,
   rainfall,
-  drawLoot,
-  drawFlies,
-  drawRobot,
-  drawReward,
 } from './effects'
+import { readCampaign } from './save'
 import './style.css'
+import { debugCalendar, rewardCalendar, rewards } from './bonuses'
+import { attractsFlies, chooseMove, planMove, planNext, stepCats } from './cats'
+import { targetPiles } from './dogs'
 import type {
   Cat,
   Dog,
@@ -22,41 +26,39 @@ import type {
   Trial,
   Walter,
 } from './model'
+import { dist, movePlayer, pos, walk } from './motion'
 import {
-  duration,
-  lastDay,
-  items,
-  extraRanks,
-  upgradePrice,
-  difficulty,
-  weather,
-} from './rules'
-import {
-  canvas,
-  c,
-  ink,
-  r,
-  oval,
-  garden,
-  sprite,
-  man,
-  dog,
-  cat,
-  poo,
   biscuitCoat,
-  colors,
   bone,
-  pile,
-  title,
+  c,
+  canvas,
+  cat,
+  colors,
+  dog,
   drawCloseup,
+  garden,
+  ink,
+  man,
+  oval,
+  pile,
+  poo,
+  r,
+  sprite,
+  title,
 } from './render'
 import { stepRobot } from './robot'
-import { targetPiles } from './dogs'
-import { attractsFlies, chooseMove, planMove, planNext, stepCats } from './cats'
-import { movePlayer, walk, dist, pos } from './motion'
-import { rewards, rewardCalendar, debugCalendar } from './bonuses'
-const $ = (s: string) => document.querySelector<HTMLElement>(s)!
-const button = (s: string) => document.querySelector<HTMLButtonElement>(s)!
+import {
+  difficulty,
+  duration,
+  extraRanks,
+  items,
+  lastDay,
+  upgradePrice,
+  weather,
+} from './rules'
+
+const $ = (s: string) => required<HTMLElement>(s)
+const button = (s: string) => required<HTMLButtonElement>(s)
 const home = $('#home'),
   panel = $('#panel'),
   score = $('#score'),
@@ -82,7 +84,7 @@ let muted = false,
 function beep(f: number, end: number, len = 0.13) {
   if (muted || !window.AudioContext) return
   ac ??= new AudioContext()
-  let a = ac.createOscillator(),
+  const a = ac.createOscillator(),
     v = ac.createGain(),
     t = ac.currentTime
   a.type = 'triangle'
@@ -200,7 +202,7 @@ function missions() {
   })
   if (lure && lure.end <= time) lure = null
   throwBtn.disabled = !ammo || !!lure || !!freeze
-  throwBtn.textContent = 'Lancer (B) × ' + ammo
+  throwBtn.textContent = `Lancer (B) × ${ammo}`
 }
 let epilogue = false
 function ending() {
@@ -271,7 +273,7 @@ function podium(t: number) {
   sprite(man, 240, 172, 5)
   sprite(cat, plus ? 52 : 355, 172, plus ? 2 : 3, plus ? -1 : 1)
   const y = Math.round(23 + Math.sin(t * 3) * 3)
-  for (let [i, row] of [
+  for (const [i, row] of [
     'XXyyyyyXX',
     'yXyyyyyXy',
     'yXywyyyXy',
@@ -294,7 +296,7 @@ function briefing() {
       plus = true
       finished = false
       day = 1
-      rewardDays = testing ? debugCalendar(trial!.seed, plus) : rewardCalendar()
+      rewardDays = trial ? debugCalendar(trial.seed, plus) : rewardCalendar()
       cleared = false
       time = earned = lost = bonus = found = extraPay = 0
       panel.classList.remove('finale')
@@ -330,13 +332,14 @@ try {
   /* Le navigateur peut interdire le stockage local. */
 }
 const hasSave = plus || day > 1 || bank || levels.some(Boolean)
-if (hasSave) $('#play').lastChild!.textContent = 'SUITE'
+const playLabel = $('#play').lastChild
+if (hasSave && playLabel) playLabel.textContent = 'SUITE'
 function intro() {
   beep(330, 660)
   dialog(
     '12 jours pour un trophée',
     '<p>Walter vise la Pelouse d’or. Les chats peuvent feinter ! Les mouches attirent les chiens vers les vieilles crottes.</p><p>Clique sur les crottes ou utilise les flèches pour les ramasser. Espace ou « Pouic ! » distrait Winston.</p><p>Tiens 25 secondes. Au départ, la troisième bouchée est fatale. Guette les bonus violets !</p>',
-    hasSave ? 'Boutique · Jour ' + day : 'Jour 1 · Au jardin !',
+    hasSave ? `Boutique · Jour ${day}` : 'Jour 1 · Au jardin !',
     hasSave ? shop : start,
   )
 }
@@ -393,17 +396,13 @@ const crew: [string, Palette, number, number, number, number][] = [
 ]
 function forecast() {
   if (plus)
-    return (
-      'Winston et Biscuit · ' + quota() + ' os sur 3 · B pour les distraire'
-    )
+    return `Winston et Biscuit · ${quota()} os sur 3 · B pour les distraire`
   if (day === lastDay)
     return 'Fin du monde dans 25 s. Le jury maintient le concours.'
   if (day === 3) return 'Première pluie ! Les crampons sont disponibles.'
   const n = difficulty(day, plus).count
   if (n > difficulty(day - 1, plus).count)
-    return (
-      crew[n - 1][0] + ' rejoint la bande ! ' + n + ' chats dans le jardin.'
-    )
+    return `${crew[n - 1][0]} rejoint la bande ! ${n} chats dans le jardin.`
   return (
     n +
     ' chat' +
@@ -414,7 +413,7 @@ function forecast() {
 
 let coin: (Point & { expires: number }) | null, coinAt: number, bonus: number
 function remoteSpot(origin: Point, minRange: number) {
-  let bestSpot,
+  let bestSpot: Point = origin,
     quality = -Infinity
   for (let i = 0; i < 32; i++) {
     const p = pos(38 + roll() * 404, 110 + roll() * 139)
@@ -434,7 +433,7 @@ function remoteSpot(origin: Point, minRange: number) {
     }
     if (value >= 0) break
   }
-  return bestSpot!
+  return bestSpot
 }
 function distractions() {
   if (!coin && time >= coinAt && time < duration - 2.95) {
@@ -486,7 +485,7 @@ function updateCats(dt: number) {
     drop: (cat) => dropPile(cat),
     next: nextMove,
     fake: (cat) => {
-      say(cat.name + ' : « Tu y as cru ? »')
+      say(`${cat.name} : « Tu y as cru ? »`)
       beep(660, 200, 0.22)
     },
     sound: () => beep(175, 95),
@@ -513,7 +512,7 @@ function planReward() {
   rare = null
   coffeeUntil = steakUntil = extraPay = 0
   doublePay = false
-  scheduled = (testing && trial!.reward) || 'auto'
+  scheduled = (testing && trial?.reward) || 'auto'
   spawnTime =
     scheduled === 'auto'
       ? rewardDays.includes(day)
@@ -547,7 +546,7 @@ function spawnReward() {
     rare = { ...remoteSpot(w, 130), kind, expires: time + 4, ready: time }
   }
   beep(500, 1650, 0.36)
-  say(rewards[kind][0] + ' !')
+  say(`${rewards[kind][0]} !`)
 }
 
 function collectPile(p: Pile) {
@@ -586,7 +585,7 @@ function updateReward() {
     const count = piles.length
     piles.forEach(collectPile)
     piles = []
-    say('Aimant ! +' + count)
+    say(`Aimant ! +${count}`)
   } else if (kind === 'paste') {
     lost = Math.max(0, lost - 1)
     say('Une bouchée annulée !')
@@ -597,8 +596,8 @@ function updateReward() {
 }
 
 function start() {
-  if (testing) {
-    rngState = trial!.seed
+  if (trial) {
+    rngState = trial.seed
     accum = 0
   }
   $('main').classList.toggle('ng', plus)
@@ -634,7 +633,7 @@ function start() {
         pulse: 0,
       }
     : null
-  cats = crew.slice(0, stats.count).map(([name, palette, x, y, tx, ty], i) => ({
+  cats = crew.slice(0, stats.count).map(([name, palette, x, y, tx, ty]) => ({
     ...pos(x, y),
     name,
     palette,
@@ -650,7 +649,7 @@ function start() {
     fakeUntil: 0,
   }))
   cats.forEach((kitty, i) => {
-    const forced = testing && i === 0 && trial!.catMove
+    const forced = testing && i === 0 && trial?.catMove
     planMove(
       kitty,
       forced && forced !== 'auto'
@@ -669,8 +668,8 @@ function start() {
       : sky.apocalypse
         ? 'Walter : « Qui a allumé le barbecue ? »'
         : sky.rain
-          ? sky.label + ' · Attention, ça glisse !'
-          : 'Jour ' + day + ' · ' + intros[(day - 1) % intros.length],
+          ? `${sky.label} · Attention, ça glisse !`
+          : `Jour ${day} · ${intros[(day - 1) % intros.length]}`,
   )
 }
 function shop() {
@@ -681,15 +680,14 @@ function shop() {
   throwBtn.hidden = true
   state = 'shop'
   if (!home.hidden) {
-    score.textContent =
-      'Jour ' + (cleared ? day - 1 : day) + ' · Record ' + best
+    score.textContent = `Jour ${cleared ? day - 1 : day} · Record ${best}`
   } else {
     title(0)
     home.hidden = true
     record()
   }
   panel.classList.add('shop')
-  let heading =
+  const heading =
     plus &&
     !cleared &&
     lost < biteLimit() &&
@@ -698,21 +696,21 @@ function shop() {
       ? 'Il manque des os !'
       : earned || lost
         ? cleared
-          ? 'Jour ' + (day - 1) + ' réussi !'
-          : (culprit?.name || 'Winston') + ' a tout gobé !'
+          ? `Jour ${day - 1} réussi !`
+          : `${culprit?.name || 'Winston'} a tout gobé !`
         : plus
           ? 'New Game+'
           : 'Chez Walter'
   let rows = items
-    .map(([name, desc, base, max], i) => {
+    .map(([name, desc, , max], i) => {
       max = cap(i)
-      let lv = levels[i],
+      const lv = levels[i],
         full = lv === max,
         locked = i === 4 && day < 3 && !plus
       if (i === 5)
         desc = full
-          ? 'Limite de ' + biteLimit() + ' bouchées'
-          : 'Limite de ' + biteLimit() + ' à ' + (biteLimit() + 1) + ' bouchées'
+          ? `Limite de ${biteLimit()} bouchées`
+          : `Limite de ${biteLimit()} à ${biteLimit() + 1} bouchées`
       if (i === 4)
         desc = locked
           ? 'Disponible au jour 3'
@@ -723,7 +721,7 @@ function shop() {
               'Vitesse sous pluie +15 %',
               'Vitesse sous pluie +15 %',
             ][lv]
-      if (i === 3 && lv) desc = 'Recharge en ' + (full ? 8 - lv : 7 - lv) + ' s'
+      if (i === 3 && lv) desc = `Recharge en ${full ? 8 - lv : 7 - lv} s`
       return (
         '<button class="item" data-i="' +
         i +
@@ -738,7 +736,7 @@ function shop() {
         '</small><em>' +
         desc +
         '</em></span><b>' +
-        (locked ? 'J3' : full ? 'MAX' : price(i) + ' <i></i>') +
+        (locked ? 'J3' : full ? 'MAX' : `${price(i)} <i></i>`) +
         '</b></button>'
       )
     })
@@ -766,13 +764,13 @@ function shop() {
     earned || lost
       ? '+' +
         earned +
-        (bonus ? ' et +' + bonus + ' en or' : ' ramassées') +
+        (bonus ? ` et +${bonus} en or` : ' ramassées') +
         ' · ' +
         lost +
         ' avalée' +
         (lost === 1 ? '' : 's')
       : 'Chaque crotte vaut une pièce.'
-  if (extraPay) info = 'Diamant ! +' + extraPay + ' en prime'
+  if (extraPay) info = `Diamant ! +${extraPay} en prime`
   dialog(
     heading,
     '<div class="summary">' +
@@ -794,15 +792,15 @@ function shop() {
     start,
   )
   document.querySelectorAll<HTMLButtonElement>('.item').forEach((btn, i) => {
-    let ctx = btn.querySelector('canvas')!.getContext('2d')!
-    items[i][4].forEach((l, y) =>
-      [...l].forEach((ch, x) => {
+    const ctx = context2D(required<HTMLCanvasElement>('canvas', btn))
+    items[i][4].forEach((l, y) => {
+      ;[...l].forEach((ch, x) => {
         if (colors[ch]) {
           ctx.fillStyle = colors[ch]
           ctx.fillRect(x + 1, y + 1, 1, 1)
         }
-      }),
-    )
+      })
+    })
     btn.onclick = () => {
       if (
         state !== 'shop' ||
@@ -849,7 +847,7 @@ function backToGarden() {
   $('nav').hidden = story.hidden = toy.hidden = false
   toy.disabled = cool > 0
   toy.textContent = cool
-    ? 'Pouic dans ' + Math.ceil(cool) + ' s'
+    ? `Pouic dans ${Math.ceil(cool)} s`
     : 'Pouic !  [Espace]'
   state = 'run'
 }
@@ -857,7 +855,8 @@ function movieStep(dt: number) {
   const shot = closeup
   if (shot.paused) return
   const prev = shot.elapsed
-  const t = (shot.elapsed += dt)
+  shot.elapsed += dt
+  const t = shot.elapsed
   if (t < deadline && t >= shot.beat) {
     beep(185 + 35 * t, 48, 0.11)
     shot.beat = t + 0.235 - 0.087 * t
@@ -909,12 +908,13 @@ function squeak() {
 toy.onclick = squeak
 function aim(e: PointerEvent) {
   if (state !== 'run') return
-  let b = canvas.getBoundingClientRect()
-  goal = pos(
+  const b = canvas.getBoundingClientRect()
+  const pointer = pos(
     ((e.clientX - b.left) * 480) / b.width,
     ((e.clientY - b.top) * 300) / b.height,
   )
-  let hit = piles.find((p) => dist(pos(p.x, p.y - 12), goal!) < 25)
+  goal = pointer
+  const hit = piles.find((p) => dist(pos(p.x, p.y - 12), pointer) < 25)
   if (hit) goal = pos(hit.x, hit.y)
   else
     for (const obj of [rare, ...bones, coin])
@@ -930,7 +930,7 @@ canvas.onpointerdown = (e) => {
 canvas.onpointermove = (e) => {
   if (e.buttons) aim(e)
 }
-onkeydown = (e) => {
+window.onkeydown = (e) => {
   if (e.key === 'F2') {
     e.preventDefault()
     if (state !== 'config') debugMenu()
@@ -939,10 +939,10 @@ onkeydown = (e) => {
   if (state === 'config') return
   if (testing && e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey) {
     e.preventDefault()
-    launch(trial!)
+    trial && launch(trial)
     return
   }
-  let a = e.key.toLowerCase()
+  const a = e.key.toLowerCase()
   if (state === 'drama' && a === ' ') {
     e.preventDefault()
     if (!e.repeat) squeak()
@@ -958,11 +958,11 @@ onkeydown = (e) => {
   if (a === ' ' && !e.repeat) squeak()
   keys[a] = 1
 }
-onkeyup = (e) => delete keys[e.key.toLowerCase()]
-onfocus = () => {
+window.onkeyup = (e) => delete keys[e.key.toLowerCase()]
+window.onfocus = () => {
   if (state === 'drama') closeup.paused = false
 }
-onblur = () => {
+window.onblur = () => {
   if (state === 'drama') closeup.paused = true
   if (state === 'run') $('#help').click()
 }
@@ -973,7 +973,7 @@ function update(dt: number) {
   cool = Math.max(0, cool - dt)
   const justWoke = freeze > 0 && freeze <= dt
   freeze = Math.max(0, freeze - dt)
-  let x =
+  const x =
       Number(Boolean(keys.arrowright || keys.d)) -
       Number(Boolean(keys.arrowleft || keys.q || keys.a)),
     y =
@@ -1025,7 +1025,7 @@ function update(dt: number) {
     guest.y = Math.max(98, Math.min(259, guest.y + dir * gap))
     d.y = Math.max(98, Math.min(259, d.y - dir * gap))
   }
-  for (let p of [...piles]) {
+  for (const p of [...piles]) {
     if (dist(w, p) < 19 + 10 * levels[1]) {
       collectPile(p)
       if (!p.kind) beep(660, 1220)
@@ -1050,7 +1050,7 @@ function update(dt: number) {
       beep(220, 45, 0.35)
       say(
         plus
-          ? culprit.name + ' a craqué !'
+          ? `${culprit.name} a craqué !`
           : lost === 1
             ? 'Walter : « Oh non, pas de bisous ! »'
             : 'Walter : « WINSTON !!! »',
@@ -1062,7 +1062,7 @@ function update(dt: number) {
     (plus ? 'NG+ ' : 'Jour ') +
     day +
     '/12 · ' +
-    (plus ? 'Os ' + found + '/' + quota() : sky.label) +
+    (plus ? `Os ${found}/${quota()}` : sky.label) +
     '   •   Crottes ramassées ' +
     bank +
     '   •   Avalées ' +
@@ -1087,7 +1087,7 @@ function update(dt: number) {
             ? 'Félix remet le couvert…'
             : 'Sprint final !'
   toy.textContent = cool
-    ? 'Pouic dans ' + Math.ceil(cool) + ' s'
+    ? `Pouic dans ${Math.ceil(cool)} s`
     : 'Pouic !  [Espace]'
   toy.disabled = !!cool || time < steakUntil
   if (lost >= biteLimit() || time >= duration)
@@ -1201,7 +1201,10 @@ function debugMenu() {
   panel.className = 'config'
   title(0)
   const config: Trial = trial || {
-    day: Math.max(1, Math.min(12, parseInt(params.get('day') || '') || day)),
+    day: Math.max(
+      1,
+      Math.min(12, parseInt(params.get('day') || '', 10) || day),
+    ),
     plus: params.has('plus') ? params.get('plus') === '1' : plus,
     levels: [...levels],
     seed: 123,
@@ -1229,7 +1232,7 @@ function launch(settings: Trial) {
   start()
 }
 $('#debug').onclick = $('#configure').onclick = debugMenu
-$('#retry').onclick = () => launch(trial!)
+$('#retry').onclick = () => trial && launch(trial)
 if (
   params.get('debug') === '1' ||
   (params.get('debug') !== '0' &&
@@ -1239,7 +1242,7 @@ if (
 
 let last = 0
 function frame(t: number) {
-  let dt = Math.min(0.05, (t - last) / 1000)
+  const dt = Math.min(0.05, (t - last) / 1000)
   last = t
   if (state === 'ending') podium(t / 1000)
   else if (state === 'menu') title(t / 1000)

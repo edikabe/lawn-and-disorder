@@ -1,5 +1,5 @@
-import { defineConfig, type Plugin } from 'vite'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { defineConfig, type Plugin } from 'vite'
 
 // Ship two standalone pages. A classic inline script works even under file://.
 // The original font licence must travel with every offline copy.

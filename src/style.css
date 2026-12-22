@@ -13,7 +13,7 @@ body {
   height: 100dvh;
   color: #35243a;
   font:
-    4cqw/1 J,
+    4cqw / 1 J,
     monospace;
 }
 main {
@@ -32,7 +32,9 @@ canvas {
 }
 button,
 .badge {
-  font: 3cqw/0.95 J;
+  font:
+    3cqw / 0.95 J,
+    monospace;
   color: inherit;
   background: #fff3ce;
   border: 0.32cqw solid #362039;
@@ -47,12 +49,6 @@ button,
   justify-content: center;
   gap: 0.7cqw;
 }
-button:hover {
-  filter: brightness(1.09);
-}
-button:active {
-  translate: 0 0.35cqw;
-}
 nav {
   position: absolute;
   inset: 2cqw 2.4cqw auto;
@@ -60,10 +56,19 @@ nav {
   gap: 1cqw;
   align-items: start;
 }
+button {
+  pointer-events: auto;
+}
 nav button {
   width: 4.7cqw;
   height: 4.6cqw;
   font-size: 4cqw;
+}
+button:hover {
+  filter: brightness(1.09);
+}
+button:active {
+  translate: 0 0.35cqw;
 }
 .badge {
   margin-right: auto;
@@ -81,9 +86,6 @@ svg {
   inset: 0;
   text-align: center;
   pointer-events: none;
-}
-button {
-  pointer-events: auto;
 }
 h1 {
   font-size: 12cqw;
@@ -165,6 +167,7 @@ article .primary {
   text-shadow: 0.17cqw 0.2cqw #272238;
 }
 [hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: hidden doit aussi masquer les panneaux positionnés par ID. */
   display: none !important;
 }
 .shop article {
@@ -198,7 +201,7 @@ article .primary {
   text-align: left;
   padding: 0.8cqw;
   gap: 0.45cqw;
-  min-height: 9cqw;
+  min-height: 8.4cqw;
   font-size: 2.7cqw;
   position: relative;
   justify-content: start;
@@ -213,7 +216,9 @@ article .primary {
 }
 .item em {
   display: block;
-  font: 2cqw/1 J;
+  font:
+    2cqw / 1 J,
+    monospace;
   margin-top: 0.7cqw;
 }
 .item b {
@@ -222,7 +227,9 @@ article .primary {
   right: 0.6cqw;
   padding: 0.25cqw 0.45cqw;
   border-radius: 0.4cqw;
-  font: 2.35cqw/1 J;
+  font:
+    2.35cqw / 1 J,
+    monospace;
   background: #ffcd39;
 }
 .item:disabled {
@@ -272,9 +279,6 @@ i {
 .shop article {
   padding: 1cqw 2.4cqw 1.8cqw;
 }
-.item {
-  min-height: 8.4cqw;
-}
 
 #throw {
   position: absolute;
@@ -289,10 +293,10 @@ main.ng #story {
   font-size: 2.3cqw;
   max-width: 51cqw;
 }
-.finale {
-  align-items: end !important;
+#panel.finale {
+  align-items: end;
   padding-bottom: 1.2cqw;
-  background: transparent !important;
+  background: transparent;
 }
 .finale article {
   width: 80%;
@@ -331,16 +335,8 @@ main.ng .badge {
   gap: 0.8cqw;
   z-index: 3;
 }
-#debugBar button {
-  font-size: 1.9cqw;
-  padding: 0.3cqw 0.65cqw 0.55cqw;
-  background: #ffdd6e;
-}
 main:has(#panel.shop:not([hidden])) #debugBar {
   top: 0.4cqw;
-}
-#debugBar:not([hidden]) ~ #panel.shop article {
-  margin-top: 3cqw;
 }
 .config article {
   width: 85%;
@@ -367,7 +363,9 @@ main:has(#panel.shop:not([hidden])) #debugBar {
   width: 100%;
   min-width: 0;
   margin-top: 0.5cqw;
-  font: 2.45cqw J;
+  font:
+    2.45cqw J,
+    monospace;
   border: 0.25cqw solid #362039;
   border-radius: 0.5cqw;
   background: #fffaf0;
@@ -419,7 +417,7 @@ main:has(#panel.shop:not([hidden])) #debugBar {
   margin: 1cqw 0;
 }
 .weather {
-  grid-column: 1/-1;
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -429,9 +427,6 @@ main:has(#panel.shop:not([hidden])) #debugBar {
 .ranks {
   grid-template-columns: repeat(6, minmax(0, 1fr));
   font-size: 1.98cqw;
-}
-.config .bonusTest select {
-  color: #35243a;
 }
 .shop .grid {
   row-gap: 1.04cqw;
@@ -453,4 +448,15 @@ main:has(#panel.shop:not([hidden])) #debugBar {
 .catTest select {
   width: 26cqw;
   margin: 0;
+}
+#debugBar button {
+  font-size: 1.9cqw;
+  padding: 0.3cqw 0.65cqw 0.55cqw;
+  background: #ffdd6e;
+}
+#debugBar:not([hidden]) ~ #panel.shop article {
+  margin-top: 3cqw;
+}
+.config .bonusTest select {
+  color: #35243a;
 }

@@ -1,0 +1,49 @@
+[tools]
+node = "24"
+
+# Les scripts npm restent la source commune pour les commandes locales et la CI.
+[tasks.setup]
+description = "Installer les dépendances du projet depuis le fichier de verrouillage"
+run = "npm ci"
+
+[tasks.dev]
+alias = ["start", "run"]
+description = "Démarrer le serveur de développement Vite"
+run = "npm run dev --"
+
+[tasks.build]
+description = "Vérifier les types et générer index.html et debug.html"
+run = "npm run build"
+
+[tasks.typecheck]
+description = "Vérifier les types TypeScript"
+run = "npm run typecheck"
+
+[tasks.test]
+description = "Exécuter les tests unitaires Vitest"
+run = "npm test --"
+
+[tasks."test:watch"]
+description = "Relancer les tests unitaires à chaque modification"
+run = "npm run test:watch --"
+
+[tasks."test:e2e"]
+alias = "e2e"
+description = "Reconstruire le jeu et lancer les scénarios Playwright avec Chromium"
+run = "npm run test:e2e"
+
+[tasks.check]
+description = "Vérifier le code avec Biome, tester et construire le jeu"
+run = "npm run check"
+
+[tasks.lint]
+description = "Analyser le code avec Biome"
+run = "npm run lint"
+
+[tasks.format]
+description = "Formater les sources avec Biome"
+run = "npm run format"
+
+[tasks.fix]
+description = "Appliquer les corrections sûres et le formatage Biome"
+run = "npm run fix"

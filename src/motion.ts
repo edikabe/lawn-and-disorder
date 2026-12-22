@@ -5,10 +5,10 @@ export function pos(x: number, y: number) {
 }
 export const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 export function walk(a: Actor, b: Point, s: number) {
-  let l = dist(a, b)
+  const l = dist(a, b)
   a.moving = l > 1
   if (!a.moving) return
-  let v = Math.min(1, s / l)
+  const v = Math.min(1, s / l)
   if (Math.abs(b.x - a.x) > 1) a.f = Math.sign(b.x - a.x)
   a.x = Math.max(22, Math.min(458, a.x + v * (b.x - a.x)))
   a.y = Math.max(98, Math.min(259, a.y + v * (b.y - a.y)))

@@ -1,5 +1,5 @@
-import type { Robot, Pile } from './model'
-import { walk, dist, pos } from './motion'
+import type { Pile, Robot } from './model'
+import { dist, pos, walk } from './motion'
 // Start moving a little before the charge completes so travel doesn't cost
 // another whole cooldown. Only a successful pickup spends the charge.
 export function stepRobot(

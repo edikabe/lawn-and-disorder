@@ -1,7 +1,8 @@
+import { context2D, required } from './dom'
 import type { Palette } from './model'
 import { duration, weather } from './rules'
-export const canvas = document.querySelector('canvas')!
-export const c = canvas.getContext('2d')!
+export const canvas = required<HTMLCanvasElement>('canvas')
+export const c = context2D(canvas)
 export const ink = '#342036',
   r = (
     x: number,
@@ -15,7 +16,7 @@ export const ink = '#342036',
   }
 function oval(x: number, y: number, a: number, b: number, col: string) {
   for (let i = -b; i <= b; i++) {
-    let d = Math.round(a * Math.sqrt(1 - (i * i) / (b * b)))
+    const d = Math.round(a * Math.sqrt(1 - (i * i) / (b * b)))
     r(x - d, y + i, d * 2 + 1, 1, col)
   }
 }
@@ -25,9 +26,9 @@ function rand(n: number) {
   return Math.floor((seed / 2147483647) * n)
 }
 function cloud(x: number, y: number) {
-  for (let k of [3, 0]) {
-    let col = k ? '#bce3ed' : '#fffce7'
-    for (let [a, b, d, e] of [
+  for (const k of [3, 0]) {
+    const col = k ? '#bce3ed' : '#fffce7'
+    for (const [a, b, d, e] of [
       [0, 0, 52, 5],
       [6, -5, 40, 7],
       [14, -12, 21, 9],
@@ -41,13 +42,13 @@ function cloud(x: number, y: number) {
 function tree(x: number, y: number, s: number) {
   r(x - 5, y, 11, 45, '#623845')
   r(x - 3, y, 4, 43, '#a85e39')
-  for (let [a, b] of [
+  for (const [a, b] of [
     [-19, 5],
     [21, 4],
     [0, -14],
     [0, 9],
   ]) {
-    for (let [dy, sz, col] of [
+    for (const [dy, sz, col] of [
       [3, 2, '#20534a'],
       [0, 0, '#30814e'],
       [-5, -3, '#58ae45'],
@@ -119,7 +120,7 @@ function apocalypse(t: number) {
   for (let j = 0; j < 44; j++) {
     const width = 11 + Math.floor(j * 1.5) + rand(3)
     r(345 - width, 23 + j, width * 2, 1, '#37172c')
-    for (let side of [-1, 1]) {
+    for (const side of [-1, 1]) {
       const channel = 345 + side * (4 + j * 0.79 + 3 * Math.sin(j / 4))
       r(channel, 23 + j, 5, 1, '#e34322')
       r(
@@ -157,20 +158,20 @@ function apocalypse(t: number) {
       1,
       j % 2 ? '#ffca5955' : '#54263b33',
     )
-  for (let h of [61, 70]) r(0, h, 480, 4, '#653237')
+  for (const h of [61, 70]) r(0, h, 480, 4, '#653237')
   for (let a = 1; a < 480; a += 14) {
-    let h = 52 + rand(11)
+    const h = 52 + rand(11)
     r(a, h, 10, 78 - h, '#4e2531')
     r(a + 2, h, 6, 74 - h, '#ad5240')
     r(a + 2, h - 2, 6, 3, '#ff9743')
     if (rand(4) === 0) r(a, h, 10, 8, '#2d172a')
   }
-  for (let side of [0, 479]) {
+  for (const side of [0, 479]) {
     for (let j = 0; j < 6; j++) {
       let row = 88 + j * 35
       for (let k = 0; k < 15; k++) {
         row += rand(5) - 2
-        let left = side ? side - 3 * k : 3 * k
+        const left = side ? side - 3 * k : 3 * k
         r(left, row, 5, Math.max(3, 10 - k), '#622333')
         r(left, row + 1, 4, Math.max(1, 6 - k), '#ff6325')
         if (k < 6) r(left, row + 2, 4, 2, '#ffdc52')
@@ -183,7 +184,7 @@ function apocalypse(t: number) {
     let size = 7 + rand(13) + Math.round(4 * Math.sin(t * 9 + j))
     if (a > 35 && a < 445) size = Math.floor(size * 0.63)
     for (let k = 0; k < size; k += 2) {
-      let w = Math.max(1, Math.floor((size - k) * 0.4))
+      const w = Math.max(1, Math.floor((size - k) * 0.4))
       r(
         a - w + 2 * Math.sin(k * 0.35 - t * 8),
         base - k,
@@ -209,13 +210,13 @@ function apocalypse(t: number) {
 function garden(menu: boolean, t: number, day = 1, sky = weather(day)) {
   if (!menu && sky.apocalypse) return apocalypse(t)
   seed = menu ? 51 : 51 + day * 71
-  let h = menu ? 151 : 58
-  let g = c.createLinearGradient(0, 0, 0, h)
+  const h = menu ? 151 : 58
+  const g = c.createLinearGradient(0, 0, 0, h)
   const tone = menu ? 0 : sky.type
   g.addColorStop(0, ['#50baf4', '#935391', '#6e849f', '#474865'][tone])
   g.addColorStop(1, ['#d1f6ee', '#ffba64', '#ccd5e2', '#93a4c8'][tone])
   r(0, 0, 480, h, g)
-  for (let [x, y] of [
+  for (const [x, y] of [
     [14, 64],
     [91, 35],
     [356, 49],
@@ -226,7 +227,7 @@ function garden(menu: boolean, t: number, day = 1, sky = weather(day)) {
   ])
     cloud(((x + t * 2) % 570) - 24, y)
   for (let i = -15; i < 520; i += 14) oval(i, h, 28, rand(22) + 16, '#68b99b')
-  for (let x of menu
+  for (const x of menu
     ? [38, 364]
     : [
         [38, 364],
@@ -243,13 +244,13 @@ function garden(menu: boolean, t: number, day = 1, sky = weather(day)) {
         1,
         j > 20 ? '#933f48' : j > 3 ? '#e46542' : '#ff9260',
       )
-    for (let a of [9, 40]) {
+    for (const a of [9, 40]) {
       r(x + a, h - 30, 14, 19, '#fffada')
       r(x + a + 2, h - 28, 10, 15, '#527597')
       r(x + a + 6, h - 28, 2, 15, '#fffada')
     }
   }
-  for (let x of menu
+  for (const x of menu
     ? [6, 474, 116, 331]
     : [
         [6, 474, 116, 331],
@@ -258,7 +259,7 @@ function garden(menu: boolean, t: number, day = 1, sky = weather(day)) {
       ][(day - 1) % 3])
     tree(x, h - 36, x === 6 || x === 474 ? 34 : 20)
   for (let x = 0; x < 510; x += 9) {
-    let y = h - rand(9)
+    const y = h - rand(9)
     oval(x, y, 15, 13, '#297444')
     oval(x, y - 5, 13, 10, '#5eaf42')
   }
@@ -266,7 +267,7 @@ function garden(menu: boolean, t: number, day = 1, sky = weather(day)) {
   for (let i = 0; i < 480; i += 62)
     r(i, h, 31, 300, tone >= 2 ? '#73b97d' : '#95d54c')
   r(0, h, 480, 8, '#65b447')
-  for (let y of [h - 16, h - 5]) {
+  for (const y of [h - 16, h - 5]) {
     r(0, y, 480, 5, '#b48258')
     r(0, y, 480, 3, '#ffdea0')
   }
@@ -277,7 +278,7 @@ function garden(menu: boolean, t: number, day = 1, sky = weather(day)) {
     r(x + 3, h - 15, 2, 2, '#bc946b')
   }
   for (let i = 0; i < 640; i++) {
-    let x = rand(480),
+    const x = rand(480),
       y = h + 5 + rand(293 - h)
     r(x, y, rand(6) + 1, 1, i % 2 ? '#7ec448' : '#b8e760')
     if (i % 6 === 0) {
@@ -288,9 +289,9 @@ function garden(menu: boolean, t: number, day = 1, sky = weather(day)) {
   for (let i = 0; i < 75; i++)
     flower(rand(480), h + rand(10), ['#fffbd9', '#ff8675', '#ffd93d'][i % 3])
   if (menu) {
-    for (let side of [0, 480])
+    for (const side of [0, 480])
       for (let i = 0; i < 60; i++) {
-        let x = side + (side ? -1 : 1) * rand(127),
+        const x = side + (side ? -1 : 1) * rand(127),
           y = 254 + rand(70) + Math.floor(Math.abs(side - x) / 5)
         oval(x, y, 17, 14, '#409744')
         oval(x, y - 5, 15, 10, '#65b43d')
@@ -429,11 +430,11 @@ function sprite(
   palette: Palette = pic === dog ? coat : colors,
   night = false,
 ) {
-  let w = Math.max(...pic.map((l) => l.length))
+  const w = Math.max(...pic.map((l) => l.length))
   const shadow = night ? '#743b34' : '#568e38'
   oval(x, y, Math.round(w * z * 0.46), Math.ceil(z * 1.35), shadow)
-  pic.forEach((l, i) =>
-    [...l].forEach((a, j) => {
+  pic.forEach((l, i) => {
+    ;[...l].forEach((a, j) => {
       if (palette[a])
         r(
           x + flip * (j - w / 2) * z - (flip < 0 ? z : 0),
@@ -442,8 +443,8 @@ function sprite(
           Math.ceil(z),
           palette[a],
         )
-    }),
-  )
+    })
+  })
 }
 function pile(x: number, y: number, z: number, t: number) {
   sprite(poo, x, y, z)
@@ -462,7 +463,7 @@ function title(t: number) {
   sprite(dog, 117, 220, 4, 1, Math.round(Math.sin(t * 5) * 2))
   sprite(cat, 369, 217, 4, 1, Math.round(Math.sin(t * 3) * 1.5))
   pile(240, 217, 3, t)
-  for (let [x, y, a] of [
+  for (const [x, y, a] of [
     [184, 140, -0.4],
     [196, 144, 0.4],
     [204, 152, 1],
@@ -528,8 +529,8 @@ function drawCloseup(
       py = 226 - 21 * snap
     oval(px, py, 55, 7, '#963325')
     const size = 6 * (1 - snap * 0.65)
-    poo.forEach((row, i) =>
-      [...row].forEach((ch, j) => {
+    poo.forEach((row, i) => {
+      ;[...row].forEach((ch, j) => {
         if (colors[ch])
           r(
             px + (j - 6) * size,
@@ -538,8 +539,8 @@ function drawCloseup(
             size + 0.75,
             colors[ch],
           )
-      }),
-    )
+      })
+    })
     for (let i = -1; i <= 1; i++)
       for (let j = 0; j < 10; j++)
         r(
@@ -599,7 +600,7 @@ function drawCloseup(
   r(266, 77, 39, 41, black)
   r(259, 84, 53, 24, black)
   r(271, 83, 21, 6, '#534e63')
-  for (let x of [206, 220, 234]) r(x, 115 + (x % 3) * 3, 4, 4, '#794137')
+  for (const x of [206, 220, 234]) r(x, 115 + (x % 3) * 3, 4, 4, '#794137')
   for (let i = 0; i < 5; i++) r(246 + i, 143 + i * 3, 12 - i * 2, 3, '#fff6d8')
   // One huge eye fixed on the prize
   oval(176, 70, 29, 34, black)
@@ -647,17 +648,17 @@ function drawCloseup(
 }
 
 export {
-  garden,
-  sprite,
-  dog,
-  cat,
-  man,
-  poo,
-  colors,
   biscuitCoat,
-  pile,
-  title,
   bone,
-  oval,
+  cat,
+  colors,
+  dog,
   drawCloseup,
+  garden,
+  man,
+  oval,
+  pile,
+  poo,
+  sprite,
+  title,
 }

@@ -1,6 +1,6 @@
-import { it, expect } from 'vitest'
-import { difficulty, weather, upgradePrice } from '../rules'
+import { expect, it } from 'vitest'
 import { debugCalendar, rewardCalendar } from '../bonuses'
+import { difficulty, upgradePrice, weather } from '../rules'
 
 it('introduit les chats aux jours prévus et les réunit dès le début du NG+', () => {
   expect([1, 2, 4, 7].map((day) => difficulty(day).count)).toEqual([1, 2, 3, 4])
@@ -19,11 +19,14 @@ it('espace les bonus et reproduit le calendrier de test', () => {
   for (const plus of [true, false]) {
     const days = debugCalendar(123, plus)
     expect(debugCalendar(123, plus)).toEqual(days)
-    days.forEach((day, i) => expect([2, 3]).toContain(day - (days[i - 1] ?? 0)))
+    days.forEach((day, i) => {
+      expect([2, 3]).toContain(day - (days[i - 1] ?? 0))
+    })
   }
 })
 
 import { readCampaign } from '../save'
+
 it('conserve les achats des versions à quatre et cinq améliorations', () => {
   for (const levels of [
     [2, 1, 2, 1],
