@@ -4,12 +4,52 @@ Walter a douze jours pour gagner la Pelouse d’or. Winston a repéré le buffet
 
 Ouvrir [index.html](index.html) dans un navigateur. Le jeu fonctionne hors ligne. La progression se conserve dans le stockage local du navigateur. Déplacer le fichier ou changer de navigateur peut changer le stockage utilisé.
 
+![Au jour 4, le robot turquoise patrouille sous Moka pendant que Winston surveille Félix](docs/jardin.png)
+
 ## Jouer
+
+Chaque journée dure **25 secondes**. Passe sur les crottes avant Winston. Dans les six dernières secondes, les chiens accélèrent de 32 %. Après une défaite, tu peux dépenser tes gains et retenter le même jour. Le compteur « Crottes ramassées » indique le solde disponible en boutique.
 
 - Clic ou toucher pour déplacer Walter. Les flèches et ZQSD fonctionnent aussi.
 - Espace pour attirer le regard des chiens pendant deux secondes. Ils oublient les crottes ciblées, qui ne dégagent plus de vapeur. Walter peut toujours les ramasser. Si le jouet est chargé, on peut encore intervenir pendant le gros plan de la dernière bouchée.
 - Échap pour mettre en pause ou reprendre.
 - En New Game+, le voisin confie Biscuit à Walter. Les deux chiens partagent la même limite de bouchées. Récupérer deux os sur trois, puis les trois au jour 12. B lance un os pour distraire les deux chiens. L’os compte toujours pour l’objectif.
+
+## Lire la pelouse
+
+Félix commence seul. Moka arrive au jour 2, Plume au jour 4 et Olive au jour 7. Chaque crotte vient d’un chat, y compris la dorée. Garde un œil sur ce que le chat laisse derrière lui.
+
+| Comportement | Indice |
+| --- | --- |
+| Feinte | Le chat s’accroupit, puis repart les pattes propres. |
+| Cadeau furtif | Il dépose une crotte en pleine course, en silence. |
+| Double service | Il remet ça un peu plus loin, environ 0,44 seconde après le premier dépôt. |
+| Sprint de soulagement | Il accélère brusquement avant de se soulager. |
+
+Après deux secondes, les mouches signalent une crotte qui traîne. Les chiens la préfèrent aux crottes fraîches ordinaires. Le Pouic fait disparaître les mouches des cibles oubliées. Profite du répit pour nettoyer ailleurs.
+
+| Météo | Jours | Effet |
+| --- | --- | --- |
+| Grand soleil | 1, 4, 8 | Terrain sec |
+| Crépuscule | 2, 6, 9, 11 | Terrain sec |
+| Pluie | 3, 5, 10 | Walter glisse dans les virages |
+| Averse | 7 | Glissade maximale |
+| Apocalypse | 12 | Terrain sec, météorites décoratives |
+
+## Boutique
+
+Une crotte ordinaire vaut 1. Une pièce rapporte 4 et disparaît après 3 secondes. Chaque achat augmente le prix du rang suivant. Les plafonds indiquent les rangs disponibles en campagne normale puis en New Game+.
+
+| Achat | Premier prix | Plafonds | Effet |
+| --- | ---: | ---: | --- |
+| Baskets turbo | 6 | 5 / 7 | +20 % de la vitesse de base par rang |
+| Pelle XXL | 5 | 5 / 7 | +10 pixels de portée par rang, à partir de 19 |
+| Super Pouic | 8 | 4 / 5 | −1 seconde par rang sur les 8 secondes de recharge |
+| Aspire-crottes | 18 | 4 / 5 | Un robot qui se recharge en 7 secondes au rang 1, puis 1 seconde de moins par rang |
+| Crampons | 9 | 3 / 4 | Dès le jour 3, réduisent la glissade, la suppriment au rang 3 et ajoutent 15 % de vitesse sur sol mouillé au rang 4 |
+| Nerfs d’acier | 14 | 2 / 3 | +1 bouchée avant la défaite par rang |
+
+**Où est le robot ?** Sur la capture, cherche les deux yeux turquoise à gauche de Walter. Pendant la recharge, il patrouille. Quand sa jauge est presque pleine, il fonce vers une crotte et affiche « +1 » en l’aspirant au contact. Si tu le devances, il garde sa charge. Les rangs suivants accélèrent ce même robot.
 
 ## Nerfs d’acier et bonus rares
 
@@ -26,16 +66,34 @@ Le premier bonus rare apparaît au jour 2 ou 3, puis chaque intervalle dure deux
 | Dentifrice | Annule une bouchée. Apparaît seulement si une crotte a déjà été avalée. |
 | Diamant | Double les gains de la journée, pièces comprises, en cas de victoire. |
 
+## Les deux campagnes
+
+Gagne le jour 12 pour décrocher la Pelouse d’or. En New Game+, tu conserves ton solde et tes achats. Les quatre chats sont là dès le premier jour et Biscuit essaie de viser une autre crotte que Winston. Les os apparaissent après 1, 8 et 15 secondes. En lancer un détourne les deux chiens pendant 1,85 seconde.
+
+<details>
+<summary>Comment voir la véritable fin ?</summary>
+
+Termine la finale du New Game+ avec les trois os et sans atteindre la limite de bouchées. Choisis « Regarder sous la coupe » pour découvrir ce que Félix avait enterré. Tu peux ensuite relancer un New Game+.
+
+</details>
+
 ## Tester l’équilibrage
 
 Ouvrir [debug.html](debug.html), cliquer sur Debug à l’accueil ou presser F2. Le mode debug ne modifie ni la progression ni le record. Choisir la campagne, le jour, le nombre de crottes ramassées, les rangs et la graine. Le bouton « Voir la fin » ouvre directement le dénouement de la campagne sélectionnée.
 
 - En mode automatique, le calendrier des bonus dépend de la graine et de la campagne. Le sélecteur Bonus rare permet de désactiver les bonus ou d’en forcer un après deux secondes. Pour le dentifrice, la manche de test commence avec une bouchée déjà comptée.
+- « Premier mouvement de Félix » force une seule action. Pour bien la voir, choisis le jour 1 et désactive les bonus. Pour observer le robot, essaie le jour 4 avec Aspire-crottes au rang 1.
 - R relance le test avec ses paramètres de départ.
 - F2 revient aux réglages. « Accueil » recharge le jeu normal.
 - La graine fixe la suite de nombres aléatoires. Le comportement des chats dépend aussi des déplacements du joueur.
 
 Pour présélectionner le jour 7 en New Game+, ouvrir `index.html?debug=1&day=7&plus=1` depuis un serveur local.
+
+## Stack technique
+
+Le jeu utilise JavaScript natif, Canvas 2D, HTML/CSS, Web Audio et le stockage local du navigateur. Il fonctionne sans serveur. Python assemble les fichiers et Playwright pilote Chromium pour les tests.
+
+Le [guide technique](docs/technique.md) détaille les sources, la boucle de jeu, les sauvegardes et les réglages de difficulté.
 
 ## Modifier le jeu
 
@@ -43,7 +101,7 @@ Les sources sont dans `src/`. Le script Python intègre le HTML, le CSS, le Java
 
 ```sh
 python3 build.py
-node --check src/game.js
+for file in src/*.js; do node --check "$file" || exit 1; done
 ```
 
 Pour exécuter les tests dans Chromium avec Playwright pour Python, depuis un environnement virtuel au choix
