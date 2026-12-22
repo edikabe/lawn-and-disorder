@@ -26,7 +26,8 @@ with sync_playwright() as pw:
     assert run('state') == 'menu'
     run("muted=true;start();draw()")
     assert run('pack.length') == 1
-    run("day=12;time=24.99;update(.02);podium(1)")
+    assert run('weather(7).rain && weather(12).apocalypse && !weather(12).rain')
+    run("day=12;start();draw();time=24.99;update(.02);podium(1)")
     assert run("state==='ending' && finished && !plus")
     run("$('#go').click();$('#go').click()")
     assert run("plus && day===1 && state==='shop'")
@@ -46,7 +47,7 @@ with sync_playwright() as pw:
     p.keyboard.press('Space')
     assert run("state==='run' && freeze===2 && lost===2")
     for count in (2, 3):
-        run(f"day=12;start();time=24.99;found={count};update(.02)")
+        run(f"day=12;start();time=24.99;draw();found={count};update(.02)")
         assert run("finished") == (count == 3)
     run("$('#go').click();podium(1)")
     assert run('epilogue')

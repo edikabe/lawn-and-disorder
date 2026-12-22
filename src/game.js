@@ -64,7 +64,149 @@ function flower(x, y, color) {
   r(x - 1, y - 2, 3, 5, color)
   r(x, y, 1, 1, '#f19532')
 }
+// Final day. Keep visual randomness separate from gameplay and replay seeds.
+function apocalypse(t) {
+  seed = 12012
+  const finale = t > duration - 6
+  const skyGradient = c.createLinearGradient(0, 0, 0, 69)
+  skyGradient.addColorStop(0, '#4b163b')
+  skyGradient.addColorStop(0.52, finale ? '#ff3922' : '#dc3430')
+  skyGradient.addColorStop(1, '#ffb338')
+  r(0, 0, 480, 80, skyGradient)
+  for (let i = 0; i < 32; i++)
+    r(
+      ((rand(540) + t * 5) % 540) - 60,
+      rand(53),
+      12 + rand(56),
+      1 + rand(4),
+      '#77153955',
+    )
+
+  // Eclipse and trails behind the skyline
+  const x = 282
+  const y = 31 + Math.floor((12 * t) / duration)
+  for (const [radius, colour] of [
+    [43, '#ff672833'],
+    [36, '#ff912a66'],
+    [31, '#ff952e'],
+    [28, '#fff075'],
+    [25, '#38152e'],
+  ])
+    oval(x, y, radius, radius, colour)
+  for (let i = 0; i < (finale ? 13 : 7); i++) {
+    const h = ((t * (22 + i * 3) + i * 31) % 111) - 22
+    const px = ((i * 139 + 73) % 510) - h * 1.35
+    for (let j = 16; j >= 0; j--)
+      r(
+        px + j * 2,
+        h - j * 1.5,
+        j < 7 ? 5 : 3,
+        j < 8 ? 4 : 2,
+        j < 3 ? '#fff9ad' : j < 10 ? '#ff9b27' : '#ff6238',
+      )
+  }
+  for (let i = 0; i < 45; i++) {
+    const left = rand(480),
+      top = 38 + rand(25),
+      width = 10 + rand(15)
+    r(left, top, width, 70 - top, '#752239')
+    r(left + 2, top - 5, 2, 7, '#752239')
+    for (let j = 0; j < 5; j++)
+      r(left + rand(width - 2), top + rand(16), 2, 2, '#ff8b38')
+  }
+  // Volcanic cone, lava and cinders
+  for (let j = 0; j < 44; j++) {
+    const width = 11 + Math.floor(j * 1.5) + rand(3)
+    r(345 - width, 23 + j, width * 2, 1, '#37172c')
+    for (let side of [-1, 1]) {
+      const channel = 345 + side * (4 + j * 0.79 + 3 * Math.sin(j / 4))
+      r(channel, 23 + j, 5, 1, '#e34322')
+      r(
+        channel + 1,
+        23 + j,
+        2,
+        1,
+        Math.sin(j * 0.5 - 7 * t) > 0 ? '#ffe046' : '#ff9426',
+      )
+    }
+  }
+  oval(345, 23, 14, 3, '#ff6327')
+  for (let j = 0; j < 24; j++) {
+    const f = (t * 1.2 + j * 0.37) % 1
+    r(
+      345 + (j % 2 ? 1 : -1) * f * (10 + j),
+      22 - 69 * f * (1 - f) + f * f * 15,
+      2,
+      3,
+      j % 3 ? '#ffa72c' : '#fff885',
+    )
+  }
+  for (let i = 0; i < 480; i += 9) oval(i, 69, 11, rand(12) + 6, '#291729')
+  // Burnt lawn, garden fence, and glowing fissures around the outside.
+  const grass = c.createLinearGradient(0, 71, 0, 270)
+  grass.addColorStop(0, '#da8642')
+  grass.addColorStop(0.29, '#c29a52')
+  grass.addColorStop(1, '#986342')
+  r(0, 71, 480, 200, grass)
+  for (let j = 0; j < 750; j++)
+    r(
+      rand(480),
+      72 + rand(198),
+      2 + rand(6),
+      1,
+      j % 2 ? '#ffca5955' : '#54263b33',
+    )
+  for (let h of [61, 70]) r(0, h, 480, 4, '#653237')
+  for (let a = 1; a < 480; a += 14) {
+    let h = 52 + rand(11)
+    r(a, h, 10, 78 - h, '#4e2531')
+    r(a + 2, h, 6, 74 - h, '#ad5240')
+    r(a + 2, h - 2, 6, 3, '#ff9743')
+    if (rand(4) === 0) r(a, h, 10, 8, '#2d172a')
+  }
+  for (let side of [0, 479]) {
+    for (let j = 0; j < 6; j++) {
+      let row = 88 + j * 35
+      for (let k = 0; k < 15; k++) {
+        row += rand(5) - 2
+        let left = side ? side - 3 * k : 3 * k
+        r(left, row, 5, Math.max(3, 10 - k), '#622333')
+        r(left, row + 1, 4, Math.max(1, 6 - k), '#ff6325')
+        if (k < 6) r(left, row + 2, 4, 2, '#ffdc52')
+      }
+    }
+  }
+  for (let j = 0; j < 55; j++) {
+    const a = rand(480),
+      base = 74 + rand(5)
+    let size = 7 + rand(13) + Math.round(4 * Math.sin(t * 9 + j))
+    if (a > 35 && a < 445) size = Math.floor(size * 0.63)
+    for (let k = 0; k < size; k += 2) {
+      let w = Math.max(1, Math.floor((size - k) * 0.4))
+      r(
+        a - w + 2 * Math.sin(k * 0.35 - t * 8),
+        base - k,
+        w * 2,
+        2,
+        k < size * 0.4 ? '#ffe458' : k < size * 0.75 ? '#ff8626' : '#f33b23',
+      )
+    }
+  }
+  for (let i = 0; i < (finale ? 82 : 45); i++) {
+    const h = (t * (25 + (i % 14)) + i * 73) % 220
+    r(
+      (i * 107 + h * 0.25 + 8 * Math.sin(i + t * 2) + 20) % 480,
+      267 - h,
+      2,
+      2,
+      i % 3 ? '#ffd060' : '#ff5826',
+    )
+  }
+  r(0, 270, 480, 30, '#361729')
+}
+
 function garden(menu, t) {
+  if (!menu && sky.apocalypse) return apocalypse(t)
   seed = menu ? 51 : 51 + day * 71
   let h = menu ? 151 : 58
   let g = c.createLinearGradient(0, 0, 0, h)
@@ -290,7 +432,8 @@ function sprite(
   palette = pic === dog ? coat : colors,
 ) {
   let w = Math.max(...pic.map((l) => l.length))
-  oval(x, y, Math.round(w * z * 0.46), Math.ceil(z * 1.35), '#568e38')
+  const shadow = state === 'run' && sky?.apocalypse ? '#743b34' : '#568e38'
+  oval(x, y, Math.round(w * z * 0.46), Math.ceil(z * 1.35), shadow)
   pic.forEach((l, i) =>
     [...l].forEach((a, j) => {
       if (palette[a])
@@ -793,11 +936,14 @@ function difficulty(n) {
   }
 }
 function weather(n) {
-  const type = [0, 1, 2, 0, 2, 1, 3, 0, 1, 2, 1, 3][(n - 1) % 12]
+  const type = [0, 1, 2, 0, 2, 1, 3, 0, 1, 2, 1, 4][(n - 1) % 12]
   return {
     type,
-    rain: type >= 2,
-    label: ['Grand soleil', 'Crépuscule', 'Pluie', 'Averse'][type],
+    rain: type === 2 || type === 3,
+    apocalypse: type === 4,
+    label: ['Grand soleil', 'Crépuscule', 'Pluie', 'Averse', 'Apocalypse'][
+      type
+    ],
   }
 }
 function moveWalter(x, y, dt) {
@@ -874,7 +1020,7 @@ function forecast() {
       'Winston et Biscuit · ' + quota() + ' os sur 3 · B pour les distraire'
     )
   if (day === lastDay)
-    return 'Finale ! Le jury de la Pelouse d’or arrive dans 25 secondes.'
+    return 'Fin du monde dans 25 s. Le jury maintient le concours.'
   if (day === 3) return 'Première pluie ! Les crampons sont disponibles.'
   const n = difficulty(day).count
   if (n > difficulty(day - 1).count)
@@ -1051,9 +1197,11 @@ function start() {
   say(
     plus && day === 1
       ? 'Biscuit est en pension !'
-      : sky.rain
-        ? sky.label + ' · Attention, ça glisse !'
-        : 'Jour ' + day + ' · ' + intros[(day - 1) % intros.length],
+      : sky.apocalypse
+        ? 'Walter : « Qui a allumé le barbecue ? »'
+        : sky.rain
+          ? sky.label + ' · Attention, ça glisse !'
+          : 'Jour ' + day + ' · ' + intros[(day - 1) % intros.length],
   )
 }
 function price(i) {
@@ -1125,7 +1273,7 @@ function shop() {
   const outlook = weather(day)
   rows +=
     '<div class="weather ' +
-    (outlook.rain ? 'wet' : '') +
+    (outlook.apocalypse ? 'lava' : outlook.rain ? 'wet' : '') +
     '"><span>Jour ' +
     day +
     ' · ' +
@@ -1591,11 +1739,17 @@ function update(dt) {
   story.textContent =
     time < until
       ? msg
-      : time < 10
-        ? 'Walter : « J’ai bien fermé la chatière… »'
-        : time < 19
-          ? 'Félix remet le couvert…'
-          : 'Sprint final !'
+      : sky.apocalypse
+        ? time < 10
+          ? 'Fin du monde. Le jury est en route.'
+          : time < 19
+            ? 'Félix reste très régulier.'
+            : 'Dernier sprint avant la fin du monde !'
+        : time < 10
+          ? 'Walter : « J’ai bien fermé la chatière… »'
+          : time < 19
+            ? 'Félix remet le couvert…'
+            : 'Sprint final !'
   toy.textContent = cool
     ? 'Pouic dans ' + Math.ceil(cool) + ' s'
     : 'Pouic !  [Espace]'
@@ -1783,7 +1937,8 @@ $('#debug').onclick = $('#configure').onclick = debugMenu
 $('#retry').onclick = () => launch(trial)
 if (
   params.get('debug') === '1' ||
-  (params.get('debug') !== '0' && document.documentElement.hasAttribute('data-debug'))
+  (params.get('debug') !== '0' &&
+    document.documentElement.hasAttribute('data-debug'))
 )
   debugMenu()
 
