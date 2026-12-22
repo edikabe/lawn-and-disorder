@@ -24,6 +24,11 @@ with sync_playwright() as pw:
     run = p.evaluate
     p.goto('http://game.test/index.html')
     assert run('state') == 'menu'
+    assert run('rewardCalendar(()=>0)') == [2, 4, 6, 8, 10, 12]
+    assert run('rewardCalendar(()=>0.99)') == [3, 6, 9, 12]
+    calendar = run('save();rewardDays')
+    p.reload()
+    assert run('rewardDays') == calendar
     run("muted=true;start();draw()")
     assert run('pack.length') == 1
     # A dog facing away from Walter abandons its target, even on contact.
@@ -50,6 +55,8 @@ with sync_playwright() as pw:
     run("""muted=true;$('#mode').value=1;$('#mode').onchange()
     $('#stage').value=7;$('#maxed').click();$('#go').click()""")
     assert run('[day,pack.length,levels]') == [7, 2, [7, 7, 5, 5, 4, 3]]
+    assert run("$('#effect').textContent.includes(rewardDays.join(', '))")
+    assert run("Number.isFinite(spawnTime)===rewardDays.includes(day)")
     replay = '()=>{for(let i=0;i<80;i++)update(1/60);draw();return [rngState,cats,pack]}'
     first = run(replay)
     p.keyboard.press('r')

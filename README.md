@@ -15,7 +15,7 @@ Ouvrir [index.html](index.html) dans un navigateur. Le jeu fonctionne hors ligne
 
 La troisième bouchée fait perdre la journée par défaut. Chaque rang de Nerfs d’acier repousse cette limite d’une bouchée. Les deux premiers rangs coûtent 14 puis 24 crottes. Le troisième rang, réservé au New Game+, coûte 39 crottes.
 
-Aux jours 2, 5, 7, 10 et 12, un bonus rare tiré au sort apparaît pendant quatre secondes dans un cercle violet.
+Le premier bonus rare apparaît au jour 2 ou 3, puis chaque intervalle dure deux ou trois jours à chances égales. La sauvegarde conserve les jours tirés au sort. Chaque New Game+ reçoit un nouveau calendrier. Le bonus apparaît dans un cercle violet pendant quatre secondes.
 
 | Bonus | Effet |
 | --- | --- |
@@ -30,7 +30,7 @@ Aux jours 2, 5, 7, 10 et 12, un bonus rare tiré au sort apparaît pendant quatr
 
 Ouvrir [debug.html](debug.html), cliquer sur Debug à l’accueil ou presser F2. Le mode debug ne modifie ni la progression ni le record. Choisir la campagne, le jour, le nombre de crottes ramassées, les rangs et la graine. Le bouton « Voir la fin » ouvre directement le dénouement de la campagne sélectionnée.
 
-- Le sélecteur Bonus rare permet de désactiver les bonus ou d’en forcer un après deux secondes. Pour le dentifrice, la manche de test commence avec une bouchée déjà comptée.
+- En mode automatique, le calendrier des bonus dépend de la graine et de la campagne. Le sélecteur Bonus rare permet de désactiver les bonus ou d’en forcer un après deux secondes. Pour le dentifrice, la manche de test commence avec une bouchée déjà comptée.
 - R relance le test avec ses paramètres de départ.
 - F2 revient aux réglages. « Accueil » recharge le jeu normal.
 - La graine fixe la suite de nombres aléatoires. Le comportement des chats dépend aussi des déplacements du joueur.

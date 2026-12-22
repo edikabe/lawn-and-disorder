@@ -84,7 +84,26 @@ const rewards = {
     ],
   ],
 }
-const rewardDays = [2, 5, 7, 10, 12]
+// Roll the gaps once per campaign, not once per attempt.
+function rewardCalendar(random = Math.random) {
+  const days = []
+  let next = 0
+  while (true) {
+    next += random() < 0.5 ? 2 : 3
+    if (next > lastDay) return days
+    days.push(next)
+  }
+}
+
+// Debug previews must not consume the gameplay random stream.
+function debugCalendar(seed, plus) {
+  let value = seed + (plus ? 1000000 : 0)
+  return rewardCalendar(() => {
+    value = (value * 16807) % 2147483647
+    value = (value * 16807) % 2147483647
+    return value / 2147483647
+  })
+}
 let rare, scheduled, spawnTime, coffeeUntil, steakUntil, doublePay, extraPay
 
 function planReward() {

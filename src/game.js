@@ -665,6 +665,7 @@ let day = 1,
   stats,
   sky
 const lastDay = 12
+let rewardDays = rewardCalendar()
 let plus = false,
   finished = false,
   bones = [],
@@ -830,6 +831,7 @@ function briefing() {
       plus = true
       finished = false
       day = 1
+      rewardDays = testing ? debugCalendar(trial.seed, plus) : rewardCalendar()
       cleared = false
       time = earned = lost = bonus = found = extraPay = 0
       panel.classList.remove('finale')
@@ -850,6 +852,7 @@ function save() {
       levels,
       plus,
       finished,
+      rewardDays,
     })
     localStorage.winstonDailyBest = best
   } catch {}
@@ -876,6 +879,7 @@ try {
     bank = s.bank
     levels = s.levels
     plus = s.plus === true
+    if (Array.isArray(s.rewardDays)) rewardDays = s.rewardDays
     finished = s.finished === true || s.day > lastDay
   }
 } catch {}
@@ -1039,8 +1043,6 @@ function rainfall(t) {
 }
 
 function forecast() {
-  if (!plus && [2, 5, 10].includes(day))
-    return 'Bonus rare ce jour ! Repère le cercle violet.'
   if (plus)
     return (
       'Winston et Biscuit · ' + quota() + ' os sur 3 · B pour les distraire'
@@ -1977,13 +1979,14 @@ function debugMenu() {
       rewards[selector.value]?.[1] ||
       (selector.value === 'off'
         ? 'Aucun bonus rare.'
-        : 'Jours 2, 5, 7, 10 et 12.')
+        : 'Jours ' + debugCalendar(readSeed(), !!+$('#mode').value).join(', ') + '.')
   }
-  selector.onchange()
   $('#stage').value = config.day
   $('#mode').value = +config.plus
   $('#seed').value = config.seed
   $('#stock').value = config.bank
+  selector.onchange()
+  $('#seed').oninput = selector.onchange
   function ranks(values) {
     items.forEach((item, i) => {
       const max = item[3] + (+$('#mode').value ? extraRanks[i] : 0)
@@ -1995,22 +1998,30 @@ function debugMenu() {
       select.value = Math.min(max, values[i])
     })
   }
+  function readSeed() {
+    return Math.min(999999, Math.max(1, parseInt($('#seed').value) || 1))
+  }
   function configure() {
     return {
       day: +$('#stage').value,
       plus: !!+$('#mode').value,
-      seed: Math.min(999999, Math.max(1, parseInt($('#seed').value) || 1)),
+      seed: readSeed(),
       reward: $('#reward').value,
       bank: Math.min(99999, Math.max(0, parseInt($('#stock').value) || 0)),
       levels: items.map((_, i) => +$('#rank' + i).value),
     }
   }
   ranks(config.levels)
-  $('#mode').onchange = () => ranks(configure().levels)
+  $('#mode').onchange = () => {
+    ranks(configure().levels)
+    selector.onchange()
+  }
   $('#maxed').onclick = () => ranks(items.map(() => 99))
   $('#empty').onclick = () => ranks(items.map(() => 0))
-  $('#randomize').onclick = () =>
-    ($('#seed').value = 1 + Math.floor(Math.random() * 999999))
+  $('#randomize').onclick = () => {
+    $('#seed').value = 1 + Math.floor(Math.random() * 999999)
+    selector.onchange()
+  }
   $('#exitDebug').onclick = () =>
     location.replace(location.href.split(/[?#]/)[0] + '?debug=0')
   $('#seeEnd').onclick = () => {
@@ -2024,6 +2035,7 @@ function launch(settings) {
   trial = settings
   day = settings.day
   plus = settings.plus
+  rewardDays = debugCalendar(settings.seed, plus)
   levels = [...settings.levels]
   bank = settings.bank
   cleared = finished = false
