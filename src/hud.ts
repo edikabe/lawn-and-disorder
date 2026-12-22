@@ -29,6 +29,20 @@ function pixels(
 // Double battement synchronisé sur la durée du PouikPouik. Le temps de jeu
 // s'arrête pendant la pause, donc les cœurs aussi.
 const loveColors = { X: '#861333', r: '#ff173b', w: '#fff4ef' }
+// Quelques brins repoussent à l’endroit exact du trou réparé.
+export function drawRepair(spot: Point, age: number) {
+  if (age >= 1.2) return
+  const height = Math.min(1, age * 4)
+  for (let i = -2; i <= 2; i++) {
+    const x = spot.x + i * 7
+    const y = spot.y + Math.abs(i % 2) * 3
+    const h = Math.round((8 - Math.abs(i)) * height)
+    r(x, y - h, 2, h, '#276932')
+    r(x - 2, y - h + 1, 2, 3, '#439d33')
+    r(x + 2, y - h, 2, 3, '#e1ff76')
+  }
+  pixels(heart, spot.x - 7, spot.y - 19 - Math.round(24 * age), 2, loveColors)
+}
 export function drawDogHeart(dog: Dog, elapsed: number, squeaking: boolean) {
   const phase = elapsed % 0.8
   const pulse = (at: number) => Math.max(0, 1 - Math.abs(phase - at) / 0.115)
@@ -114,19 +128,19 @@ function clock(t: number) {
   c.textAlign = 'left'
 }
 
-function nerves(limit: number, lost: number) {
-  const lives = limit - lost
+function nerves(limit: number, holeCount: number) {
+  const lives = limit - holeCount
   const angry = lives <= 1
   const face = man.slice(0, 12)
   face[9] = angry
     ? '.....XshhXXXXXhX...'
-    : lost
+    : holeCount
       ? '.....XshhhXXXhX...'
       : '.....XshhXhhhXhX...'
-  if (!lost) face[10] = '....XXssssXXXsXX...'
+  if (!holeCount) face[10] = '....XXssssXXXsXX...'
   pixels(face, 2, 272, 2, {
     ...colors,
-    h: angry ? '#ff6852' : lost ? '#ff996a' : colors.h,
+    h: angry ? '#ff6852' : holeCount ? '#ff996a' : colors.h,
   })
   if (angry) {
     r(16, 282, 5, 2, ink)
@@ -154,7 +168,7 @@ interface HudStats {
   found: number
   quota: number
   bank: number
-  lost: number
+  holeCount: number
   limit: number
 }
 let previousBank = 0,
@@ -172,7 +186,7 @@ export function drawHud({
   found,
   quota,
   bank,
-  lost,
+  holeCount,
   limit,
 }: HudStats) {
   c.save()
@@ -205,7 +219,7 @@ export function drawHud({
     c.textAlign = 'right'
     label(`+${gain}`, 308, 25 - 7 * progress, 19, '#55253a')
   }
-  nerves(limit, lost)
+  nerves(limit, holeCount)
   c.restore()
 }
 

@@ -1,5 +1,13 @@
 import { debugForm } from './debug'
-import { digging, drawHole, type Hole, scratchFrame } from './dig'
+import {
+  coverPile,
+  digging,
+  drawHole,
+  type Hole,
+  scratchFrame,
+  scratchTime,
+  unearth,
+} from './dig'
 import { context2D, required } from './dom'
 import {
   drawBag,
@@ -10,7 +18,8 @@ import {
   landscape,
   rainfall,
 } from './effects'
-import { drawDogHeart, drawHud, drawSpeech, resetHud } from './hud'
+import { Gardening, gardeningDay, repairSeconds } from './gardening'
+import { drawDogHeart, drawHud, drawRepair, drawSpeech, resetHud } from './hud'
 import { readCampaign } from './save'
 import { Dialogue } from './speech'
 import './style.css'
@@ -51,6 +60,7 @@ import {
 } from './render'
 import { stepRobot } from './robot'
 import {
+  branches,
   difficulty,
   duration,
   extraRanks,
@@ -128,7 +138,6 @@ let w: Walter, d: Dog, cats: Cat[], goal: Point | null, piles: Pile[]
 let time = 0,
   cool = 0,
   freeze = 0,
-  lost = 0,
   until = 0,
   msg = ''
 let keys: Record<string, number> = {},
@@ -155,18 +164,27 @@ const intros = [
   'Walter regrette le buffet à volonté.',
 ]
 const holes: Hole[] = []
-function tearUpLawn(h: Dog) {
+let gardening = new Gardening()
+function fillHole(h: Hole) {
+  holes.splice(holes.indexOf(h), 1)
+  repair = { x: h.x, y: h.y, at: time }
+  say('Trou rebouché ! +1 cœur', true)
+  beep(730, 1990, 0.3)
+}
+let repair: (Point & { at: number }) | null = null
+function tearUpLawn(h: Dog, p: Pile) {
+  h.snack = p
   h.dugAt = time
   h.moving = false
   h.target = null
   holes.push({
-    x: Math.max(22, Math.min(458, h.x - h.f * 32)),
-    y: h.y,
+    x: p.x,
+    y: p.y,
     born: time,
     direction: h.f,
   })
 }
-function biteLimit() {
+function holeLimit() {
   return 3 + levels[5]
 }
 let day = 1,
@@ -315,7 +333,7 @@ function podium(t: number) {
 function briefing() {
   dialog(
     'New Game+ · Le voisin part en vacances',
-    '<p>« Tu peux garder Biscuit ? Il mange de tout. » Les crottes avalées par les deux chiens se cumulent. Tu gardes tes achats et débloques de nouveaux rangs.</p><p>Récupère 2 os sur 3 par jour et les 3 en finale. B lance un os. Comme le PouikPouik, il distrait les deux chiens !</p><button id="back">Retour au podium</button>',
+    '<p>« Tu peux garder Biscuit ? Il mange de tout. » Les trous des deux chiens se cumulent. Tu gardes tes achats et débloques de nouveaux rangs.</p><p>Récupère 2 os sur 3 par jour et les 3 en finale. B lance un os. Comme le PouikPouik, il distrait les deux chiens !</p><button id="back">Retour au podium</button>',
     'Commencer le jour 1',
     () => {
       plus = true
@@ -323,7 +341,9 @@ function briefing() {
       day = 1
       rewardDays = trial ? debugCalendar(trial.seed, plus) : rewardCalendar()
       cleared = false
-      time = earned = lost = bonus = found = extraPay = 0
+      repair = null
+      holes.length = 0
+      time = earned = bonus = found = extraPay = 0
       panel.classList.remove('finale')
       $('nav').hidden = false
       save()
@@ -363,7 +383,7 @@ function intro() {
   beep(330, 660)
   dialog(
     '12 jours pour un trophée',
-    '<p>Walter vise la Pelouse d’or. Les chats peuvent feinter ! Les mouches attirent les chiens vers les vieilles crottes.</p><p>Clique sur les crottes ou utilise les flèches pour les ramasser. Espace ou « PouikPouik ! » distrait Winston.</p><p>Tiens 25 secondes. Au départ, tu perds à la troisième crotte avalée. Guette les bonus violets !</p>',
+    '<p>Walter vise la Pelouse d’or. Les chats peuvent feinter ! Les mouches attirent les chiens vers les vieilles crottes.</p><p>Clique sur les crottes ou utilise les flèches pour les ramasser. Espace ou « PouikPouik ! » distrait Winston.</p><p>Tiens 25 secondes. Au départ, Walter craque au troisième trou. Un sac de graines en rebouche un. Guette les bonus violets !</p>',
     hasSave ? `Boutique · Jour ${day}` : 'Jour 1 · Au jardin !',
     hasSave ? shop : start,
   )
@@ -376,7 +396,7 @@ function opening() {
   panel.classList.add('finale')
   dialog(
     'Le barbecue de Walter',
-    '<p>Depuis 11 ans, Walter finit deuxième à la Pelouse d’or. Derrière le gazon en plastique du voisin. Dans 12 jours, le jury vient déjeuner ici !</p><p>Une crotte avalée, un trou dans le gazon ! Ramasse les crottes au toucher ou avec les flèches. PouikPouik (Espace) distrait Winston. Tiens 25 s !</p>',
+    '<p>Depuis 11 ans, Walter finit deuxième à la Pelouse d’or. Derrière le gazon en plastique du voisin. Dans 12 jours, le jury vient déjeuner ici !</p><p>Félix cache ses crottes, Winston les déterre ! Au 3e trou, Walter craque. Ramasse-les au toucher ou aux flèches. Espace pour le distraire.</p>',
     hasSave ? 'Continuer la partie' : 'Jour 1 · Au jardin !',
     () => {
       panel.classList.remove('finale')
@@ -392,26 +412,28 @@ function drawOpening(t: number) {
   const jump = Math.round(Math.sin(Math.PI * dash) * 10)
   sprite(man, 83, 152, 4, 1, -jump)
   const age = t - 2.6
-  if (t >= 0.6 && age < 0) pile(312, 153, 2, t)
-  if (age >= 0) drawHole({ x: 223, y: 153, born: 2.6, direction: 1 }, t, 1.45)
+  if (t >= 0.6 && age < 0) pile(300, 153, 2, t)
+  if (age >= 0) drawHole({ x: 300, y: 153, born: 2.6, direction: 1 }, t, 1.45)
   sprite(
     cat,
-    316 + Math.round(100 * Math.min(1, Math.max(0, t - 0.6))),
+    330 + Math.round(84 * Math.min(1, Math.max(0, t - 1.12))),
     151,
     3,
     1,
     t < 0.6 ? 4 : 0,
   )
+  if (t >= 0.6 && age < 0) coverPile({ x: 300, y: 153 }, t - 0.6, 1)
   sprite(
     scratchFrame(age),
     164 +
       Math.round(105 * dash) +
-      Math.round(45 * Math.max(0, Math.min(1, (age - 0.72) * 2))),
+      Math.round(88 * Math.max(0, Math.min(1, (age - scratchTime) * 2))),
     155,
     3,
     1,
     Math.round(Math.sin(t * 7) * 2),
   )
+  unearth({ x: 300, y: 153 }, { x: 269, y: 155 }, 1, age, 3)
   drawSpeech(
     t < 1.4
       ? 'Gazon impeccable !'
@@ -493,6 +515,10 @@ const crew: [string, Palette, number, number, number, number][] = [
   ],
 ]
 function forecast() {
+  if (levels[7])
+    return `Reste sur un trou ${secondsLabel(repairSeconds[levels[7]])} pour le reboucher · 1 fois par jour`
+  if (day === gardeningDay && !plus)
+    return 'Nouveau · Main verte dans la branche Pelouse !'
   if (plus)
     return `Winston et Biscuit · ${quota()} os sur 3 · B pour les distraire`
   if (day === lastDay)
@@ -570,6 +596,7 @@ function dropPile(kitty: Cat, gold = false): Pile | (Pile & Reward) {
     ...pos(kitty.x, kitty.y),
     born: time,
     ready: time + (gold ? 0 : stats.sniff),
+    side: kitty.f,
     source: kitty.name,
   }
   const drop = gold ? { ...p, kind: 'gold' as const, expires: time + 4 } : p
@@ -618,13 +645,15 @@ function planReward() {
         ? 7 + roll() * 2
         : Infinity
       : 2
-  // Give the toothpaste a bite to undo in isolated tests.
-  if (scheduled === 'paste') lost = 1
+  // En debug, simuler un dégât ancien sans immobiliser Winston.
+  if (scheduled === 'seeds') {
+    holes.push({ x: 155, y: 203, born: -2, direction: 1 })
+  }
 }
 
 function spawnReward() {
   const choices = (Object.keys(rewards) as RewardKind[]).filter(
-    (k) => k !== 'paste' || lost > 0,
+    (k) => k !== 'seeds' || holes.length > 0,
   )
   if (scheduled === 'off') return
   const kind =
@@ -672,7 +701,7 @@ function updateReward() {
   if (scheduled === 'off') return
   const kind = rare.kind
   rare = null
-  beep(730, 1990, 0.3)
+  if (kind !== 'seeds') beep(730, 1990, 0.3)
   if (kind === 'steak') {
     steakUntil = time + 5
     freeze = 5
@@ -685,9 +714,8 @@ function updateReward() {
     piles.forEach(collectPile)
     piles = []
     say(`Aimant ! +${count}`)
-  } else if (kind === 'paste') {
-    lost = Math.max(0, lost - 1)
-    say('Une crotte avalée en moins !')
+  } else if (kind === 'seeds') {
+    if (holes[0]) fillHole(holes[0])
   } else if (kind === 'gem') {
     doublePay = true
     say('Gains ×2 si tu gagnes !')
@@ -724,8 +752,10 @@ function start() {
   pack = guest ? [d, guest] : [d]
   culprit = null
   piles = []
+  gardening = new Gardening()
+  repair = null
   holes.length = 0
-  time = cool = freeze = lost = earned = bonus = 0
+  time = cool = freeze = earned = bonus = 0
   bag = null
   planReward()
   bagAt = 3.6
@@ -797,70 +827,79 @@ function shop() {
     record()
   }
   panel.classList.add('shop')
+  const damage = holes.length
   const heading =
     plus &&
     !cleared &&
-    lost < biteLimit() &&
+    holes.length < holeLimit() &&
     time >= duration &&
     found < quota()
       ? 'Il manque des os !'
-      : earned || lost
+      : cleared || earned || damage
         ? cleared
           ? `Jour ${day - 1} réussi !`
-          : `${culprit?.name || 'Winston'} a tout gobé !`
+          : 'Le trou de trop !'
         : plus
           ? 'New Game+'
           : 'Chez Walter'
-  let rows = items
-    .map(([name, desc, , max], i) => {
-      max = cap(i)
-      const lv = levels[i],
-        full = lv === max,
-        locked = i === 4 && day < 3 && !plus
-      if (i === 2)
-        desc = full
-          ? `Recharge en ${secondsLabel(squeakCycle(levels))}`
-          : `Recharge ${secondsLabel(squeakCycle(levels))} → ${secondsLabel(squeakCycle(levels) - 1)}`
-      if (i === 6)
-        desc = full
-          ? `Durée ${secondsLabel(squeakDuration(lv))}`
-          : `Durée ${secondsLabel(squeakDuration(lv))} → ${secondsLabel(squeakDuration(lv + 1))}`
-      if (i === 5)
-        desc = full
-          ? `${biteLimit()} crottes avalées max`
-          : `Crottes avalées · ${biteLimit()} → ${biteLimit() + 1}`
-      if (i === 4)
-        desc = locked
-          ? 'Disponible au jour 3'
-          : [
-              'Glisse réduite de 39 %',
-              'Glisse réduite de 70 %',
-              'Adhérence parfaite',
-              'Vitesse sous pluie +15 %',
-              'Vitesse sous pluie +15 %',
-            ][lv]
-      if (i === 3 && lv) desc = `Recharge en ${full ? 8 - lv : 7 - lv} s`
-      return (
-        '<button class="item" data-i="' +
-        i +
-        '" ' +
-        (locked || full || bank < price(i) ? 'disabled' : '') +
-        '><canvas width="12" height="12"></canvas><span>' +
-        name +
-        ' <small>' +
-        lv +
-        '/' +
-        max +
-        '</small><em>' +
-        desc +
-        '</em></span><b>' +
-        (locked ? 'J3' : full ? 'MAX' : `${price(i)} <i></i>`) +
-        '</b></button>'
-      )
+  const available = (i: number) =>
+    plus || day >= (i === 4 ? 3 : i === 7 ? gardeningDay : 1)
+  function card(i: number) {
+    let [name, desc, , max] = items[i]
+    max = cap(i)
+    const lv = levels[i],
+      full = lv === max
+    if (i === 2)
+      desc = full
+        ? `Recharge en ${secondsLabel(squeakCycle(levels))}`
+        : `Recharge ${secondsLabel(squeakCycle(levels))} → ${secondsLabel(squeakCycle(levels) - 1)}`
+    if (i === 6)
+      desc = full
+        ? `Durée ${secondsLabel(squeakDuration(lv))}`
+        : `Durée ${secondsLabel(squeakDuration(lv))} → ${secondsLabel(squeakDuration(lv + 1))}`
+    if (i === 5)
+      desc = full
+        ? `Limite · ${holeLimit()} trous`
+        : `Limite de trous · ${holeLimit()} → ${holeLimit() + 1}`
+    if (i === 4)
+      desc = [
+        'Glisse réduite de 39 %',
+        'Glisse réduite de 70 %',
+        'Adhérence parfaite',
+        'Vitesse sous pluie +15 %',
+        'Vitesse sous pluie +15 %',
+      ][lv]
+    if (i === 7)
+      desc = `1 trou/jour · ${secondsLabel(repairSeconds[full ? lv : lv + 1])}`
+    if (i === 3 && lv) desc = `Recharge en ${full ? 8 - lv : 7 - lv} s`
+    return (
+      '<button class="item" data-i="' +
+      i +
+      '" ' +
+      (full || bank < price(i) ? 'disabled' : '') +
+      '><canvas width="12" height="12"></canvas><span>' +
+      name +
+      ' <small>' +
+      lv +
+      '/' +
+      max +
+      '</small><em>' +
+      desc +
+      '</em></span><b>' +
+      (full ? 'MAX' : `${price(i)} <i></i>`) +
+      '</b></button>'
+    )
+  }
+  const rows = branches
+    .map((branch) => {
+      const skills = branch.skills.filter(available)
+      return skills.length
+        ? `<div class="branch"><div>${branch.name}</div>${skills.map(card).join('')}</div>`
+        : ''
     })
     .join('')
   const outlook = weather(day)
-  rows +=
+  const weatherPanel =
     '<div class="weather ' +
     (outlook.apocalypse ? 'lava' : outlook.rain ? 'wet' : '') +
     '"><span>Jour ' +
@@ -879,28 +918,31 @@ function shop() {
     (day === 1 && !plus ? '' : 's') +
     '</small></div>'
   let info =
-    earned || bonus || lost
+    cleared || earned || bonus || damage
       ? '+' +
         earned +
         (bonus ? ` et +${bonus} de bonus` : ' ramassées') +
         ' · ' +
-        lost +
-        (lost === 1 ? ' crotte avalée' : ' crottes avalées')
+        damage +
+        (damage === 1 ? ' trou' : ' trous')
       : 'Une crotte vaut 1, un sac vaut 4.'
-  if (extraPay) info = `Diamant ! +${extraPay} en prime`
+  if (extraPay)
+    info = `Diamant ! +${extraPay} · ${damage} ${damage === 1 ? 'trou' : 'trous'}`
   dialog(
     heading,
     '<div class="summary">' +
       info +
       '<strong><i></i> Crottes ramassées ' +
       bank +
-      '</strong></div><div class="grid">' +
+      '</strong></div>' +
+      weatherPanel +
+      '<div class="grid">' +
       rows +
       '</div><div class="hint">' +
       forecast() +
       '</div>',
     (plus ? 'NG+ · ' : '') +
-      ((!cleared && time >= duration) || (!cleared && lost)
+      ((!cleared && time >= duration) || (!cleared && holes.length)
         ? 'Retenter'
         : 'Jouer') +
       ' · Jour ' +
@@ -908,7 +950,8 @@ function shop() {
       '/12',
     start,
   )
-  document.querySelectorAll<HTMLButtonElement>('.item').forEach((btn, i) => {
+  document.querySelectorAll<HTMLButtonElement>('.item').forEach((btn) => {
+    const i = Number(btn.dataset.i)
     const ctx = context2D(required<HTMLCanvasElement>('canvas', btn))
     items[i][4].forEach((l, y) => {
       ;[...l].forEach((ch, x) => {
@@ -921,7 +964,7 @@ function shop() {
     btn.onclick = () => {
       if (
         state !== 'shop' ||
-        (i === 4 && day < 3 && !plus) ||
+        !available(i) ||
         levels[i] >= cap(i) ||
         bank < price(i)
       )
@@ -980,16 +1023,16 @@ function movieStep(dt: number) {
   if (prev < deadline && t >= deadline) {
     toy.hidden = true
     beep(310, 36, 0.34)
-  }
-  if (prev < 2.86 && t >= 2.86) {
     piles.splice(piles.indexOf(shot.p), 1)
-    lost = biteLimit()
-    if (culprit) tearUpLawn(culprit)
+    if (culprit) tearUpLawn(culprit, shot.p)
   }
-  if (t >= 2.86) {
-    // Seule l’animation du dernier trou avance après le gros plan.
-    draw(t - 2.86)
-    if (t < 3.96) return
+  if (t >= deadline) {
+    // Le gros plan précède le premier coup de patte. Le chrono reste arrêté.
+    const elapsed = t - deadline
+    if (elapsed < 0.48) draw(elapsed)
+    else if (elapsed < 1.12) cinema(t - 0.48)
+    else draw(elapsed)
+    if (elapsed < 1.78) return
     backToGarden()
     end(false)
     return
@@ -1116,6 +1159,8 @@ function update(dt: number) {
   missions()
   updateCats(dt)
   updateReward()
+  const restored = gardening.step(w, holes, levels[7], time, dt)
+  if (restored) fillHole(restored)
   // Une courte réplique entre deux actions, jamais pendant le sprint.
   dialogue.tick(time, time < alertUntil ? dt : 0)
   if (!dialogue.current && time >= until) {
@@ -1186,13 +1231,12 @@ function update(dt: number) {
       const hungry = pack.filter((h) => !digging(h, time) && dist(h, p) < 14)
       if (!hungry.length) continue
       culprit = hungry.reduce((a, b) => (dist(a, p) <= dist(b, p) ? a : b))
-      if (lost === biteLimit() - 1) {
+      if (holes.length === holeLimit() - 1) {
         threaten(p)
         return
       }
       if (p === rare) rare = null
-      lost++
-      tearUpLawn(culprit)
+      tearUpLawn(culprit, p)
       piles.splice(piles.indexOf(p), 1)
       beep(220, 45, 0.35)
       const lines = [
@@ -1202,7 +1246,7 @@ function update(dt: number) {
         `${culprit.name}, ma pelouse !`,
       ]
       speak(lines[(day + holes.length - 2) % lines.length])
-      if (lost >= biteLimit()) break
+      if (holes.length >= holeLimit()) break
     }
   }
   score.textContent =
@@ -1212,22 +1256,29 @@ function update(dt: number) {
     (plus ? `Os ${found}/${quota()}` : sky.label) +
     '   •   Crottes ramassées ' +
     bank +
-    '   •   Crottes avalées ' +
-    lost +
+    '   •   Trous ' +
+    holes.length +
     '/' +
-    biteLimit() +
+    holeLimit() +
     '   •   ' +
     Math.max(0, Math.ceil(duration - time)) +
     ' s'
   setToy(Math.max(cool, steakUntil - time))
   toy.disabled = !!cool || time < steakUntil
-  if (lost >= biteLimit() || time >= duration)
-    end(lost < biteLimit() && (!plus || found >= quota()))
+  if (holes.length >= holeLimit() || time >= duration)
+    end(holes.length < holeLimit() && (!plus || found >= quota()))
 }
 function draw(extra = 0) {
   garden(false, time, day, sky)
   landscape(time, sky, day)
-  for (const hole of holes) drawHole(hole, time + extra)
+  for (const hole of holes) {
+    drawHole(hole, time + extra)
+    if (levels[7] && !gardening.used && time - hole.born >= scratchTime) {
+      r(hole.x - 1, hole.y - 14, 3, 11, '#ccff67')
+      r(hole.x - 6, hole.y - 14, 6, 4, '#a0ed41')
+      r(hole.x + 1, hole.y - 17, 6, 4, '#c7ff58')
+    }
+  }
   if (levels[1]) {
     c.beginPath()
     c.arc(w.x, w.y, 19 + 10 * levels[1], 0, Math.PI * 2)
@@ -1240,6 +1291,7 @@ function draw(extra = 0) {
     if (p === rare) continue
     if (p.forgotten) sprite(poo, p.x, p.y, 2)
     else pile(p.x, p.y, 2, time)
+    if (time - p.born >= 0.46) coverPile(p, time - p.born, p.side ?? 1)
   }
 
   drawBag(bag, time)
@@ -1267,6 +1319,8 @@ function draw(extra = 0) {
       a === guest ? biscuitCoat : kitty?.palette,
       sky.apocalypse,
     )
+    if ('snack' in a && a.snack)
+      unearth(a.snack, a, a.f, age, 2, a.snack.kind === 'gold')
     if (kitty?.sprinting) {
       for (let j = 0; j < 3; j++)
         r(a.x - a.f * (29 + 4 * j) - 6, a.y - 7 - j * 6, 13, 2, '#fffada')
@@ -1282,6 +1336,27 @@ function draw(extra = 0) {
       r(a.x - 1, y + 8, 3, 2, '#ffe343')
     }
   }
+  for (const p of piles) {
+    if (!p.kind && time - p.born < 0.46)
+      coverPile(p, time - p.born, p.side ?? 1)
+  }
+  if (gardening.target) {
+    c.save()
+    c.strokeStyle = '#fffbab'
+    c.lineWidth = 3
+    c.beginPath()
+    c.arc(
+      w.x,
+      w.y - 5,
+      23,
+      -Math.PI / 2,
+      (2 * Math.PI * gardening.elapsed) / repairSeconds[levels[7]] -
+        Math.PI / 2,
+    )
+    c.stroke()
+    c.restore()
+  }
+  if (repair) drawRepair(repair, time - repair.at)
   if (sky.rain) rainfall(time, sky, w)
   for (const h of pack) {
     const p = h.target
@@ -1316,8 +1391,8 @@ function draw(extra = 0) {
     found,
     quota: quota(),
     bank,
-    lost,
-    limit: biteLimit(),
+    holeCount: holes.length,
+    limit: holeLimit(),
   })
   let caption = time < until ? msg : ''
   const line = dialogue.current
@@ -1386,7 +1461,7 @@ function launch(settings: Trial) {
   day = settings.day
   plus = settings.plus
   rewardDays = debugCalendar(settings.seed, plus)
-  levels = [...settings.levels]
+  levels = items.map((_, i) => settings.levels[i] ?? 0)
   bank = settings.bank
   cleared = finished = false
   keys = {}

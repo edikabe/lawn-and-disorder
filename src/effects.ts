@@ -196,7 +196,7 @@ export function drawReward(
     const pic = gold ? poo : (rewards[kind][2] ?? poo)
     const palette: Palette = gold
       ? { ...colors, o: '#fff692', b: '#ffb616' }
-      : { ...colors, l: '#55edff' }
+      : { ...colors, l: '#55edff', G: '#21833e' }
     pic.forEach((row, i) => {
       ;[...row].forEach((ch, j) => {
         if (palette[ch])

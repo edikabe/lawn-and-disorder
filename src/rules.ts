@@ -83,7 +83,7 @@ export const items: [string, string, number, number, string[]][] = [
   ],
   [
     'Nerfs d’acier',
-    '+1 crotte tolérée',
+    '+1 trou toléré',
     14,
     2,
     [
@@ -114,8 +114,31 @@ export const items: [string, string, number, number, string[]][] = [
       '...XXXX...',
     ],
   ],
+  [
+    'Main verte',
+    'Rebouche un trou par jour',
+    16,
+    2,
+    [
+      '.......XX.',
+      '..XX..XttX',
+      '.XttXXttX.',
+      '..XttXtX..',
+      '...XXtX...',
+      '....XtX...',
+      '..XXbbXX..',
+      '.XboooobX.',
+      'XXXXXXXXXX',
+    ],
+  ],
 ]
-export const extraRanks = [2, 2, 1, 1, 1, 1, 1]
+export const extraRanks = [2, 2, 1, 1, 1, 1, 1, 1]
+export const branches = [
+  { name: 'Course', skills: [0, 4] },
+  { name: 'Collecte', skills: [1, 3] },
+  { name: 'PouikPouik', skills: [2, 6] },
+  { name: 'Pelouse', skills: [5, 7] },
+]
 
 // Le rang de durée prolonge la distraction. Seul Super PouikPouik
 // réduit le délai entre le réveil et la prochaine utilisation.

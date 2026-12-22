@@ -29,6 +29,7 @@ export interface Cat extends Actor {
   fakeUntil: number
 }
 export interface Pile extends Point {
+  side?: number
   source: string
   born: number
   ready: number
@@ -37,6 +38,7 @@ export interface Pile extends Point {
 }
 export interface Dog extends Actor {
   dugAt?: number
+  snack?: Pile
   name: string
   target?: Pile | null
 }
@@ -47,7 +49,7 @@ export interface Robot extends Actor {
   pulse: number
 }
 export type RewardKind =
-  'gold' | 'coffee' | 'steak' | 'paste' | 'gem' | 'magnet'
+  'gold' | 'coffee' | 'steak' | 'seeds' | 'gem' | 'magnet'
 export type Reward =
   | (Pile & { kind: 'gold'; expires: number })
   | (Point & {

@@ -475,9 +475,6 @@ main.ng .badge {
   padding: 0.3cqw 0.65cqw 0.55cqw;
   background: #ffdd6e;
 }
-#debugBar:not([hidden]) ~ #panel.shop article {
-  margin-top: 3cqw;
-}
 .config .bonusTest select {
   color: #35243a;
 }
@@ -643,4 +640,116 @@ main:has(#panel.shop:not([hidden])) #debugBar {
     width: 67cqw;
     font-size: 3cqw;
   }
+}
+
+/* Chaque branche défile indépendamment si son catalogue grandit. */
+.shop article {
+  width: 92%;
+  padding: 0.55cqw 2cqw 1cqw;
+}
+.shop h2 {
+  font-size: 4.2cqw;
+}
+.shop .summary {
+  margin: 0.4cqw 0 0.65cqw;
+}
+.shop .weather {
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+  font-size: 2.55cqw;
+  padding: 0.25cqw;
+}
+.shop .grid {
+  position: relative;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1cqw;
+  padding-top: 0.7cqw;
+}
+.shop .grid::before {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  height: 0.5cqw;
+  background: #493348;
+  top: 0.7cqw;
+}
+.branch {
+  position: relative;
+  height: 30.85cqw;
+  padding-top: 0.85cqw;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding-bottom: 0.6cqw;
+  background:
+    linear-gradient(#493348, #493348) center top / 0.5cqw 22cqw no-repeat;
+}
+.branch:has(> .item:only-of-type) {
+  background-size: 0.5cqw 10cqw;
+}
+.branch > div {
+  color: #fff7d9;
+  background: #3d7050;
+  border: 0.32cqw solid #362039;
+  border-radius: 0.65cqw;
+  font-size: 2.65cqw;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.branch:nth-child(2) > div {
+  background: #90532a;
+}
+.branch:nth-child(3) > div {
+  background: #386393;
+}
+.branch:nth-child(4) > div {
+  background: #813856;
+}
+.branch .item {
+  width: 100%;
+  margin: 1cqw 0 0;
+  height: 11.5cqw;
+  padding: 0.25cqw;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  gap: 0;
+  text-align: center;
+  font-size: 2.42cqw;
+}
+.branch .item canvas {
+  position: absolute;
+  top: 0.05cqw;
+  left: 0.7cqw;
+  width: 5.25cqw;
+}
+.branch .item small {
+  position: absolute;
+  top: 1.3cqw;
+  left: 6cqw;
+  font-size: 2.15cqw;
+}
+.branch .item em {
+  font-size: 1.96cqw;
+  min-height: 2.6cqw;
+  margin-top: 0.3cqw;
+}
+.branch .item b {
+  font-size: 2.25cqw;
+}
+.shop .hint {
+  margin: 0.6cqw 0;
+}
+.shop .primary {
+  font-size: 3.3cqw;
+  padding: 0.65cqw 2cqw 0.95cqw;
+}
+.ranks {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  font-size: 1.82cqw;
+}
+#debugBar:not([hidden]) ~ #panel.shop article {
+  margin-top: 3cqw;
 }

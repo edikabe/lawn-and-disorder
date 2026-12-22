@@ -42,9 +42,9 @@ with sync_playwright() as pw:
     run('w.x=400;update(.05)')
     assert run('d.f===1')
     run('for(let i=0;i<45;i++)update(.05)')
-    assert run('freeze===0 && lost===0 && piles.length===1 && !d.target')
+    assert run('freeze===0 && holes.length===0 && piles.length===1 && !d.target')
     run('piles.push({...pos(110,d.y),ready:0});update(.02)')
-    assert run('d.target.x===110 && d.x<205 && lost===0')
+    assert run('d.target.x===110 && d.x<205 && holes.length===0')
     run('w.x=205;w.y=d.y;update(.01)')
     assert run('earned===1 && piles.length===1 && !piles[0].forgotten')
     assert run('weather(7).rain && weather(12).apocalypse && !weather(12).rain')
@@ -57,7 +57,7 @@ with sync_playwright() as pw:
     assert run('state') == 'config'
     run("""muted=true;$('#mode').value=1;$('#mode').onchange()
     $('#stage').value=7;$('#maxed').click();$('#go').click()""")
-    assert run('[day,pack.length,levels]') == [7, 2, [7, 7, 5, 5, 4, 3, 4]]
+    assert run('[day,pack.length,levels]') == [7, 2, [7, 7, 5, 5, 4, 3, 4, 3]]
     assert run("$('#effect').textContent.includes(rewardDays.join(', '))")
     assert run("Number.isFinite(spawnTime)===rewardDays.includes(day)")
     replay = '()=>{for(let i=0;i<80;i++)update(1/60);draw();return [rngState,cats,pack]}'
@@ -68,16 +68,15 @@ with sync_playwright() as pw:
         update(.01)''')
     assert run('d.target && guest.target && d.target!==guest.target')
     run('squeak();for(let i=0;i<43;i++)update(.05)')
-    assert run('piles.every(p=>p.forgotten) && !guest.target && !d.target && !lost')
-    run("""lost=2;freeze=cool=0;piles=[{...pos(guest.x,guest.y),ready:0}]
+    assert run('piles.every(p=>p.forgotten) && !guest.target && !d.target && !holes.length')
+    run("""holes.push({x:100,y:150,born:-2,direction:1},{x:280,y:200,born:-2,direction:1});freeze=cool=0;piles=[{...pos(guest.x,guest.y),ready:0}]
     update(.01);cinema(1.7)""")
     assert run("state==='drama' && culprit===guest")
     p.keyboard.press('Space')
-    assert run("state==='run' && freeze===2 && lost===2")
+    assert run("state==='run' && freeze===2 && holes.length===2")
     run('for(let i=0;i<43;i++)update(.05)')
-    assert run('state==="run" && !freeze && lost===2 && piles[0].forgotten')
-    assert run('holes.length===0')
-    run('lost=0;piles=[{...pos(guest.x,guest.y),ready:0}];update(.01);draw()')
+    assert run('state==="run" && !freeze && holes.length===2 && piles[0].forgotten')
+    run('holes.length=0;piles=[{...pos(guest.x,guest.y),ready:0}];update(.01);draw()')
     assert run('holes.length===1 && digging(guest,time) && !digging(d,time)')
     for count in (2, 3):
         run(f"day=12;start();time=24.99;draw();found={count};update(.02)")
@@ -87,19 +86,19 @@ with sync_playwright() as pw:
     # Test the sixth upgrade, including the last-chance scene at the new limit.
     run("""launch({day:2,seed:123,bank:100,plus:false,levels:[0,0,0,0,0,0,0],reward:'off'})
         shop();document.querySelector('[data-i="5"]').click()""")
-    assert run('biteLimit()===4 && bank===86')
-    run("""$('#go').click();cats=[];lost=2;piles=[{...pos(d.x,d.y),ready:0}]
+    assert run('holeLimit()===4 && bank===86')
+    run("""$('#go').click();cats=[];holes.push({x:100,y:150,born:-2,direction:1},{x:280,y:200,born:-2,direction:1});piles=[{...pos(d.x,d.y),ready:0}]
         update(.01)""")
-    assert run("state==='run' && lost===3 && holes.length===1")
+    assert run("state==='run' && holes.length===3")
     run('piles=[{...pos(d.x,d.y),ready:0}];update(.01)')
-    assert run("state==='run' && lost===3 && digging(d,time)")
+    assert run("state==='run' && holes.length===3 && digging(d,time)")
     run('for(let i=0;i<16 && state==="run";i++)update(.05)')
-    assert run("state==='drama' && holes.length===1")
+    assert run("state==='drama' && holes.length===3")
     run('movieStep(3)')
-    assert run("state==='drama' && holes.length===2 && lost===4")
+    assert run("state==='drama' && holes.length===4")
     run('movieStep(1)')
-    assert run("lost===4 && state==='shop' && day===2")
-    for kind in ['gold', 'steak', 'coffee', 'magnet', 'paste', 'gem']:
+    assert run("holes.length===4 && state==='shop' && day===2")
+    for kind in ['gold', 'steak', 'coffee', 'magnet', 'seeds', 'gem']:
         run("""kind=>{
           debugMenu();$('#reward').value=kind;$('#go').click()
           cats=cats.slice(0,1);cats[0].next=20;cats[0].move='normal'
@@ -110,6 +109,8 @@ with sync_playwright() as pw:
             assert run('d.target===rare && dist(rare,cats[0])===0')
             run('levels[3]=1;robot={...pos(70,120),charge:0,waypoint:pos(400,210)};update(.01)')
             assert run('rare && bank===100')
+        if kind == 'seeds':
+            assert run('holes.length===1 && !repair')
         if kind == 'magnet':
             run('piles=[pos(40,120),pos(420,180)]')
         run('w.x=rare.x;w.y=rare.y;update(.01)')
@@ -125,8 +126,14 @@ with sync_playwright() as pw:
         if kind == 'coffee':
             run('w.x=100;moveWalter(1,0,.1)')
             assert abs(run('w.x')-132.8)<.01
-        if kind == 'paste':
-            assert run('lost===0')
+        if kind == 'seeds':
+            assert run('holes.length===0 && repair.x===155')
+            run('draw();launch(trial);time=2;updateReward();tearUpLawn(d,pos(d.x,d.y));w.x=rare.x;w.y=rare.y;updateReward();draw()')
+            assert run('holes.length===1 && holes[0].born===2')
+            run('end(true)')
+            assert run("document.querySelector('.summary').textContent.includes('1 trou')")
+            run('launch(trial);time=2;updateReward();time=6;updateReward()')
+            assert run('!repair && !rare && holes.length===1')
         if kind == 'gem':
             run('earned=3;bonus=4;bank+=7;end(true)')
             assert run('bank===114')
@@ -211,6 +218,24 @@ with sync_playwright() as pw:
     run('for(let i=0;i<78;i++)update(.05);draw()')
     assert run('freeze===0 && cool>0')
     assert original == run('localStorage.winstonGarden')
+    # The tree only exposes available skills. Staying on a hole repairs it once.
+    run("launch({...trial,day:2,plus:false,bank:20,levels:Array(8).fill(0)});shop()")
+    assert run("document.querySelectorAll('.item').length===6")
+    run("day=7;shop()")
+    assert run("document.querySelectorAll('.item').length===7")
+    run("""day=8;shop();document.querySelector('[data-i="7"]').click()""")
+    assert run("levels[7]===1 && bank===4")
+    run("""$('#go').click();cats=[];holes.push({x:w.x,y:w.y,born:-2,direction:1})
+        for(let i=0;i<15;i++)update(.05);draw()""")
+    assert run("gardening.target && holes.length===1")
+    run("w.x+=45;update(.05);w.x-=45;for(let i=0;i<29;i++)update(.05)")
+    assert run("holes.length===1 && !gardening.used")
+    run("update(.05);draw()")
+    assert run("holes.length===0 && gardening.used")
+    run("holes.push({x:w.x,y:w.y,born:-2,direction:1});for(let i=0;i<35;i++)update(.05)")
+    assert run("holes.length===1")
+    run("scheduled='seeds';spawnReward();w.x=rare.x;w.y=rare.y;updateReward()")
+    assert run("gardening.used && holes.length===0")
     # Exercise the actual animation loop and embedded font without a server.
     offline = browser.new_context(offline=True)
     for filename, selector in [('index.html', '#play'), ('debug.html', '#stage')]:

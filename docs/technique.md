@@ -13,6 +13,8 @@ Le point d’entrée de développement est [src/index.html](../src/index.html). 
 | [rules.ts](../src/rules.ts) | Difficulté, météo, prix et plafonds des améliorations |
 | [motion.ts](../src/motion.ts) | Distances, limites du jardin, mouvement de Walter et adhérence |
 | [cats.ts](../src/cats.ts) et [dogs.ts](../src/dogs.ts) | Trajectoires et comportements des chats, mouches, choix des cibles par les chiens |
+| [dig.ts](../src/dig.ts) | Couverture des crottes, animation des teckels et projection des mottes |
+| [gardening.ts](../src/gardening.ts) | Jour de déblocage, durée et interruption du rebouchage manuel |
 | [robot.ts](../src/robot.ts) | Patrouille, interception, recharge et collecte au contact |
 | [bonuses.ts](../src/bonuses.ts) | Catalogue et calendrier des bonus |
 | [render.ts](../src/render.ts) et [effects.ts](../src/effects.ts) | Sprites, décors, cinématique, météo et objets animés |
@@ -62,6 +64,6 @@ Pour comparer deux réglages, conserver la campagne, le jour, la graine et les a
 
 Le navigateur conserve la progression dans `localStorage.winstonGarden` et le meilleur nombre de crottes ramassées en une manche dans `winstonDailyBest`. Les sacs noués et les multiplicateurs augmentent le solde, sans gonfler ce record. Le calendrier des jours à bonus persiste lors des nouvelles tentatives. Le debug ne réécrit aucune de ces deux clés.
 
-Les rangs sont enregistrés par position dans un tableau. Pour ajouter une amélioration, conserver l’ordre des entrées existantes, compléter `extraRanks` et prévoir la lecture des anciennes sauvegardes. Vérifier les plafonds des deux campagnes.
+Les rangs sont enregistrés par position dans un tableau. Pour ajouter une amélioration, conserver l’ordre des entrées existantes, ajouter son indice à une branche de `branches`, compléter `extraRanks` et prévoir la lecture des anciennes sauvegardes. Vérifier les plafonds des deux campagnes.
 
 Après toute modification des sources, lancer [la génération et les tests](../README.md#modifier-le-jeu) puis inclure les deux HTML générés dans le commit. Les tests utilisent les pages générées. Tester avant de reconstruire risque donc de valider la version précédente.
