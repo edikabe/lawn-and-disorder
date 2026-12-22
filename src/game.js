@@ -606,7 +606,7 @@ const items = [
   ],
   [
     'Aspire-crottes',
-    'Ramasse 1 crotte toutes les 7 s',
+    'Recharge en 7 s',
     18,
     4,
     [
@@ -659,7 +659,7 @@ function biteLimit() {
 let day = 1,
   bank = 0,
   levels = items.map(() => 0),
-  robot = 0,
+  robot = null,
   earned = 0,
   cleared = false,
   stats,
@@ -889,7 +889,7 @@ function intro() {
   beep(330, 660)
   dialog(
     '12 jours pour un trophée',
-    '<p>Walter vise la Pelouse d’or. Félix feinte si tu le suis ! Surveille les mouches, elles révèlent des crottes cachées.</p><p>Clique sur les crottes ou utilise les flèches pour les ramasser. Espace ou « Pouic ! » distrait Winston.</p><p>Tiens 25 secondes. Au départ, la troisième bouchée est fatale. Guette les bonus violets !</p>',
+    '<p>Walter vise la Pelouse d’or. Les chats peuvent feinter ! Les mouches attirent les chiens vers les vieilles crottes.</p><p>Clique sur les crottes ou utilise les flèches pour les ramasser. Espace ou « Pouic ! » distrait Winston.</p><p>Tiens 25 secondes. Au départ, la troisième bouchée est fatale. Guette les bonus violets !</p>',
     hasSave ? 'Boutique · Jour ' + day : 'Jour 1 · Au jardin !',
     hasSave ? shop : start,
   )
@@ -1063,7 +1063,7 @@ function forecast() {
   )
 }
 
-let coin, coinAt, bonus, cache, bluffAt
+let coin, coinAt, bonus
 function remoteSpot(origin, minRange) {
   let bestSpot,
     quality = -Infinity
@@ -1076,7 +1076,6 @@ function remoteSpot(origin, minRange) {
       ...cats.map((a) => dist(a, p) - 55),
       ...piles.map((a) => dist(a, p) - 48),
       coin ? dist(p, coin) - 60 : 99,
-      cache ? dist(p, cache) - 60 : 99,
       rare ? dist(p, rare) - 60 : 99,
       ...bones.map((b) => dist(p, b) - 55),
     )
@@ -1089,11 +1088,6 @@ function remoteSpot(origin, minRange) {
   return bestSpot
 }
 function distractions() {
-  if (cache && time >= cache.reveal) {
-    piles.push({ ...cache, ready: time + stats.sniff })
-    cache = null
-    beep(175, 95)
-  }
   if (!coin && time >= coinAt && time < duration - 2.95) {
     coin = { ...remoteSpot(w, 165), expires: time + 3 }
     coinAt = time + 6 + roll()
@@ -1110,23 +1104,6 @@ function distractions() {
   }
 }
 function drawLoot() {
-  if (cache) {
-    const { x, y } = cache
-    oval(x, y, 13, 4, '#649a35')
-    for (let i = 0; i < 5; i++) {
-      const h = 7 + (i % 3) * 3
-      r(x - 9 + i * 4, y - h, 3, h, '#4e852c')
-      r(x - 8 + i * 4, y - h, 2, h - 2, '#83bd37')
-    }
-    for (let i = 0; i < 4; i++) {
-      let fx = x + 13 * Math.cos(time * 9 + i * 1.6),
-        fy = y - 21 + 6 * Math.sin(time * 12 + i * 2)
-      r(fx - 2, fy - 2, 6, 2, '#fffada')
-      r(fx, fy, 3, 3, ink)
-    }
-    r(x - 12, y + 5, 24, 3, ink)
-    r(x - 11, y + 6, (22 * (cache.reveal - time)) / 0.8, 1, '#ffee64')
-  }
   if (!coin) return
   const x = coin.x,
     y = coin.y - 15 + Math.round(Math.sin(time * 7) * 2)
@@ -1148,43 +1125,6 @@ function drawLoot() {
   }
   r(x - 13, coin.y + 4, 26, 4, ink)
   r(x - 12, coin.y + 5, (24 * (coin.expires - time)) / 3, 2, '#ffd437')
-}
-function updateCats(dt) {
-  for (const kitty of cats) {
-    walk(kitty, kitty.target, dt * stats.cat)
-    if (time < kitty.next || dist(kitty, kitty.target) > 1) continue
-    const close = dist(kitty, w) < 80
-    if (
-      time >= bluffAt &&
-      time < duration - 1.6 &&
-      (time - bluffAt > 2.6 || roll() < (close ? 0.92 : 0.31))
-    ) {
-      cache = { ...remoteSpot(kitty, 170), reveal: time + 0.8 }
-      bluffAt = time + (close ? 2.2 : 3.4)
-      kitty.fakeUntil = time + 0.52
-      say(kitty.name + ' feinte ! Repère les mouches !')
-      beep(660, 200, 0.22)
-    } else {
-      piles.push({ ...pos(kitty.x, kitty.y), ready: time + stats.sniff })
-      beep(175, 95)
-    }
-    kitty.next =
-      time +
-      stats.interval * (1.03 - (0.2 * time) / duration) * (0.91 + 0.18 * roll())
-    for (let tries = 0; tries < 50; tries++) {
-      const b = pos(35 + roll() * 410, 106 + roll() * 146)
-      if (
-        tries < 49 &&
-        (dist(b, kitty) < 80 ||
-          dist(b, kitty) > 220 ||
-          dogDistance(b) < 80 ||
-          cats.some((other) => other !== kitty && dist(other.target, b) < 68))
-      )
-        continue
-      kitty.target = b
-      break
-    }
-  }
 }
 function start() {
   if (testing) {
@@ -1211,20 +1151,37 @@ function start() {
   guest = plus ? { ...pos(422, 110), name: 'Biscuit', f: -1 } : null
   pack = plus ? [d, guest] : [d]
   culprit = null
-  piles = [{ ...pos(285, 147), ready: stats.sniff }]
+  piles = []
   time = cool = freeze = lost = earned = bonus = 0
-  coin = cache = null
+  coin = null
   planReward()
   coinAt = 3.6
-  bluffAt = 2.3
-  robot = 8 - levels[3]
+  robot = levels[3]
+    ? {
+        ...pos(76, 120),
+        waypoint: pos(410, 228),
+        charge: 8 - levels[3],
+        pulse: 0,
+      }
+    : null
   cats = crew.slice(0, stats.count).map(([name, palette, x, y, tx, ty], i) => ({
     ...pos(x, y),
     name,
     palette,
     target: pos(tx, ty),
-    next: 1.28 + (i * stats.interval) / stats.count,
   }))
+  cats.forEach((kitty, i) => {
+    const forced = testing && i === 0 && trial.catMove
+    planMove(
+      kitty,
+      forced && forced !== 'auto'
+        ? forced
+        : i === 0
+          ? 'normal'
+          : chooseMove(kitty),
+      1.28 + (i * stats.interval) / stats.count,
+    )
+  })
   say(
     plus && day === 1
       ? 'Biscuit est en pension !'
@@ -1288,8 +1245,7 @@ function shop() {
               'Vitesse sous pluie +15 %',
               'Vitesse sous pluie +15 %',
             ][lv]
-      if (i === 3 && lv)
-        desc = '1 collecte auto toutes les ' + (full ? 8 - lv : 7 - lv) + ' s'
+      if (i === 3 && lv) desc = 'Recharge en ' + (full ? 8 - lv : 7 - lv) + ' s'
       return (
         '<button class="item" data-i="' +
         i +
@@ -1638,7 +1594,7 @@ function aim(e) {
   let hit = piles.find((p) => dist(pos(p.x, p.y - 12), goal) < 25)
   if (hit) goal = pos(hit.x, hit.y)
   else
-    for (const obj of [rare, ...bones, coin, cache])
+    for (const obj of [rare, ...bones, coin])
       if (obj && dist(pos(obj.x, obj.y - 13), goal) < 24) {
         goal = pos(obj.x, obj.y)
         break
@@ -1726,25 +1682,18 @@ function update(dt) {
       Boolean(a.forgotten) - Boolean(b.forgotten) ||
       dogDistance(a) - dogDistance(b),
   )
-  if (levels[3] && (robot -= dt) <= 0 && piles.some((p) => p.kind !== 'gold')) {
-    piles.splice(
-      piles.findIndex((p) => p.kind !== 'gold'),
-      1,
-    )
-    earned++
-    bank++
-    robot = 8 - levels[3]
-    beep(330, 1320)
-    say('Aspire-crottes : « SLURP ! »')
-  }
+  updateRobot(dt)
   const ready =
     lure || freeze ? [] : piles.filter((p) => !p.forgotten && p.ready <= time)
-  d.target = ready.reduce(
+  // Both dogs prefer old piles. Biscuit still tries to take a different one.
+  const buzzing = ready.filter(hasFlies)
+  d.target = (buzzing.length ? buzzing : ready).reduce(
     (best, p) => (!best || dist(d, p) < dist(d, best) ? p : best),
     null,
   )
   if (guest) {
-    const other = ready.filter((p) => p !== d.target)
+    const older = buzzing.filter((p) => p !== d.target)
+    const other = older.length ? older : ready.filter((p) => p !== d.target)
     guest.target =
       other.reduce(
         (last, p) => (!last || last.ready < p.ready ? p : last),
@@ -1853,6 +1802,7 @@ function draw() {
   }
   if (goal) oval(goal.x, goal.y, 4, 2, 'white')
   for (const p of piles) {
+    if (hasFlies(p)) drawFlies(p)
     if (p === rare) continue
     if (p.forgotten) sprite(poo, p.x, p.y, 2)
     else pile(p.x, p.y, 2, time)
@@ -1861,8 +1811,14 @@ function draw() {
   drawLoot()
   drawBones()
   drawReward()
-  for (let a of [w, ...pack, ...cats].sort((a, b) => a.y - b.y)) {
-    const squat = a.palette && !a.moving && a.next - time < 0.48
+  const actors = [w, ...pack, ...cats]
+  if (robot) actors.push(robot)
+  for (const a of actors.sort((a, b) => a.y - b.y)) {
+    if (a === robot) {
+      drawRobot(robot)
+      continue
+    }
+    const squat = a.squat
     const bob = a.moving ? -Math.abs(Math.sin(time * 16)) * 4 : 0
     sprite(
       a === w ? man : a.name && !a.palette ? dog : cat,
@@ -1873,11 +1829,15 @@ function draw() {
       bob,
       a === guest ? biscuitCoat : a.palette,
     )
+    if (a.sprinting) {
+      for (let j = 0; j < 3; j++)
+        r(a.x - a.f * (29 + 4 * j) - 6, a.y - 7 - j * 6, 13, 2, '#fffada')
+    }
     if (a.fakeUntil > time) {
       c.font = '15px J'
       c.fillStyle = ink
       c.fillText('Ha !', a.x - 10, a.y - 46)
-    } else if (a.palette && a.next - time < 0.65) {
+    } else if (squat) {
       const y = a.y - 54 + bob
       r(a.x - 3, y - 2, 7, 14, ink)
       r(a.x - 1, y, 3, 6, '#ffe343')
@@ -1966,10 +1926,11 @@ function debugMenu() {
       days +
       '</select></label><label>Graine<input id="seed" type="number" min="1" max="999999"></label><label>Crottes ramassées<input id="stock" type="number" min="0" max="99999"></label></div><div class="ranks">' +
       fields +
-      '</div><div class="bonusTest"><label>Bonus rare <select id="reward"><option value="auto">Automatique</option><option value="off">Désactivé</option></select></label><span id="effect"></span></div><div class="presets"><button id="empty">À zéro</button><button id="maxed">Au maximum</button><button id="randomize">Nouvelle graine</button></div><p>R pour rejouer · F2 pour régler · Même graine, mêmes tirages</p><button id="exitDebug">Accueil</button><button id="seeEnd">Voir la fin</button>',
+      '</div><div class="bonusTest"><label>Bonus rare <select id="reward"><option value="auto">Automatique</option><option value="off">Désactivé</option></select></label><span id="effect"></span></div><div class="catTest"><label>Premier mouvement de Félix <select id="catMove"><option value="auto">Automatique</option><option value="fake">Feinte</option><option value="stealth">Cadeau furtif</option><option value="double">Double service</option><option value="sprint">Sprint de soulagement</option></select></label></div><div class="presets"><button id="empty">À zéro</button><button id="maxed">Au maximum</button><button id="randomize">Nouvelle graine</button></div><p>R pour rejouer · F2 pour régler · Même graine, mêmes tirages</p><button id="exitDebug">Accueil</button><button id="seeEnd">Voir la fin</button>',
     'Tester le jour',
     () => launch(configure()),
   )
+  $('#catMove').value = config.catMove || 'auto'
   const selector = $('#reward')
   for (const [key, [name]] of Object.entries(rewards))
     selector.add(new Option(name, key))
@@ -1979,7 +1940,9 @@ function debugMenu() {
       rewards[selector.value]?.[1] ||
       (selector.value === 'off'
         ? 'Aucun bonus rare.'
-        : 'Jours ' + debugCalendar(readSeed(), !!+$('#mode').value).join(', ') + '.')
+        : 'Jours ' +
+          debugCalendar(readSeed(), !!+$('#mode').value).join(', ') +
+          '.')
   }
   $('#stage').value = config.day
   $('#mode').value = +config.plus
@@ -2006,6 +1969,7 @@ function debugMenu() {
       day: +$('#stage').value,
       plus: !!+$('#mode').value,
       seed: readSeed(),
+      catMove: $('#catMove').value,
       reward: $('#reward').value,
       bank: Math.min(99999, Math.max(0, parseInt($('#stock').value) || 0)),
       levels: items.map((_, i) => +$('#rank' + i).value),

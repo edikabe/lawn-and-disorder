@@ -443,3 +443,14 @@ main:has(#panel.shop:not([hidden])) #debugBar {
 .shop .hint {
   margin: 1cqw 0;
 }
+.catTest label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1cqw;
+  margin: 1cqw 0;
+}
+.catTest select {
+  width: 26cqw;
+  margin: 0;
+}

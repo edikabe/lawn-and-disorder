@@ -92,12 +92,13 @@ with sync_playwright() as pw:
     for kind in ['gold', 'steak', 'coffee', 'magnet', 'paste', 'gem']:
         run("""kind=>{
           debugMenu();$('#reward').value=kind;$('#go').click()
-          cats=[];piles=[];time=2;update(.01);draw()
+          cats=cats.slice(0,1);cats[0].next=20;cats[0].move='normal'
+          piles=[];time=2;update(.01);draw()
         }""", kind)
         assert run('rare.kind') == kind
         if kind == 'gold':
-            assert run('d.target===rare')
-            run('robot=0;levels[3]=1;update(.01)')
+            assert run('d.target===rare && dist(rare,cats[0])===0')
+            run('levels[3]=1;robot={...pos(70,120),charge:0,waypoint:pos(400,210)};update(.01)')
             assert run('rare && bank===100')
         if kind == 'magnet':
             run('piles=[pos(40,120),pos(420,180)]')
@@ -123,6 +124,46 @@ with sync_playwright() as pw:
             assert run('bank===103')
     run("""launch({...trial,reward:'gold'});time=2;updateReward();time=6;updateReward()""")
     assert run('!rare && !piles.some(p=>p.kind==="gold")')
+    # Every deposit must coincide with the cat, including both halves of a double.
+    for move, count in [('fake',0),('stealth',1),('double',2),('sprint',1)]:
+        result = run("""move=>{
+          launch({...trial,day:1,reward:'off',catMove:move})
+          let cat=cats[0],squat=false,sprint=false,moving=false
+          const drops=[]
+          for(let i=1;i<=(move==='double'?180:130);i++){
+            time=i/100
+            updateCats(.01)
+            squat ||= cat.squat
+            sprint ||= cat.sprinting
+            if(piles.length>drops.length){
+              const p=piles[piles.length-1]
+              if(p.x!==cat.x||p.y!==cat.y||p.source!==cat.name)throw Error('remote drop')
+              moving=cat.moving
+              drops.push(p)
+            }
+          }
+          draw()
+          return [drops.length,squat,sprint,moving,drops.length===2&&dist(...drops)]
+        }""", move)
+        assert result[0]==count, (move,result)
+        if move=='fake':
+            assert result[1]
+        if move=='stealth':
+            assert result[3] and not result[1]
+        if move=='double':
+            assert 60 < result[4] < 90
+        if move=='sprint':
+            assert result[2]
+    run("""cats=[];time=2.1;piles=[{...pos(100,230),born:1,ready:1.5},
+      {...pos(300,220),born:0,ready:.5}];update(.01)""")
+    assert run("d.target.x===300 && hasFlies(d.target)")
+    run('squeak()')
+    assert run("!piles.some(hasFlies)")
+    run("""launch({...trial,day:1,levels:[0,0,0,1,0,0]});cats=[];robot.charge=0
+        piles=[{...pos(350,150),ready:100}];update(.01);draw()""")
+    assert run('robot.target===piles[0] && robot.x>76 && earned===0')
+    run('piles=[{...pos(180,120),ready:100}];for(let i=0;i<30;i++)update(.01)')
+    assert run('!piles.length && earned===1 && robot.charge>6')
     assert original == run('localStorage.winstonGarden')
     assert not errors, errors
     browser.close()

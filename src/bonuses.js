@@ -128,9 +128,18 @@ function spawnReward() {
       ? choices[Math.floor(roll() * choices.length)]
       : scheduled
   spawnTime = Infinity
-  const p = { ...remoteSpot(w, 130), kind, expires: time + 4, ready: time }
-  rare = p
-  if (kind === 'gold') piles.push(p)
+  if (kind === 'gold') {
+    // Use a real cat, preferably one with some distance from the dogs.
+    const candidates = cats.filter((cat) => cat.move !== 'fake')
+    const kitty = (candidates.length ? candidates : cats).reduce((a, b) =>
+      dogDistance(a) > dogDistance(b) ? a : b,
+    )
+    rare = dropPile(kitty, true)
+    kitty.move = 'leaving'
+    nextMove(kitty)
+  } else {
+    rare = { ...remoteSpot(w, 130), kind, expires: time + 4, ready: time }
+  }
   beep(500, 1650, 0.36)
   say(rewards[kind][0] + ' !')
 }
