@@ -601,40 +601,47 @@ main:has(#panel.shop:not([hidden])) #debugBar {
 }
 
 /* Quand le téléphone offre des marges latérales, les pouces restent hors de la pelouse. */
-@media (pointer: coarse) and (min-aspect-ratio: 2 / 1) and (min-height: 280px),
-  (pointer: coarse) and (orientation: landscape) and (max-width: 600px) {
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px),
+  (pointer: coarse) and (min-aspect-ratio: 2 / 1) {
   main.playing {
-    width: min(160dvh, 100vw - 106px);
+    --pad: clamp(64px, 10vw, 92px);
+    --space: calc(var(--pad) + 18px);
+    width: min(160dvh, 100vw - 2 * var(--space));
     overflow: visible;
   }
   main.playing nav {
     left: auto;
-    right: -50px;
+    right: calc(0px - var(--pad) - 9px);
+    width: var(--pad);
+    align-items: center;
     flex-direction: column;
-    gap: 6px;
+    gap: 5px;
   }
   main.playing #toy,
   main.playing #throw {
-    width: 48px;
-    height: 53px;
+    width: var(--pad);
+    height: clamp(66px, 23dvh, 96px);
+    border-radius: 16px;
     flex-direction: column;
-    gap: 1px;
-    font-size: 12px;
-    bottom: 2px;
-    right: -51px;
+    gap: 3px;
+    font-size: clamp(14px, 2.2vw, 20px);
+    bottom: max(8%, env(safe-area-inset-bottom));
+    right: calc(0px - var(--pad) - 9px);
+    touch-action: none;
   }
   main.playing #throw {
     right: auto;
-    left: -51px;
+    left: calc(0px - var(--pad) - 9px);
   }
   main.playing #charge {
-    width: 28px;
-    height: 28px;
+    width: clamp(38px, 13dvh, 54px);
+    aspect-ratio: 1;
+    height: auto;
   }
   main.playing #charge svg,
   main.playing #throw svg {
-    width: 24px;
-    height: 24px;
+    width: clamp(31px, 10.5dvh, 44px);
+    height: auto;
   }
   main.playing #story {
     width: 67cqw;

@@ -106,12 +106,10 @@ export function stepCats(
     drop,
     next,
     fake,
-    sound,
   }: {
     drop: (cat: Cat) => void
     next: (cat: Cat) => void
     fake: (cat: Cat) => void
-    sound: () => void
   },
 ) {
   for (const kitty of cats) {
@@ -136,7 +134,6 @@ export function stepCats(
       fake(kitty)
     } else if (kitty.move !== 'leaving') {
       drop(kitty)
-      sound()
     }
     next(kitty)
   }

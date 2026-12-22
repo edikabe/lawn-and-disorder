@@ -641,40 +641,47 @@ main:has(#panel.shop:not([hidden])) #debugBar {
 }
 
 /* Quand le téléphone offre des marges latérales, les pouces restent hors de la pelouse. */
-@media (pointer: coarse) and (min-aspect-ratio: 2 / 1) and (min-height: 280px),
-  (pointer: coarse) and (orientation: landscape) and (max-width: 600px) {
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px),
+  (pointer: coarse) and (min-aspect-ratio: 2 / 1) {
   main.playing {
-    width: min(160dvh, 100vw - 106px);
+    --pad: clamp(64px, 10vw, 92px);
+    --space: calc(var(--pad) + 18px);
+    width: min(160dvh, 100vw - 2 * var(--space));
     overflow: visible;
   }
   main.playing nav {
     left: auto;
-    right: -50px;
+    right: calc(0px - var(--pad) - 9px);
+    width: var(--pad);
+    align-items: center;
     flex-direction: column;
-    gap: 6px;
+    gap: 5px;
   }
   main.playing #toy,
   main.playing #throw {
-    width: 48px;
-    height: 53px;
+    width: var(--pad);
+    height: clamp(66px, 23dvh, 96px);
+    border-radius: 16px;
     flex-direction: column;
-    gap: 1px;
-    font-size: 12px;
-    bottom: 2px;
-    right: -51px;
+    gap: 3px;
+    font-size: clamp(14px, 2.2vw, 20px);
+    bottom: max(8%, env(safe-area-inset-bottom));
+    right: calc(0px - var(--pad) - 9px);
+    touch-action: none;
   }
   main.playing #throw {
     right: auto;
-    left: -51px;
+    left: calc(0px - var(--pad) - 9px);
   }
   main.playing #charge {
-    width: 28px;
-    height: 28px;
+    width: clamp(38px, 13dvh, 54px);
+    aspect-ratio: 1;
+    height: auto;
   }
   main.playing #charge svg,
   main.playing #throw svg {
-    width: 24px;
-    height: 24px;
+    width: clamp(31px, 10.5dvh, 44px);
+    height: auto;
   }
   main.playing #story {
     width: 67cqw;
@@ -2338,6 +2345,60 @@ function drawSpeech(text, speaker, actors, objects, robot2, fixedTop) {
   c.restore();
   return Boolean(box);
 }
+const variants = [
+  [0.17, 91],
+  [0.23, 72],
+  [0.135, 105],
+  [0.2, 84],
+  [0.155, 78]
+];
+function makeProut(rate, index) {
+  const [duration2, pitch] = variants[index % variants.length];
+  const samples = new Float32Array(Math.round(rate * duration2));
+  let seed2 = 41 + index, phase = 0, air = 0, flutter = 0;
+  const noise = () => {
+    seed2 = seed2 * 16807 % 2147483647;
+    return seed2 / 1073741824 - 1;
+  };
+  const tau = 2 * Math.PI;
+  const cutoff = 1 - Math.exp(-tau * 1250 / rate);
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / rate, u = i / (samples.length - 1);
+    air += cutoff * (noise() - air);
+    const hz = pitch * (1.12 - 0.57 * u + 0.11 * Math.sin(t * 112) + flutter);
+    phase += hz / rate;
+    if (phase >= 1) {
+      phase -= 1;
+      flutter = noise() * 0.22;
+    }
+    const attack = Math.min(1, t / 9e-3);
+    const tail = Math.min(1, (1 - u) * 4);
+    const envelope = attack * tail * (1 - 0.46 * u);
+    const puff = Math.exp(-phase * 6);
+    const rasp = puff * (Math.sin(tau * phase * 4.5) + 0.6 * Math.sin(tau * phase * 8));
+    samples[i] = 0.115 * envelope * (rasp + 0.32 * Math.sin(tau * phase) + air * (0.45 + puff));
+  }
+  return samples;
+}
+let voice = 0;
+const buffers = [];
+let last$1 = -Infinity;
+function playProut(ac2, quiet = false) {
+  const index = voice++ % variants.length;
+  if (!buffers[index]) {
+    const data = makeProut(ac2.sampleRate, index);
+    const buffer = ac2.createBuffer(1, data.length, ac2.sampleRate);
+    buffer.copyToChannel(data, 0);
+    buffers[index] = buffer;
+  }
+  const source = ac2.createBufferSource();
+  source.buffer = buffers[index];
+  const gain2 = ac2.createGain();
+  gain2.gain.value = (quiet ? 0.45 : 1) * (ac2.currentTime - last$1 < 0.18 ? 0.55 : 1);
+  last$1 = ac2.currentTime;
+  source.connect(gain2).connect(ac2.destination);
+  source.start();
+}
 const integer = (value) => typeof value === "number" && Number.isSafeInteger(value);
 function readCampaign(raw, fallbackCalendar) {
   if (!raw) return null;
@@ -2432,8 +2493,7 @@ function planNext(kitty, time2, stats2, cats2, w2, dogDistance2, roll2) {
 function stepCats(cats2, time2, dt, {
   drop,
   next,
-  fake,
-  sound: sound2
+  fake
 }) {
   for (const kitty of cats2) {
     if (time2 < kitty.depart) {
@@ -2457,7 +2517,6 @@ function stepCats(cats2, time2, dt, {
       fake(kitty);
     } else if (kitty.move !== "leaving") {
       drop(kitty);
-      sound2();
     }
     next(kitty);
   }
@@ -2518,14 +2577,19 @@ function record() {
 }
 record();
 let muted = false, ac;
-function beep(f, end2, len = 0.13) {
+function prout(quiet = false) {
+  if (muted || !window.AudioContext) return;
+  ac ??= new AudioContext();
+  playProut(ac, quiet);
+}
+function beep(f, end2, len = 0.13, volume = 0.14) {
   if (muted || !window.AudioContext) return;
   ac ??= new AudioContext();
   const a = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime;
   a.type = "triangle";
   a.frequency.value = f;
   a.frequency.exponentialRampToValueAtTime(end2, t + len);
-  v.gain.value = 0.14;
+  v.gain.value = volume;
   v.gain.exponentialRampToValueAtTime(1e-3, t + len);
   a.connect(v).connect(ac.destination);
   a.start();
@@ -2772,11 +2836,12 @@ function intro() {
 let openingTime = 0;
 function opening() {
   state = "opening";
+  if (!muted && window.AudioContext) ac ??= new AudioContext();
   home.hidden = $("nav").hidden = true;
   panel.classList.add("finale");
   dialog(
     "Le barbecue de Walter",
-    "<p>Depuis 11 ans, Walter finit deuxième à la Pelouse d’or. Derrière le gazon en plastique du voisin. Dans 12 jours, le jury vient déjeuner ici !</p><p>Félix cache ses crottes, Winston les déterre ! Au 3e trou, Walter craque. Ramasse-les au toucher ou aux flèches. Espace pour le distraire.</p>",
+    "<p>Depuis 11 ans, Walter finit deuxième à la Pelouse d’or. Derrière le gazon en plastique du voisin. Dans 12 jours, le jury vient déjeuner ici !</p><p>Félix enterre ses crottes. Winston en raffole ! Pour les manger, il arrache le gazon à coups de pattes. Au troisième trou, Walter craque.</p><p>Ramasse les crottes avant lui ou distrais-le avec le PouikPouik (Espace).</p>",
     hasSave ? "Continuer la partie" : "Jour 1 · Au jardin !",
     () => {
       panel.classList.remove("finale");
@@ -2788,6 +2853,8 @@ function opening() {
 }
 function drawOpening(t) {
   garden(true, t);
+  c.save();
+  c.translate(0, -12);
   const dash = Math.min(1, Math.max(0, (t - 1.4) / 1.2));
   const jump = Math.round(Math.sin(Math.PI * dash) * 10);
   sprite(man, 83, 152, 4, 1, -jump);
@@ -2820,6 +2887,7 @@ function drawOpening(t) {
     false,
     32 - jump
   );
+  c.restore();
 }
 if (hasSave) {
   const replay = document.createElement("button");
@@ -2956,6 +3024,7 @@ function dropPile(kitty, gold = false) {
   };
   const drop = gold ? { ...p, kind: "gold", expires: time + 4 } : p;
   piles.push(drop);
+  prout(kitty.move === "stealth");
   return drop;
 }
 function nextMove(kitty) {
@@ -2967,9 +3036,7 @@ function updateCats(dt) {
     next: nextMove,
     fake: (cat2) => {
       say(`${cat2.name} : « Tu y as cru ? »`);
-      beep(660, 200, 0.22);
-    },
-    sound: () => beep(175, 95)
+    }
   });
 }
 function updateRobot(dt) {
@@ -2977,7 +3044,7 @@ function updateRobot(dt) {
   const deposit = stepRobot(robot, piles, levels[3], time, dt);
   if (deposit) {
     collectPile(deposit);
-    beep(330, 1320);
+    beep(330, 1320, 0.09, 0.055);
     dialogue.collected(time);
   }
 }
@@ -3010,7 +3077,7 @@ function spawnReward() {
   } else {
     rare = { ...remoteSpot(w, 130), kind, expires: time + 4, ready: time };
   }
-  beep(500, 1650, 0.36);
+  if (kind !== "gold") beep(500, 1650, 0.36);
   say(`${rewards[kind][0]} !`);
 }
 function collectPile(p) {
@@ -3296,6 +3363,12 @@ function squeak() {
     draw();
   }
 }
+toy.onpointerdown = (event) => {
+  if (event.pointerType === "touch" && !toy.disabled) {
+    event.preventDefault();
+    squeak();
+  }
+};
 toy.onclick = squeak;
 function aim(e) {
   if (state !== "run") return;
@@ -3425,7 +3498,7 @@ function update(dt) {
   for (const p of [...piles]) {
     if (dist(w, p) < 19 + 10 * levels[1]) {
       collectPile(p);
-      if (!p.kind) beep(660, 1220);
+      if (!p.kind) beep(660, 1220, 0.09, 0.055);
       piles.splice(piles.indexOf(p), 1);
       if (!p.kind && earned % 5 === 0) speak("Félix, tu manges QUOI ?");
     } else if (!p.forgotten && !freeze && !lure && time >= p.ready && dogDistance(p) < 14) {
@@ -3655,6 +3728,7 @@ function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1e3);
   last = t;
   if (state === "opening") {
+    if (openingTime < 0.6 && openingTime + dt >= 0.6) prout();
     openingTime += dt;
     drawOpening(openingTime);
   } else if (state === "ending") podium(t / 1e3);

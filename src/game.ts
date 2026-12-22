@@ -20,6 +20,7 @@ import {
 } from './effects'
 import { Gardening, gardeningDay, repairSeconds } from './gardening'
 import { drawDogHeart, drawHud, drawRepair, drawSpeech, resetHud } from './hud'
+import { playProut } from './prout'
 import { readCampaign } from './save'
 import { Dialogue } from './speech'
 import './style.css'
@@ -96,7 +97,12 @@ function record() {
 record()
 let muted = false,
   ac: AudioContext
-function beep(f: number, end: number, len = 0.13) {
+function prout(quiet = false) {
+  if (muted || !window.AudioContext) return
+  ac ??= new AudioContext()
+  playProut(ac, quiet)
+}
+function beep(f: number, end: number, len = 0.13, volume = 0.14) {
   if (muted || !window.AudioContext) return
   ac ??= new AudioContext()
   const a = ac.createOscillator(),
@@ -105,7 +111,7 @@ function beep(f: number, end: number, len = 0.13) {
   a.type = 'triangle'
   a.frequency.value = f
   a.frequency.exponentialRampToValueAtTime(end, t + len)
-  v.gain.value = 0.14
+  v.gain.value = volume
   v.gain.exponentialRampToValueAtTime(0.001, t + len)
   a.connect(v).connect(ac.destination)
   a.start()
@@ -392,11 +398,12 @@ function intro() {
 let openingTime = 0
 function opening() {
   state = 'opening'
+  if (!muted && window.AudioContext) ac ??= new AudioContext()
   home.hidden = $('nav').hidden = true
   panel.classList.add('finale')
   dialog(
     'Le barbecue de Walter',
-    '<p>Depuis 11 ans, Walter finit deuxième à la Pelouse d’or. Derrière le gazon en plastique du voisin. Dans 12 jours, le jury vient déjeuner ici !</p><p>Félix cache ses crottes, Winston les déterre ! Au 3e trou, Walter craque. Ramasse-les au toucher ou aux flèches. Espace pour le distraire.</p>',
+    '<p>Depuis 11 ans, Walter finit deuxième à la Pelouse d’or. Derrière le gazon en plastique du voisin. Dans 12 jours, le jury vient déjeuner ici !</p><p>Félix enterre ses crottes. Winston en raffole ! Pour les manger, il arrache le gazon à coups de pattes. Au troisième trou, Walter craque.</p><p>Ramasse les crottes avant lui ou distrais-le avec le PouikPouik (Espace).</p>',
     hasSave ? 'Continuer la partie' : 'Jour 1 · Au jardin !',
     () => {
       panel.classList.remove('finale')
@@ -408,6 +415,8 @@ function opening() {
 }
 function drawOpening(t: number) {
   garden(true, t)
+  c.save()
+  c.translate(0, -12)
   const dash = Math.min(1, Math.max(0, (t - 1.4) / 1.2))
   const jump = Math.round(Math.sin(Math.PI * dash) * 10)
   sprite(man, 83, 152, 4, 1, -jump)
@@ -446,6 +455,7 @@ function drawOpening(t: number) {
     false,
     32 - jump,
   )
+  c.restore()
 }
 if (hasSave) {
   const replay = document.createElement('button')
@@ -601,6 +611,7 @@ function dropPile(kitty: Cat, gold = false): Pile | (Pile & Reward) {
   }
   const drop = gold ? { ...p, kind: 'gold' as const, expires: time + 4 } : p
   piles.push(drop)
+  prout(kitty.move === 'stealth')
   return drop
 }
 function nextMove(kitty: Cat) {
@@ -612,9 +623,7 @@ function updateCats(dt: number) {
     next: nextMove,
     fake: (cat) => {
       say(`${cat.name} : « Tu y as cru ? »`)
-      beep(660, 200, 0.22)
     },
-    sound: () => beep(175, 95),
   })
 }
 function updateRobot(dt: number) {
@@ -622,7 +631,7 @@ function updateRobot(dt: number) {
   const deposit = stepRobot(robot, piles, levels[3], time, dt)
   if (deposit) {
     collectPile(deposit)
-    beep(330, 1320)
+    beep(330, 1320, 0.09, 0.055)
     dialogue.collected(time)
   }
 }
@@ -673,7 +682,7 @@ function spawnReward() {
   } else {
     rare = { ...remoteSpot(w, 130), kind, expires: time + 4, ready: time }
   }
-  beep(500, 1650, 0.36)
+  if (kind !== 'gold') beep(500, 1650, 0.36)
   say(`${rewards[kind][0]} !`)
 }
 
@@ -1069,6 +1078,14 @@ function squeak() {
     draw()
   }
 }
+// Un deuxième doigt ne produit pas toujours un clic quand le premier
+// guide Walter. Déclencher dès le contact, même pendant le gros plan.
+toy.onpointerdown = (event) => {
+  if (event.pointerType === 'touch' && !toy.disabled) {
+    event.preventDefault()
+    squeak()
+  }
+}
 toy.onclick = squeak
 function aim(e: PointerEvent) {
   if (state !== 'run') return
@@ -1218,7 +1235,7 @@ function update(dt: number) {
   for (const p of [...piles]) {
     if (dist(w, p) < 19 + 10 * levels[1]) {
       collectPile(p)
-      if (!p.kind) beep(660, 1220)
+      if (!p.kind) beep(660, 1220, 0.09, 0.055)
       piles.splice(piles.indexOf(p), 1)
       if (!p.kind && earned % 5 === 0) speak('Félix, tu manges QUOI ?')
     } else if (
@@ -1485,6 +1502,7 @@ function frame(t: number) {
   const dt = Math.min(0.05, (t - last) / 1000)
   last = t
   if (state === 'opening') {
+    if (openingTime < 0.6 && openingTime + dt >= 0.6) prout()
     openingTime += dt
     drawOpening(openingTime)
   } else if (state === 'ending') podium(t / 1000)

@@ -142,9 +142,17 @@ with sync_playwright() as pw:
     run("""launch({...trial,reward:'gold'});time=2;updateReward();time=6;updateReward()""")
     assert run('!rare && !piles.some(p=>p.kind==="gold")')
     # Every deposit must coincide with the cat, including both halves of a double.
+    run("""window.prouts=0
+        const originalStart=AudioBufferSourceNode.prototype.start
+        AudioBufferSourceNode.prototype.start=function(...args){
+          window.prouts++
+          return originalStart.apply(this,args)
+        }
+        muted=false""")
     for move, count in [('fake',0),('stealth',1),('double',2),('sprint',1)]:
         result = run("""move=>{
           launch({...trial,day:1,reward:'off',catMove:move})
+          window.prouts=0
           let cat=cats[0],squat=false,sprint=false,moving=false
           const drops=[]
           for(let i=1;i<=(move==='double'?180:130);i++){
@@ -163,6 +171,7 @@ with sync_playwright() as pw:
           return [drops.length,squat,sprint,moving,drops.length===2&&dist(...drops)]
         }""", move)
         assert result[0]==count, (move,result)
+        assert run("window.prouts")==count
         if move=='fake':
             assert result[1]
         if move=='stealth':
@@ -171,6 +180,8 @@ with sync_playwright() as pw:
             assert 60 < result[4] < 90
         if move=='sprint':
             assert result[2]
+    run('muted=true;window.prouts=0;dropPile(cats[0])')
+    assert run('window.prouts===0')
     run("""cats=[];time=2.1;piles=[{...pos(100,230),born:1,ready:1.5},
       {...pos(300,220),born:0,ready:.5}];update(.01)""")
     assert run("d.target.x===300 && hasFlies(d.target)")
@@ -236,6 +247,36 @@ with sync_playwright() as pw:
     assert run("holes.length===1")
     run("scheduled='seeds';spawnReward();w.x=rare.x;w.y=rare.y;updateReward()")
     assert run("gardening.used && holes.length===0")
+    # A second thumb should trigger the toy without releasing Walter.
+    phone = browser.new_page(has_touch=True, is_mobile=True, viewport={'width':844,'height':390})
+    phone.on('pageerror', lambda error: errors.append(str(error)))
+    phone.route('http://game.test/**', serve)
+    phone.add_init_script('window.requestAnimationFrame = () => 0')
+    phone.goto('http://game.test/index.html')
+    mobile = phone.evaluate
+    mobile("muted=true;$('#play').click();drawOpening(3.6)")
+    mobile("$('#go').click();plus=true;start();update(.01);draw()")
+    for width,height in [(568,320),(667,375),(844,390),(915,412)]:
+        phone.set_viewport_size({'width':width,'height':height})
+        toy = phone.locator('#toy').bounding_box()
+        field = phone.locator('main>canvas').bounding_box()
+        bone = phone.locator('#throw').bounding_box()
+        assert toy['width']>=64 and toy['height']>=65, toy
+        assert field['x']+field['width']<=toy['x'] and toy['x']+toy['width']<=width
+        assert bone['x']>=0 and bone['x']+bone['width']<=field['x']
+        assert toy['y']+toy['height']<height
+    session = phone.context.new_cdp_session(phone)
+    move = {'x':width//2,'y':height//2,'id':1}
+    press = {'x':toy['x']+8,'y':toy['y']+15,'id':2}
+    for touches in [[move],[move,press]]:
+        session.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':touches})
+    assert mobile('!!goal && freeze===2 && cool===8')
+    session.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+    mobile("start();cats=[];holes.push(pos(80,120),pos(180,120));piles=[{...pos(d.x,d.y),ready:0}];update(.01);movieStep(.1)")
+    assert mobile("state==='drama'")
+    phone.touchscreen.tap(press['x'],press['y'])
+    assert mobile("state==='run' && freeze===2 && holes.length===2")
+    phone.close()
     # Exercise the actual animation loop and embedded font without a server.
     offline = browser.new_context(offline=True)
     for filename, selector in [('index.html', '#play'), ('debug.html', '#stage')]:
