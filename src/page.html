@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Drop it, Winston!</title>
+  <style>
+    /* STYLE */
+  </style>
+  <main>
+    <canvas width="480" height="300"></canvas>
+    <div id="home">
+      <button id="debug">Debug · F2</button>
+      <h1>DROP IT,<span>WINSTON!</span></h1>
+      <button class="primary" id="play">
+        <svg viewBox="0 0 12 12">
+          <path
+            fill="currentColor"
+            d="M1 0h2v1h2v1h2v1h2v1h2v4H9v1H7v1H5v1H3v1H1Z"
+          /></svg
+        >JOUER
+      </button>
+    </div>
+    <nav>
+      <div class="badge" id="score"></div>
+      <button id="sound" aria-label="Couper le son"></button
+      ><button id="help" aria-label="Règles du jeu">?</button>
+    </nav>
+    <button id="throw" hidden>Lancer</button>
+    <div id="story" hidden></div>
+    <button hidden id="toy">Pouic !</button>
+    <div id="debugBar" hidden>
+      <button id="retry">R · Rejouer</button
+      ><button id="configure">F2 · Debug</button>
+    </div>
+    <div id="panel" hidden>
+      <article>
+        <h2></h2>
+        <section></section>
+        <button id="go" class="primary"></button>
+      </article>
+    </div>
+  </main>
+  <script>
+    /* GAME */
+  </script>
+</html>
