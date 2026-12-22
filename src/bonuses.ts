@@ -55,7 +55,7 @@ export const rewards: Record<RewardKind, [string, string, string[]?]> = {
   ],
   paste: [
     'Dentifrice',
-    'En test, départ à 1 bouchée. Annule une bouchée.',
+    'En test, départ à 1 crotte avalée. Retire 1 crotte du compteur.',
     [
       '.......XXXX.',
       '......XwwwwX',

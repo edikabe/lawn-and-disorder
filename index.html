@@ -377,6 +377,12 @@ main.ng .badge {
   font-size: 2.35cqw;
 }
 
+#prologue {
+  position: absolute;
+  bottom: 2cqw;
+  left: 2cqw;
+  font-size: 2.4cqw;
+}
 #debug {
   position: absolute;
   right: 2cqw;
@@ -470,22 +476,24 @@ main.ng .badge {
   margin: 1cqw 0;
 }
 .weather {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
   justify-content: center;
-  gap: 2cqw;
   padding: 0.55cqw;
 }
+.ranks label {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+}
 .ranks {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  font-size: 1.98cqw;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  font-size: 1.9cqw;
 }
 .shop .grid {
   row-gap: 1.04cqw;
 }
 .shop .item {
-  min-height: 7.8cqw;
+  min-height: 7.3cqw;
   padding: 0.55cqw 0.8cqw;
 }
 .shop .hint {
@@ -776,9 +784,32 @@ const items = [
       "...XrrX...",
       "....XX...."
     ]
+  ],
+  [
+    "Pouik prolongé",
+    "+0,5 s de distraction",
+    10,
+    3,
+    [
+      "...XXXX...",
+      "..XyyyyX..",
+      ".XyXyyXyX.",
+      "XyyXyyyyyX",
+      "XyyXXXyyyX",
+      "XyyyyyyyyX",
+      ".XyyyyyyX.",
+      "..XyyyyX..",
+      "...XXXX..."
+    ]
   ]
 ];
-const extraRanks = [2, 2, 1, 1, 1, 1];
+const extraRanks = [2, 2, 1, 1, 1, 1, 1];
+function squeakDuration(rank = 0) {
+  return 2 + rank * 0.5;
+}
+function squeakCycle(levels2) {
+  return squeakDuration(levels2[6]) + 6 - levels2[2];
+}
 const lastDay = 12;
 function difficulty(n, plus2 = false) {
   if (plus2) n = 6 + n * 1.1;
@@ -858,7 +889,7 @@ const rewards = {
   ],
   paste: [
     "Dentifrice",
-    "En test, départ à 1 bouchée. Annule une bouchée.",
+    "En test, départ à 1 crotte avalée. Retire 1 crotte du compteur.",
     [
       ".......XXXX.",
       "......XwwwwX",
@@ -1616,7 +1647,7 @@ function drawCloseup(t, deadline2, blond, cool2) {
   c.textAlign = "center";
   c.font = "22px J";
   c.fillStyle = "#ffe692";
-  c.fillText(snap ? "GLOUPS !" : "LA DERNIÈRE BOUCHÉE", 240, 21);
+  c.fillText(snap ? "GLOUPS !" : "LA CROTTE DE TROP ?", 240, 21);
   c.font = "27px J";
   c.fillStyle = "#fff4d7";
   if (snap || cool2 > 0)
@@ -1777,7 +1808,7 @@ function drawRobot(bot, time2, rank, piles2) {
     c.save();
     c.font = "16px J";
     c.fillStyle = ink;
-    c.fillText("+1", x - 6, y - 25 - 12 * (time2 + 0.65 - bot.pulse));
+    c.fillText("+1", x + 14, y - 19 - 12 * (time2 + 0.65 - bot.pulse));
     c.restore();
   }
 }
@@ -1816,14 +1847,70 @@ function drawReward(rare2, time2, coffeeUntil2, steakUntil2, doublePay2) {
   c.fillText(label2, 18, 47);
   c.restore();
 }
-function bubblePosition(walter, width, actors, objects) {
-  const x = Math.max(5, Math.min(475 - width, Math.round(walter.x - width / 2)));
-  const y = Math.round(walter.y) - 87;
+function bubblePosition(speaker, width, actors, objects, robot2 = false) {
+  const x = Math.max(
+    5,
+    Math.min(475 - width, Math.round(speaker.x - width / 2))
+  );
+  const y = Math.round(speaker.y) - (robot2 ? 56 : 87);
   if (y < 56) return null;
   const intersects = (p, halfWidth, height) => p.x + halfWidth >= x && p.x - halfWidth <= x + width && p.y + 14 >= y && p.y - height <= y + 27;
-  if (actors.some((a) => a !== walter && intersects(a, 43, 65)) || objects.some((p) => intersects(p, 26, 52)))
+  if (actors.some((a) => a !== speaker && intersects(a, 43, 65)) || objects.some((p) => intersects(p, 26, 52)))
     return null;
   return { x, y };
+}
+const greetings = [
+  "Bip. Ça sent le boulot.",
+  "J’ai fait bac + pelle.",
+  "J’aspire à mieux.",
+  "Où sont mes congés ?"
+];
+const pickups = [
+  "Miam. Enfin… non.",
+  "Encore du fait maison !",
+  "Merci pour le pourboire.",
+  "Mon filtre démissionne.",
+  "Ça, c’est du lourd.",
+  "Je préférais la poussière."
+];
+class Dialogue {
+  constructor(day2) {
+    this.day = day2;
+  }
+  day;
+  current = null;
+  next = null;
+  index = 0;
+  show(line, time2) {
+    this.current = {
+      voice: line.voice,
+      text: line.text,
+      end: time2 + (line.voice === "Walter" ? 3.6 : 3),
+      docked: false
+    };
+  }
+  speak(text, time2) {
+    if (!this.current) this.show({ voice: "Walter", text }, time2);
+    else if (!this.next) this.next = { voice: "Walter", text, ready: time2 };
+  }
+  greet(time2) {
+    const text = greetings[(this.day - 1) % greetings.length];
+    if (!this.current) this.show({ voice: "Robot", text }, time2);
+    else this.next = { voice: "Robot", text, ready: time2 };
+  }
+  collected(time2) {
+    if (this.next?.voice === "Robot") return;
+    const text = pickups[(this.day - 1 + this.index++) % pickups.length];
+    this.next = { voice: "Robot", text, ready: time2 + 0.65 };
+  }
+  tick(time2, alertDuration = 0) {
+    if (this.current?.docked) this.current.end += alertDuration;
+    if (this.current && time2 >= this.current.end) this.current = null;
+    if (!this.current && this.next && time2 >= this.next.ready) {
+      this.show(this.next, time2);
+      this.next = null;
+    }
+  }
 }
 const paper = "#fff6d8";
 const heart = [
@@ -1841,6 +1928,16 @@ function pixels(rows, x, y, scale, palette = colors) {
       const color = palette[key];
       if (color) r(x + j * scale, y + i * scale, scale, scale, color);
     }
+}
+const loveColors = { X: "#861333", r: "#ff173b", w: "#fff4ef" };
+function drawDogHeart(dog2, elapsed, squeaking) {
+  const phase = elapsed % 0.8;
+  const pulse = (at) => Math.max(0, 1 - Math.abs(phase - at) / 0.115);
+  const beat = squeaking ? pulse(0.115) + 0.65 * pulse(0.34) : 0;
+  const scale = 1.6 + 0.85 * beat;
+  const x = Math.max(11, Math.min(469, dog2.x + 17 * dog2.f));
+  const y = dog2.y - 50 - 3 * beat;
+  pixels(heart, x - 3.5 * scale, y - 3.5 * scale, scale, loveColors);
 }
 function plate(x, y, width, h, fill) {
   r(x + 2, y, width - 4, h + 1, ink);
@@ -1980,28 +2077,24 @@ function drawHud({
   nerves(limit, lost2);
   c.restore();
 }
-let docked = false;
-function beginSpeech() {
-  docked = false;
-}
-function drawSpeech(text, w2, actors, objects) {
-  if (docked) return false;
+function drawSpeech(text, speaker, actors, objects, robot2, fixedTop) {
+  const fill = robot2 ? "#acfff2" : paper;
   c.save();
   c.font = "15px J";
   const width = Math.min(190, Math.ceil(c.measureText(text).width) + 16);
-  const box = bubblePosition(w2, width, actors, objects);
+  const box = fixedTop === void 0 ? bubblePosition(speaker, width, actors, objects, robot2) : { x: Math.round(speaker.x - width / 2), y: fixedTop };
   if (box) {
     const { x, y } = box;
-    plate(x, y, width, 21, paper);
-    const tip = Math.round(w2.x);
+    plate(x, y, width, 21, fill);
+    const tip = Math.round(speaker.x);
     for (let i = 0; i < 6; i++) {
       r(tip - 6 + i, y + 19 + i, 13 - i * 2, 2, ink);
-      if (i < 4) r(tip - 4 + i, y + 18 + i, 9 - i * 2, 2, paper);
+      if (i < 4) r(tip - 4 + i, y + 18 + i, 9 - i * 2, 2, fill);
     }
     label(text, x + 8, y + 15, 15, ink, width - 16);
-  } else docked = true;
+  }
   c.restore();
-  return !docked;
+  return Boolean(box);
 }
 const integer = (value) => typeof value === "number" && Number.isSafeInteger(value);
 function readCampaign(raw, fallbackCalendar) {
@@ -2289,7 +2382,7 @@ function ending() {
   throwBtn.hidden = story.hidden = toy.hidden = $("nav").hidden = true;
   panel.classList.remove("shop");
   panel.classList.add("finale");
-  const copy = plus ? "De retour de vacances, le voisin vient chercher Biscuit. « Il a bien mangé ? » Walter hésite. Félix déterre quelque chose sous le trophée…" : "Après douze jours de barbecue, Walter décroche le prix du plus beau jardin. Félix gratte la terre au pied du trophée…";
+  const copy = plus ? "De retour de vacances, le voisin vient chercher Biscuit. « Il a bien mangé ? » Walter hésite. Félix déterre quelque chose sous le trophée…" : "Après onze ans à finir deuxième, Walter décroche la Pelouse d’or ! Le voisin enroule son gazon. Félix gratte la terre au pied du trophée…";
   dialog(
     plus ? "Le casse des os d’or" : "La Pelouse d’or !",
     "<p>" + copy + "</p><p>" + (plus ? "Jour 12 · Le retour du voisin" : "FIN · Les chats réclament une revanche.") + "</p>",
@@ -2359,7 +2452,7 @@ function podium(t) {
 function briefing() {
   dialog(
     "New Game+ · Le voisin part en vacances",
-    '<p>« Tu peux garder Biscuit ? Il mange de tout. » Les deux chiens partagent la limite de bouchées. Tu gardes tes achats et débloques de nouveaux rangs.</p><p>Récupère 2 os sur 3 par jour et les 3 en finale. B lance un os. Comme le PouikPouik, il distrait les deux chiens !</p><button id="back">Retour au podium</button>',
+    '<p>« Tu peux garder Biscuit ? Il mange de tout. » Les crottes avalées par les deux chiens se cumulent. Tu gardes tes achats et débloques de nouveaux rangs.</p><p>Récupère 2 os sur 3 par jour et les 3 en finale. B lance un os. Comme le PouikPouik, il distrait les deux chiens !</p><button id="back">Retour au podium</button>',
     "Commencer le jour 1",
     () => {
       plus = true;
@@ -2406,33 +2499,89 @@ function intro() {
   beep(330, 660);
   dialog(
     "12 jours pour un trophée",
-    "<p>Walter vise la Pelouse d’or. Les chats peuvent feinter ! Les mouches attirent les chiens vers les vieilles crottes.</p><p>Clique sur les crottes ou utilise les flèches pour les ramasser. Espace ou « PouikPouik ! » distrait Winston.</p><p>Tiens 25 secondes. Au départ, la troisième bouchée est fatale. Guette les bonus violets !</p>",
+    "<p>Walter vise la Pelouse d’or. Les chats peuvent feinter ! Les mouches attirent les chiens vers les vieilles crottes.</p><p>Clique sur les crottes ou utilise les flèches pour les ramasser. Espace ou « PouikPouik ! » distrait Winston.</p><p>Tiens 25 secondes. Au départ, tu perds à la troisième crotte avalée. Guette les bonus violets !</p>",
     hasSave ? `Boutique · Jour ${day}` : "Jour 1 · Au jardin !",
     hasSave ? shop : start
   );
 }
-$("#play").onclick = hasSave ? () => shop() : intro;
+let openingTime = 0;
+function opening() {
+  state = "opening";
+  home.hidden = $("nav").hidden = true;
+  panel.classList.add("finale");
+  dialog(
+    "Le barbecue de Walter",
+    "<p>Depuis 11 ans, Walter finit deuxième à la Pelouse d’or. Derrière le gazon en plastique du voisin. Dans 12 jours, le jury vient déjeuner ici !</p><p>Ramasse les crottes de Félix au toucher ou avec les flèches. Distrais Winston avec le PouikPouik (Espace). Tiens 25 s sans qu’il en avale trois !</p>",
+    hasSave ? "Continuer la partie" : "Jour 1 · Au jardin !",
+    () => {
+      panel.classList.remove("finale");
+      $("nav").hidden = false;
+      if (hasSave) shop();
+      else start();
+    }
+  );
+}
+function drawOpening(t) {
+  garden(true, t);
+  const dash = Math.min(1, Math.max(0, (t - 1.4) / 1.2));
+  const jump = Math.round(Math.sin(Math.PI * dash) * 10);
+  sprite(man, 83, 152, 4, 1, -jump);
+  if (t >= 0.6) pile(312, 153, 2, t);
+  sprite(
+    cat,
+    316 + Math.round(100 * Math.min(1, Math.max(0, t - 0.6))),
+    151,
+    3,
+    1,
+    t < 0.6 ? 4 : 0
+  );
+  sprite(
+    dog,
+    164 + Math.round(85 * dash),
+    155,
+    3,
+    1,
+    Math.round(Math.sin(t * 7) * 2)
+  );
+  drawSpeech(
+    t < 1.4 ? "Gazon impeccable !" : "WINSTON, NON !",
+    { x: 83, y: 152 - jump },
+    [],
+    [],
+    false,
+    32 - jump
+  );
+}
+if (hasSave) {
+  const replay = document.createElement("button");
+  replay.id = "prologue";
+  replay.textContent = "Revoir l’intro";
+  replay.onclick = opening;
+  home.append(replay);
+}
+$("#play").onclick = hasSave ? () => shop() : opening;
 $("#help").onclick = () => {
   if (state === "menu") intro();
   else if (state === "run") {
     state = "pause";
     dialog(
       "Pause pipi",
-      "<p>Jour " + day + " · " + earned + " crottes ramassées aujourd’hui</p><p>Clique ou utilise les flèches ou ZQSD. Le PouikPouik (Espace) attire les regards pendant 2 s et se recharge en " + (8 - levels[2]) + " s.</p><p>Les chiens oublient leurs cibles. Les crottes sans vapeur restent à ramasser, sans danger.</p>",
+      "<p>Jour " + day + " · " + earned + " crottes ramassées aujourd’hui</p><p>Clique ou utilise les flèches ou ZQSD. Le PouikPouik (Espace) attire les regards pendant " + secondsLabel(squeakDuration(levels[6])) + ". Prochaine utilisation après " + secondsLabel(squeakCycle(levels)) + ".</p><p>Les chiens oublient leurs cibles. Les crottes sans vapeur restent à ramasser, sans danger.</p>",
       "Reprendre",
       () => state = "run"
     );
   }
 };
-let speech = "", speechEnd = 0;
+let dialogue = new Dialogue(day);
 function speak(text) {
-  speech = text;
-  speechEnd = time + 1.65;
-  beginSpeech();
+  dialogue.speak(text, time);
 }
-function say(s) {
+let alertUntil = 0;
+function say(s, priority = false) {
+  if (!priority && time < alertUntil) return;
   msg = s;
   until = time + 2.25;
+  if (priority) alertUntil = until;
 }
 const crew = [
   ["Félix", colors, 375, 120, 393, 215],
@@ -2500,11 +2649,12 @@ function distractions() {
     bag = { ...remoteSpot(w, 165), expires: time + 3 };
     bagAt = time + 6 + roll();
     beep(880, 1350);
-    say("Sac déjà plein ! +4");
+    say("Sac déjà plein ! +4", true);
   }
   if (bag && time >= bag.expires) bag = null;
   if (bag && dist(w, bag) < 23) {
     bag = null;
+    alertUntil = until = 0;
     bonus += 4;
     bank += 4;
     beep(820, 1850, 0.32);
@@ -2554,7 +2704,7 @@ function updateRobot(dt) {
   if (deposit) {
     collectPile(deposit);
     beep(330, 1320);
-    say("Aspire-crottes : « SLURP ! »");
+    dialogue.collected(time);
   }
 }
 let rare, scheduled, spawnTime, coffeeUntil, steakUntil, doublePay, extraPay;
@@ -2625,7 +2775,7 @@ function updateReward() {
     say(`Aimant ! +${count}`);
   } else if (kind === "paste") {
     lost = Math.max(0, lost - 1);
-    say("Une bouchée annulée !");
+    say("Une crotte avalée en moins !");
   } else if (kind === "gem") {
     doublePay = true;
     say("Gains ×2 si tu gagnes !");
@@ -2645,7 +2795,8 @@ function start() {
   beep(440, 1e3);
   state = "run";
   $("main").classList.add("playing");
-  speechEnd = until = 0;
+  dialogue = new Dialogue(day);
+  alertUntil = until = 0;
   resetHud(bank);
   home.hidden = true;
   story.hidden = toy.hidden = false;
@@ -2700,6 +2851,10 @@ function start() {
     say(
       plus && day === 1 ? "Biscuit est en pension !" : sky.rain ? `${sky.label} · Attention, ça glisse !` : `Jour ${day} · ${intros[(day - 1) % intros.length]}`
     );
+  if (robot) dialogue.greet(time);
+}
+function secondsLabel(n) {
+  return `${String(n).replace(".", ",")} s`;
 }
 function shop() {
   if (finished) {
@@ -2722,8 +2877,12 @@ function shop() {
   let rows = items.map(([name, desc, , max], i) => {
     max = cap(i);
     const lv = levels[i], full = lv === max, locked = i === 4 && day < 3 && !plus;
+    if (i === 2)
+      desc = full ? `Recharge en ${secondsLabel(squeakCycle(levels))}` : `Recharge ${secondsLabel(squeakCycle(levels))} → ${secondsLabel(squeakCycle(levels) - 1)}`;
+    if (i === 6)
+      desc = full ? `Durée ${secondsLabel(squeakDuration(lv))}` : `Durée ${secondsLabel(squeakDuration(lv))} → ${secondsLabel(squeakDuration(lv + 1))}`;
     if (i === 5)
-      desc = full ? `Limite de ${biteLimit()} bouchées` : `Limite de ${biteLimit()} à ${biteLimit() + 1} bouchées`;
+      desc = full ? `${biteLimit()} crottes avalées max` : `Crottes avalées · ${biteLimit()} → ${biteLimit() + 1}`;
     if (i === 4)
       desc = locked ? "Disponible au jour 3" : [
         "Glisse réduite de 39 %",
@@ -2737,7 +2896,7 @@ function shop() {
   }).join("");
   const outlook = weather(day);
   rows += '<div class="weather ' + (outlook.apocalypse ? "lava" : outlook.rain ? "wet" : "") + '"><span>Jour ' + day + " · " + outlook.label + "</span><small>" + (outlook.rain ? levels[4] >= 3 ? "Crampons au maximum" : "Terrain glissant" : "Terrain sec") + " · " + difficulty(day, plus).count + " chat" + (day === 1 && !plus ? "" : "s") + "</small></div>";
-  let info = earned || bonus || lost ? "+" + earned + (bonus ? ` et +${bonus} de bonus` : " ramassées") + " · " + lost + " avalée" + (lost === 1 ? "" : "s") : "Une crotte vaut 1, un sac vaut 4.";
+  let info = earned || bonus || lost ? "+" + earned + (bonus ? ` et +${bonus} de bonus` : " ramassées") + " · " + lost + (lost === 1 ? " crotte avalée" : " crottes avalées") : "Une crotte vaut 1, un sac vaut 4.";
   if (extraPay) info = `Diamant ! +${extraPay} en prime`;
   dialog(
     heading,
@@ -2837,8 +2996,8 @@ function squeak() {
       if (h.target) h.target.forgotten = true;
       listenToWalter(h);
     }
-    freeze = 2;
-    cool = 8 - levels[2];
+    freeze = squeakDuration(levels[6]);
+    cool = squeakCycle(levels);
     beep(1300, 380, 0.28);
     say(plus ? "Les deux : « MON CANARD ! »" : "Winston : « MON CANARD ! »");
     draw();
@@ -2911,7 +3070,7 @@ function setToy(seconds) {
   if (caption.textContent !== label2) caption.textContent = label2;
   toy.style.setProperty(
     "--ready",
-    `${Math.max(0, 1 - seconds / (8 - levels[2]))}turn`
+    `${Math.max(0, 1 - seconds / squeakCycle(levels))}turn`
   );
   toy.ariaLabel = seconds > 0 ? `PouikPouik dans ${label2}` : "PouikPouik !";
 }
@@ -2926,7 +3085,8 @@ function update(dt) {
   missions();
   updateCats(dt);
   updateReward();
-  if (time >= speechEnd && time >= until) {
+  dialogue.tick(time, time < alertUntil ? dt : 0);
+  if (!dialogue.current && time >= until) {
     if (time >= 3 && time - dt < 3)
       speak(
         sky.apocalypse ? "Le jury arrive quand ?" : "J’ai fermé la chatière…"
@@ -2935,7 +3095,7 @@ function update(dt) {
   }
   if (time >= duration - 6 && time - dt < duration - 6) {
     beep(370, 900);
-    say(plus ? "Les deux au sprint !" : "Winston passe au sprint !");
+    say(plus ? "Les deux au sprint !" : "Winston passe au sprint !", true);
   }
   if (freeze || justWoke) {
     for (const p of piles) {
@@ -2985,7 +3145,7 @@ function update(dt) {
       if (lost >= biteLimit()) break;
     }
   }
-  score.textContent = (plus ? "NG+ " : "Jour ") + day + "/12 · " + (plus ? `Os ${found}/${quota()}` : sky.label) + "   •   Crottes ramassées " + bank + "   •   Avalées " + lost + "/" + biteLimit() + "   •   " + Math.max(0, Math.ceil(duration - time)) + " s";
+  score.textContent = (plus ? "NG+ " : "Jour ") + day + "/12 · " + (plus ? `Os ${found}/${quota()}` : sky.label) + "   •   Crottes ramassées " + bank + "   •   Crottes avalées " + lost + "/" + biteLimit() + "   •   " + Math.max(0, Math.ceil(duration - time)) + " s";
   setToy(Math.max(cool, steakUntil - time));
   toy.disabled = !!cool || time < steakUntil;
   if (lost >= biteLimit() || time >= duration)
@@ -3067,11 +3227,8 @@ function draw() {
       for (let j = 0; j < 3; j++)
         r(h.x - h.f * (40 + j % 2 * 4) - 5, h.y - 9 - j * 5, 10, 2, "#fff2ab");
     }
-    if (freeze) {
-      c.font = "15px J";
-      c.fillStyle = ink;
-      c.fillText("♥", h.x - 4, h.y - 46);
-    }
+    if (freeze)
+      drawDogHeart(h, squeakDuration(levels[6]) - freeze, time >= steakUntil);
   }
   drawHud({
     time,
@@ -3085,12 +3242,24 @@ function draw() {
     limit: biteLimit()
   });
   let caption = time < until ? msg : "";
-  if (time < speechEnd) {
-    const protectedObjects = [...piles, ...bones];
-    for (const item of [bag, rare, lure, goal])
-      if (item) protectedObjects.push(item);
-    if (!drawSpeech(speech, w, actors, protectedObjects) && !caption)
-      caption = `« ${speech} »`;
+  const line = dialogue.current;
+  if (line) {
+    const mechanical = line.voice === "Robot";
+    const speaker = mechanical ? robot : w;
+    if (speaker && !line.docked) {
+      const protectedObjects = [...piles, ...bones];
+      for (const item of [bag, rare, lure, goal])
+        if (item) protectedObjects.push(item);
+      line.docked = !drawSpeech(
+        line.text,
+        speaker,
+        actors,
+        protectedObjects,
+        mechanical
+      );
+    }
+    if (line.docked && time >= alertUntil)
+      caption = mechanical ? `Robot · ${line.text}` : `« ${line.text} »`;
   }
   if (story.textContent !== caption) story.textContent = caption;
 }
@@ -3148,7 +3317,10 @@ let last = 0;
 function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1e3);
   last = t;
-  if (state === "ending") podium(t / 1e3);
+  if (state === "opening") {
+    openingTime += dt;
+    drawOpening(openingTime);
+  } else if (state === "ending") podium(t / 1e3);
   else if (state === "menu") title(t / 1e3);
   else if (state === "run") {
     if (testing) {

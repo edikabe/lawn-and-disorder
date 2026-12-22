@@ -629,7 +629,7 @@ function drawCloseup(
   c.textAlign = 'center'
   c.font = '22px J'
   c.fillStyle = '#ffe692'
-  c.fillText(snap ? 'GLOUPS !' : 'LA DERNIÈRE BOUCHÉE', 240, 21)
+  c.fillText(snap ? 'GLOUPS !' : 'LA CROTTE DE TROP ?', 240, 21)
   c.font = '27px J'
   c.fillStyle = '#fff4d7'
   if (snap || cool > 0)

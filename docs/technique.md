@@ -52,6 +52,7 @@ Dans `difficulty`, le niveau effectif n correspond au jour en campagne normale e
 | Délai avant détection | 0,34 − 0,02 × n, avec un minimum de 0,14 s pour une crotte ordinaire | `difficulty`, `dropPile` |
 | Intervalle par chat | 1,48 × nombre de chats / (1 + 0,14 × (n − 1)) en secondes, modulé par le temps écoulé, le hasard et les comportements | `difficulty`, `nextMove`, `chooseMove` |
 | Walter | 164 × (1 + 0,2 × rang des baskets) avant bonus | `moveWalter` |
+| PouikPouik | Durée de 2 s + 0,5 s par rang de Pouik prolongé. Le délai entre deux activations ajoute à cette durée 6 s moins le rang de Super PouikPouik. | `squeakDuration`, `squeakCycle` |
 | Boutique | Prix de base × 1,65 à la puissance du rang acquis, arrondi à l’entier supérieur | `items`, `upgradePrice`, `extraRanks` |
 | Bonus | Apparition entre 7 et 9 s les jours tirés, pendant 4 s | `rewardCalendar`, `planReward`, `spawnReward` |
 

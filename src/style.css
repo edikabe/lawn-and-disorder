@@ -337,6 +337,12 @@ main.ng .badge {
   font-size: 2.35cqw;
 }
 
+#prologue {
+  position: absolute;
+  bottom: 2cqw;
+  left: 2cqw;
+  font-size: 2.4cqw;
+}
 #debug {
   position: absolute;
   right: 2cqw;
@@ -430,22 +436,24 @@ main.ng .badge {
   margin: 1cqw 0;
 }
 .weather {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
   justify-content: center;
-  gap: 2cqw;
   padding: 0.55cqw;
 }
+.ranks label {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+}
 .ranks {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  font-size: 1.98cqw;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  font-size: 1.9cqw;
 }
 .shop .grid {
   row-gap: 1.04cqw;
 }
 .shop .item {
-  min-height: 7.8cqw;
+  min-height: 7.3cqw;
   padding: 0.55cqw 0.8cqw;
 }
 .shop .hint {

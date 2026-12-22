@@ -1,6 +1,12 @@
 import { expect, it } from 'vitest'
 import { debugCalendar, rewardCalendar } from '../bonuses'
-import { difficulty, upgradePrice, weather } from '../rules'
+import {
+  difficulty,
+  squeakCycle,
+  squeakDuration,
+  upgradePrice,
+  weather,
+} from '../rules'
 
 it('introduit les chats aux jours prévus et les réunit dès le début du NG+', () => {
   expect([1, 2, 4, 7].map((day) => difficulty(day).count)).toEqual([1, 2, 3, 4])
@@ -27,16 +33,17 @@ it('espace les bonus et reproduit le calendrier de test', () => {
 
 import { readCampaign } from '../save'
 
-it('conserve les achats des versions à quatre et cinq améliorations', () => {
+it('conserve les achats des versions à quatre, cinq et six améliorations', () => {
   for (const levels of [
     [2, 1, 2, 1],
     [2, 1, 2, 1, 0],
+    [2, 1, 2, 1, 0, 0],
   ]) {
     const raw = JSON.stringify({ day: 7, bank: 31, levels })
     expect(readCampaign(raw, [2, 5])).toMatchObject({
       day: 7,
       bank: 31,
-      levels: [2, 1, 2, 1, 0, 0],
+      levels: [2, 1, 2, 1, 0, 0, 0],
       rewardDays: [2, 5],
     })
   }
@@ -45,7 +52,7 @@ it('vérifie les rangs selon la campagne et préserve le calendrier', () => {
   const data = {
     bank: 20,
     day: 12,
-    levels: [6, 0, 0, 0, 0, 0],
+    levels: [6, 0, 0, 0, 0, 0, 4],
     rewardDays: [3, 6, 9, 12],
   }
   expect(readCampaign(JSON.stringify(data), [])).toBeNull()
@@ -53,4 +60,10 @@ it('vérifie les rangs selon la campagne et préserve le calendrier', () => {
     readCampaign(JSON.stringify({ ...data, plus: true }), []),
   ).toMatchObject(data)
   expect(readCampaign('corrompu', [])).toBeNull()
+})
+
+it('prolonge le PouikPouik sans permettre de figer les chiens en continu', () => {
+  expect([0, 1, 2, 3, 4].map(squeakDuration)).toEqual([2, 2.5, 3, 3.5, 4])
+  expect(squeakCycle([0, 0, 0, 0, 0, 0, 0])).toBe(8)
+  expect(squeakCycle([0, 0, 5, 0, 0, 0, 4])).toBe(5)
 })

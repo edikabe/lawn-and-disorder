@@ -97,8 +97,35 @@ export const items: [string, string, number, number, string[]][] = [
       '....XX....',
     ],
   ],
+  [
+    'Pouik prolongé',
+    '+0,5 s de distraction',
+    10,
+    3,
+    [
+      '...XXXX...',
+      '..XyyyyX..',
+      '.XyXyyXyX.',
+      'XyyXyyyyyX',
+      'XyyXXXyyyX',
+      'XyyyyyyyyX',
+      '.XyyyyyyX.',
+      '..XyyyyX..',
+      '...XXXX...',
+    ],
+  ],
 ]
-export const extraRanks = [2, 2, 1, 1, 1, 1]
+export const extraRanks = [2, 2, 1, 1, 1, 1, 1]
+
+// Le rang de durée prolonge la distraction. Seul Super PouikPouik
+// réduit le délai entre le réveil et la prochaine utilisation.
+export function squeakDuration(rank = 0) {
+  return 2 + rank * 0.5
+}
+export function squeakCycle(levels: number[]) {
+  return squeakDuration(levels[6]) + 6 - levels[2]
+}
+
 export const lastDay = 12
 // Le nombre de chats répartit la cadence globale entre les individus.
 export function difficulty(n: number, plus = false) {

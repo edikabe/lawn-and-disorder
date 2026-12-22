@@ -8,18 +8,20 @@ Ouvrir [index.html](index.html) dans un navigateur. Le jeu fonctionne hors ligne
 
 ## Jouer
 
-Chaque journée dure **25 secondes**. Passe sur les crottes avant Winston. Dans les six dernières secondes, les chiens accélèrent de 32 %. Après une défaite, tu peux dépenser tes gains et retenter le même jour. En haut, le panneau indique le jour et la météo, le réveil compte les secondes et la cagnotte affiche le solde disponible en boutique. Chaque cœur rouge représente une bouchée avant la défaite. Le cercle autour du canard indique la recharge du PouikPouik.
+Le prologue animé présente Walter, Félix et Winston. Le bouton « Jour 1 · Au jardin ! » lance la partie immédiatement. Avec une sauvegarde, « Suite » reprend directement la partie et « Revoir l’intro » rejoue la scène sans perdre la progression.
 
-Walter parle pendant de courts instants. Si un personnage ou un objet risque d’être caché, le bandeau inférieur prend le relais. Les alertes de jeu y sont prioritaires. Sur téléphone, essaie le mode paysage pour agrandir le jardin.
+Chaque journée dure **25 secondes**. Passe sur les crottes avant Winston. Dans les six dernières secondes, les chiens accélèrent de 32 %. Après une défaite, tu peux dépenser tes gains et retenter le même jour. En haut, le panneau indique le jour et la météo, le réveil compte les secondes et la cagnotte affiche le solde disponible en boutique. Chaque cœur rouge représente une crotte avalée avant la défaite. Le cercle autour du canard indique la recharge du PouikPouik.
+
+Les répliques de Walter durent 3,6 secondes. L’Aspire-crottes commente sa prise de service et ses trouvailles dans des bulles turquoise de 3 secondes. Les personnages parlent chacun leur tour. Si un personnage ou un objet risque d’être caché, le bandeau inférieur prend le relais. Les alertes de jeu y sont prioritaires. Sur téléphone, essaie le mode paysage pour agrandir le jardin.
 
 - Clic ou toucher pour déplacer Walter. Les flèches et ZQSD fonctionnent aussi.
-- Espace pour attirer le regard des chiens pendant deux secondes. Ils oublient les crottes ciblées, qui ne dégagent plus de vapeur. Walter peut toujours les ramasser. Si le jouet est chargé, on peut encore intervenir pendant le gros plan de la dernière bouchée.
+- Espace pour attirer le regard des chiens pendant deux secondes au départ. Un cœur rouge bat au-dessus de chaque teckel pendant le PouikPouik. Les chiens oublient les crottes ciblées, qui ne dégagent plus de vapeur. Walter peut toujours les ramasser. Si le jouet est chargé, on peut encore intervenir pendant le gros plan de la dernière crotte.
 - Échap pour mettre en pause ou reprendre.
-- En New Game+, le voisin confie Biscuit à Walter. Les deux chiens partagent la même limite de bouchées. Récupérer deux os sur trois, puis les trois au jour 12. B lance un os pour distraire les deux chiens. L’os compte toujours pour l’objectif.
+- En New Game+, le voisin confie Biscuit à Walter. Les deux chiens partagent la même limite de crottes avalées. Récupérer deux os sur trois, puis les trois au jour 12. B lance un os pour distraire les deux chiens. L’os compte toujours pour l’objectif.
 
 ## Lire la pelouse
 
-Félix commence seul. Moka arrive au jour 2, Plume au jour 4 et Olive au jour 7. Chaque crotte vient d’un chat, y compris la dorée. Garde un œil sur ce que le chat laisse derrière lui.
+Félix commence seul. Moka, le chat brun au collier rose, arrive au jour 2, Plume au jour 4 et Olive au jour 7. Chaque crotte vient d’un chat, y compris la dorée. Garde un œil sur ce que le chat laisse derrière lui.
 
 | Comportement | Indice |
 | --- | --- |
@@ -46,16 +48,19 @@ Une crotte ordinaire vaut 1. Un petit sac turquoise déjà rempli et noué rappo
 | --- | ---: | ---: | --- |
 | Baskets turbo | 6 | 5 / 7 | +20 % de la vitesse de base par rang |
 | Pelle XXL | 5 | 5 / 7 | +10 pixels de portée par rang, à partir de 19 |
-| Super PouikPouik | 8 | 4 / 5 | −1 seconde par rang sur les 8 secondes de recharge |
+| Super PouikPouik | 8 | 4 / 5 | −1 seconde par rang sur les 6 secondes d’attente après le réveil |
 | Aspire-crottes | 18 | 4 / 5 | Un robot qui se recharge en 7 secondes au rang 1, puis 1 seconde de moins par rang |
 | Crampons | 9 | 3 / 4 | Dès le jour 3, réduisent la glissade, la suppriment au rang 3 et ajoutent 15 % de vitesse sur sol mouillé au rang 4 |
-| Nerfs d’acier | 14 | 2 / 3 | +1 bouchée avant la défaite par rang |
+| Nerfs d’acier | 14 | 2 / 3 | +1 crotte avalée avant la défaite par rang |
+| Pouik prolongé | 10 | 3 / 4 | +0,5 seconde de distraction par rang, jusqu’à 3,5 secondes puis 4 en New Game+ |
+
+**Quand réutiliser le PouikPouik ?** Au départ, le jouet distrait les chiens pendant 2 secondes et redevient disponible 6 secondes après leur réveil. Pouik prolongé allonge la distraction. Super PouikPouik réduit l’attente après le réveil. Au maximum en New Game+, les chiens restent attentifs 4 secondes puis repartent pendant 1 seconde avant le prochain PouikPouik.
 
 **Où est le robot ?** Sur la capture, cherche les deux yeux turquoise à gauche de Walter. Pendant la recharge, il patrouille. Quand sa jauge est presque pleine, il fonce vers une crotte et affiche « +1 » en l’aspirant au contact. Si tu le devances, il garde sa charge. Les rangs suivants accélèrent ce même robot.
 
 ## Nerfs d’acier et bonus rares
 
-La troisième bouchée fait perdre la journée par défaut. Chaque rang de Nerfs d’acier repousse cette limite d’une bouchée. Les deux premiers rangs coûtent 14 puis 24 crottes. Le troisième rang, réservé au New Game+, coûte 39 crottes.
+La troisième crotte avalée fait perdre la journée par défaut. Chaque rang de Nerfs d’acier repousse cette limite d’une crotte avalée. Les deux premiers rangs coûtent 14 puis 24 crottes. Le troisième rang, réservé au New Game+, coûte 39 crottes.
 
 Le premier bonus rare apparaît au jour 2 ou 3, puis chaque intervalle dure deux ou trois jours à chances égales. La sauvegarde conserve les jours tirés au sort. Chaque New Game+ reçoit un nouveau calendrier. Le bonus apparaît dans un cercle violet pendant quatre secondes.
 
@@ -65,7 +70,7 @@ Le premier bonus rare apparaît au jour 2 ou 3, puis chaque intervalle dure deux
 | Entrecôte | Occupe tous les chiens pendant cinq secondes. |
 | Café | Double la vitesse de Walter pendant cinq secondes. |
 | Aimant | Ramasse toutes les crottes présentes. |
-| Dentifrice | Annule une bouchée. Apparaît seulement si une crotte a déjà été avalée. |
+| Dentifrice | Annule une crotte avalée. Apparaît seulement si une crotte a déjà été avalée. |
 | Diamant | Double les gains de la journée, sacs compris, en cas de victoire. |
 
 ## Les deux campagnes
@@ -75,7 +80,7 @@ Gagne le jour 12 pour décrocher la Pelouse d’or. En New Game+, tu conserves t
 <details>
 <summary>Comment voir la véritable fin ?</summary>
 
-Termine la finale du New Game+ avec les trois os et sans atteindre la limite de bouchées. Choisis « Regarder sous la coupe » pour découvrir ce que Félix avait enterré. Tu peux ensuite relancer un New Game+.
+Termine la finale du New Game+ avec les trois os et sans atteindre la limite de crottes avalées. Choisis « Regarder sous la coupe » pour découvrir ce que Félix avait enterré. Tu peux ensuite relancer un New Game+.
 
 </details>
 
@@ -83,7 +88,7 @@ Termine la finale du New Game+ avec les trois os et sans atteindre la limite de 
 
 Ouvrir [debug.html](debug.html), cliquer sur Debug à l’accueil ou presser F2. Le mode debug ne modifie ni la progression ni le record. Choisir la campagne, le jour, le nombre de crottes ramassées, les rangs et la graine. Le bouton « Voir la fin » ouvre directement le dénouement de la campagne sélectionnée.
 
-- En mode automatique, le calendrier des bonus dépend de la graine et de la campagne. Le sélecteur Bonus rare permet de désactiver les bonus ou d’en forcer un après deux secondes. Pour le dentifrice, la manche de test commence avec une bouchée déjà comptée.
+- En mode automatique, le calendrier des bonus dépend de la graine et de la campagne. Le sélecteur Bonus rare permet de désactiver les bonus ou d’en forcer un après deux secondes. Pour le dentifrice, la manche de test commence avec une crotte avalée déjà comptée.
 - « Premier mouvement de Félix » force une seule action. Pour bien la voir, choisis le jour 1 et désactive les bonus. Pour observer le robot, essaie le jour 4 avec Aspire-crottes au rang 1.
 - R relance le test avec ses paramètres de départ.
 - F2 revient aux réglages. « Accueil » recharge le jeu normal.

@@ -29,7 +29,10 @@ with sync_playwright() as pw:
     calendar = run('save();rewardDays')
     p.reload()
     assert run('rewardDays') == calendar
-    run("muted=true;start();draw()")
+    run("muted=true;$('#play').click();drawOpening(0);drawOpening(3)")
+    assert run("state==='opening' && home.hidden && !panel.hidden")
+    run("$('#go').click();draw()")
+    assert run("state==='run' && time===0 && !$('nav').hidden && panel.hidden")
     assert run('pack.length') == 1
     # A dog facing away from Walter abandons its target, even on contact.
     run('''w.x=40;d.x=180;d.f=1;cats=[]
@@ -54,14 +57,14 @@ with sync_playwright() as pw:
     assert run('state') == 'config'
     run("""muted=true;$('#mode').value=1;$('#mode').onchange()
     $('#stage').value=7;$('#maxed').click();$('#go').click()""")
-    assert run('[day,pack.length,levels]') == [7, 2, [7, 7, 5, 5, 4, 3]]
+    assert run('[day,pack.length,levels]') == [7, 2, [7, 7, 5, 5, 4, 3, 4]]
     assert run("$('#effect').textContent.includes(rewardDays.join(', '))")
     assert run("Number.isFinite(spawnTime)===rewardDays.includes(day)")
     replay = '()=>{for(let i=0;i<80;i++)update(1/60);draw();return [rngState,cats,pack]}'
     first = run(replay)
     p.keyboard.press('r')
     assert first == run(replay)
-    run('''levels=[0,0,0,0,0,0];cats=[];piles=[{...pos(80,230),ready:0},{...pos(390,110),ready:0}]
+    run('''levels=[0,0,0,0,0,0,0];cats=[];piles=[{...pos(80,230),ready:0},{...pos(390,110),ready:0}]
         update(.01)''')
     assert run('d.target && guest.target && d.target!==guest.target')
     run('squeak();for(let i=0;i<43;i++)update(.05)')
@@ -79,7 +82,7 @@ with sync_playwright() as pw:
     run("$('#go').click();podium(1)")
     assert run('epilogue')
     # Test the sixth upgrade, including the last-chance scene at the new limit.
-    run("""launch({day:2,seed:123,bank:100,plus:false,levels:[0,0,0,0,0,0],reward:'off'})
+    run("""launch({day:2,seed:123,bank:100,plus:false,levels:[0,0,0,0,0,0,0],reward:'off'})
         shop();document.querySelector('[data-i="5"]').click()""")
     assert run('biteLimit()===4 && bank===86')
     run("""$('#go').click();cats=[];lost=2;piles=[{...pos(d.x,d.y),ready:0}]
@@ -159,19 +162,47 @@ with sync_playwright() as pw:
     assert run("d.target.x===300 && hasFlies(d.target)")
     run('squeak()')
     assert run("!piles.some(hasFlies)")
-    run("""launch({...trial,day:1,levels:[0,0,0,1,0,0]});cats=[];robot.charge=0
+    run("""launch({...trial,day:1,levels:[0,0,0,1,0,0,0]});cats=[];robot.charge=0
         piles=[{...pos(350,150),ready:100}];update(.01);draw()""")
     assert run('robot.target===piles[0] && robot.x>76 && earned===0')
     run('piles=[{...pos(180,120),ready:100}];for(let i=0;i<30;i++)update(.01)')
     assert run('!piles.length && earned===1 && robot.charge>6')
     # Sealed bags grant shop credit, never a bite or a robot target.
-    run("""launch({...trial,day:1,plus:true,bank:0,reward:'off',levels:[0,0,0,1,0,0]})
+    run("""launch({...trial,day:1,plus:true,bank:0,reward:'off',levels:[0,0,0,1,0,0,0]})
         cats=[];time=3.6;robot.charge=0;update(.01);draw()""")
     assert run('bag && !d.target && !guest.target && !robot.target')
     run('w.x=bag.x;w.y=bag.y;update(.01)')
     assert run('!bag && bank===4 && earned===0 && bonus===4')
     run('time=bagAt;distractions();time=bag.expires;distractions()')
     assert run('!bag && bank===4')
+    # Verify a shop purchase, robot dialogue fallback and both heartbeats.
+    run("""launch({...trial,day:2,bank:10,plus:false});shop()
+        document.querySelector('[data-i="6"]').click()""")
+    assert run('levels[6]===1 && bank===0')
+    run("$('#go').click();update(.01);draw()")
+    assert run('dialogue.current.voice==="Robot" && !dialogue.current.docked')
+    run('cats[1].x=robot.x;cats[1].y=robot.y;draw()')
+    assert run('story.textContent.includes(dialogue.current.text)')
+    run('cats=[];time=2.995;update(.01);draw()')
+    assert run('dialogue.current.voice==="Walter"')
+    run('squeak()')
+    assert run('freeze===2.5 && cool===8.5')
+    run("""launch({...trial,plus:true,levels:[0,0,5,0,0,0,4]})
+        cats=[];squeak();draw()""")
+    assert run('freeze===4 && cool===5 && pack.length===2')
+    pixels = """()=>pack.map(h=>{
+        const data=c.getImageData(h.x+17*h.f-10,h.y-65,20,27).data
+        let red=0
+        for(let i=0;i<data.length;i+=4)
+            if(data[i]===255 && data[i+1]===23 && data[i+2]===59)red++
+        return red
+    })"""
+    small=run(pixels)
+    run('update(.115);draw()')
+    big=run(pixels)
+    assert all(0<a<b for a,b in zip(small,big)), (small,big)
+    run('for(let i=0;i<78;i++)update(.05);draw()')
+    assert run('freeze===0 && cool>0')
     assert original == run('localStorage.winstonGarden')
     # Exercise the actual animation loop and embedded font without a server.
     offline = browser.new_context(offline=True)

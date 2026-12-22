@@ -1,4 +1,4 @@
-import type { Palette, Point } from './model'
+import type { Dog, Palette, Point } from './model'
 import { c, colors, ink, man, oval, poo, r } from './render'
 import { duration, type weather } from './rules'
 import { bubblePosition } from './speech'
@@ -25,6 +25,18 @@ function pixels(
       const color = palette[key]
       if (color) r(x + j * scale, y + i * scale, scale, scale, color)
     }
+}
+// Double battement synchronisé sur la durée du PouikPouik. Le temps de jeu
+// s'arrête pendant la pause, donc les cœurs aussi.
+const loveColors = { X: '#861333', r: '#ff173b', w: '#fff4ef' }
+export function drawDogHeart(dog: Dog, elapsed: number, squeaking: boolean) {
+  const phase = elapsed % 0.8
+  const pulse = (at: number) => Math.max(0, 1 - Math.abs(phase - at) / 0.115)
+  const beat = squeaking ? pulse(0.115) + 0.65 * pulse(0.34) : 0
+  const scale = 1.6 + 0.85 * beat
+  const x = Math.max(11, Math.min(469, dog.x + 17 * dog.f))
+  const y = dog.y - 50 - 3 * beat
+  pixels(heart, x - 3.5 * scale, y - 3.5 * scale, scale, loveColors)
 }
 function plate(x: number, y: number, width: number, h: number, fill: string) {
   r(x + 2, y, width - 4, h + 1, ink)
@@ -197,33 +209,32 @@ export function drawHud({
   c.restore()
 }
 
-// Si un acteur entre dans la bulle, la réplique reste dans le bandeau
-// jusqu'à la fin de la phrase. Elle ne saute pas entre les deux positions.
-let docked = false
-export function beginSpeech() {
-  docked = false
-}
 export function drawSpeech(
   text: string,
-  w: Point,
+  speaker: Point,
   actors: Point[],
   objects: Point[],
+  robot: boolean,
+  fixedTop?: number,
 ) {
-  if (docked) return false
+  const fill = robot ? '#acfff2' : paper
   c.save()
   c.font = '15px J'
   const width = Math.min(190, Math.ceil(c.measureText(text).width) + 16)
-  const box = bubblePosition(w, width, actors, objects)
+  const box =
+    fixedTop === undefined
+      ? bubblePosition(speaker, width, actors, objects, robot)
+      : { x: Math.round(speaker.x - width / 2), y: fixedTop }
   if (box) {
     const { x, y } = box
-    plate(x, y, width, 21, paper)
-    const tip = Math.round(w.x)
+    plate(x, y, width, 21, fill)
+    const tip = Math.round(speaker.x)
     for (let i = 0; i < 6; i++) {
       r(tip - 6 + i, y + 19 + i, 13 - i * 2, 2, ink)
-      if (i < 4) r(tip - 4 + i, y + 18 + i, 9 - i * 2, 2, paper)
+      if (i < 4) r(tip - 4 + i, y + 18 + i, 9 - i * 2, 2, fill)
     }
     label(text, x + 8, y + 15, 15, ink, width - 16)
-  } else docked = true
+  }
   c.restore()
-  return !docked
+  return Boolean(box)
 }

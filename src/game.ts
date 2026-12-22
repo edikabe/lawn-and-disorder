@@ -9,8 +9,9 @@ import {
   landscape,
   rainfall,
 } from './effects'
-import { beginSpeech, drawHud, drawSpeech, resetHud } from './hud'
+import { drawDogHeart, drawHud, drawSpeech, resetHud } from './hud'
 import { readCampaign } from './save'
+import { Dialogue } from './speech'
 import './style.css'
 import { debugCalendar, rewardCalendar, rewards } from './bonuses'
 import { attractsFlies, chooseMove, planMove, planNext, stepCats } from './cats'
@@ -54,6 +55,8 @@ import {
   extraRanks,
   items,
   lastDay,
+  squeakCycle,
+  squeakDuration,
   upgradePrice,
   weather,
 } from './rules'
@@ -111,8 +114,15 @@ sound.onclick = () => {
   beep(440, 880)
 }
 // Les écrans partagent la progression. start() réinitialise les acteurs à chaque tentative.
-let state: 'menu' | 'run' | 'shop' | 'drama' | 'ending' | 'config' | 'pause' =
-  'menu'
+let state:
+  | 'menu'
+  | 'opening'
+  | 'run'
+  | 'shop'
+  | 'drama'
+  | 'ending'
+  | 'config'
+  | 'pause' = 'menu'
 let w: Walter, d: Dog, cats: Cat[], goal: Point | null, piles: Pile[]
 let time = 0,
   cool = 0,
@@ -216,7 +226,7 @@ function ending() {
   panel.classList.add('finale')
   const copy = plus
     ? 'De retour de vacances, le voisin vient chercher Biscuit. « Il a bien mangé ? » Walter hésite. Félix déterre quelque chose sous le trophée…'
-    : 'Après douze jours de barbecue, Walter décroche le prix du plus beau jardin. Félix gratte la terre au pied du trophée…'
+    : 'Après onze ans à finir deuxième, Walter décroche la Pelouse d’or ! Le voisin enroule son gazon. Félix gratte la terre au pied du trophée…'
   dialog(
     plus ? 'Le casse des os d’or' : 'La Pelouse d’or !',
     '<p>' +
@@ -292,7 +302,7 @@ function podium(t: number) {
 function briefing() {
   dialog(
     'New Game+ · Le voisin part en vacances',
-    '<p>« Tu peux garder Biscuit ? Il mange de tout. » Les deux chiens partagent la limite de bouchées. Tu gardes tes achats et débloques de nouveaux rangs.</p><p>Récupère 2 os sur 3 par jour et les 3 en finale. B lance un os. Comme le PouikPouik, il distrait les deux chiens !</p><button id="back">Retour au podium</button>',
+    '<p>« Tu peux garder Biscuit ? Il mange de tout. » Les crottes avalées par les deux chiens se cumulent. Tu gardes tes achats et débloques de nouveaux rangs.</p><p>Récupère 2 os sur 3 par jour et les 3 en finale. B lance un os. Comme le PouikPouik, il distrait les deux chiens !</p><button id="back">Retour au podium</button>',
     'Commencer le jour 1',
     () => {
       plus = true
@@ -340,12 +350,68 @@ function intro() {
   beep(330, 660)
   dialog(
     '12 jours pour un trophée',
-    '<p>Walter vise la Pelouse d’or. Les chats peuvent feinter ! Les mouches attirent les chiens vers les vieilles crottes.</p><p>Clique sur les crottes ou utilise les flèches pour les ramasser. Espace ou « PouikPouik ! » distrait Winston.</p><p>Tiens 25 secondes. Au départ, la troisième bouchée est fatale. Guette les bonus violets !</p>',
+    '<p>Walter vise la Pelouse d’or. Les chats peuvent feinter ! Les mouches attirent les chiens vers les vieilles crottes.</p><p>Clique sur les crottes ou utilise les flèches pour les ramasser. Espace ou « PouikPouik ! » distrait Winston.</p><p>Tiens 25 secondes. Au départ, tu perds à la troisième crotte avalée. Guette les bonus violets !</p>',
     hasSave ? `Boutique · Jour ${day}` : 'Jour 1 · Au jardin !',
     hasSave ? shop : start,
   )
 }
-$('#play').onclick = hasSave ? () => shop() : intro
+// Le prologue utilise sa propre horloge et ne lance pas la première journée.
+let openingTime = 0
+function opening() {
+  state = 'opening'
+  home.hidden = $('nav').hidden = true
+  panel.classList.add('finale')
+  dialog(
+    'Le barbecue de Walter',
+    '<p>Depuis 11 ans, Walter finit deuxième à la Pelouse d’or. Derrière le gazon en plastique du voisin. Dans 12 jours, le jury vient déjeuner ici !</p><p>Ramasse les crottes de Félix au toucher ou avec les flèches. Distrais Winston avec le PouikPouik (Espace). Tiens 25 s sans qu’il en avale trois !</p>',
+    hasSave ? 'Continuer la partie' : 'Jour 1 · Au jardin !',
+    () => {
+      panel.classList.remove('finale')
+      $('nav').hidden = false
+      if (hasSave) shop()
+      else start()
+    },
+  )
+}
+function drawOpening(t: number) {
+  garden(true, t)
+  const dash = Math.min(1, Math.max(0, (t - 1.4) / 1.2))
+  const jump = Math.round(Math.sin(Math.PI * dash) * 10)
+  sprite(man, 83, 152, 4, 1, -jump)
+  if (t >= 0.6) pile(312, 153, 2, t)
+  sprite(
+    cat,
+    316 + Math.round(100 * Math.min(1, Math.max(0, t - 0.6))),
+    151,
+    3,
+    1,
+    t < 0.6 ? 4 : 0,
+  )
+  sprite(
+    dog,
+    164 + Math.round(85 * dash),
+    155,
+    3,
+    1,
+    Math.round(Math.sin(t * 7) * 2),
+  )
+  drawSpeech(
+    t < 1.4 ? 'Gazon impeccable !' : 'WINSTON, NON !',
+    { x: 83, y: 152 - jump },
+    [],
+    [],
+    false,
+    32 - jump,
+  )
+}
+if (hasSave) {
+  const replay = document.createElement('button')
+  replay.id = 'prologue'
+  replay.textContent = 'Revoir l’intro'
+  replay.onclick = opening
+  home.append(replay)
+}
+$('#play').onclick = hasSave ? () => shop() : opening
 $('#help').onclick = () => {
   if (state === 'menu') intro()
   else if (state === 'run') {
@@ -356,24 +422,26 @@ $('#help').onclick = () => {
         day +
         ' · ' +
         earned +
-        ' crottes ramassées aujourd’hui</p><p>Clique ou utilise les flèches ou ZQSD. Le PouikPouik (Espace) attire les regards pendant 2 s et se recharge en ' +
-        (8 - levels[2]) +
-        ' s.</p><p>Les chiens oublient leurs cibles. Les crottes sans vapeur restent à ramasser, sans danger.</p>',
+        ' crottes ramassées aujourd’hui</p><p>Clique ou utilise les flèches ou ZQSD. Le PouikPouik (Espace) attire les regards pendant ' +
+        secondsLabel(squeakDuration(levels[6])) +
+        '. Prochaine utilisation après ' +
+        secondsLabel(squeakCycle(levels)) +
+        '.</p><p>Les chiens oublient leurs cibles. Les crottes sans vapeur restent à ramasser, sans danger.</p>',
       'Reprendre',
       () => (state = 'run'),
     )
   }
 }
-let speech = '',
-  speechEnd = 0
+let dialogue = new Dialogue(day)
 function speak(text: string) {
-  speech = text
-  speechEnd = time + 1.65
-  beginSpeech()
+  dialogue.speak(text, time)
 }
-function say(s: string) {
+let alertUntil = 0
+function say(s: string, priority = false) {
+  if (!priority && time < alertUntil) return
   msg = s
   until = time + 2.25
+  if (priority) alertUntil = until
 }
 
 const crew: [string, Palette, number, number, number, number][] = [
@@ -449,11 +517,12 @@ function distractions() {
     bag = { ...remoteSpot(w, 165), expires: time + 3 }
     bagAt = time + 6 + roll()
     beep(880, 1350)
-    say('Sac déjà plein ! +4')
+    say('Sac déjà plein ! +4', true)
   }
   if (bag && time >= bag.expires) bag = null
   if (bag && dist(w, bag) < 23) {
     bag = null
+    alertUntil = until = 0
     bonus += 4
     bank += 4
     beep(820, 1850, 0.32)
@@ -506,7 +575,7 @@ function updateRobot(dt: number) {
   if (deposit) {
     collectPile(deposit)
     beep(330, 1320)
-    say('Aspire-crottes : « SLURP ! »')
+    dialogue.collected(time)
   }
 }
 let rare: Reward | null,
@@ -597,7 +666,7 @@ function updateReward() {
     say(`Aimant ! +${count}`)
   } else if (kind === 'paste') {
     lost = Math.max(0, lost - 1)
-    say('Une bouchée annulée !')
+    say('Une crotte avalée en moins !')
   } else if (kind === 'gem') {
     doublePay = true
     say('Gains ×2 si tu gagnes !')
@@ -618,7 +687,8 @@ function start() {
   beep(440, 1000)
   state = 'run'
   $('main').classList.add('playing')
-  speechEnd = until = 0
+  dialogue = new Dialogue(day)
+  alertUntil = until = 0
   resetHud(bank)
   home.hidden = true
   story.hidden = toy.hidden = false
@@ -683,6 +753,10 @@ function start() {
           ? `${sky.label} · Attention, ça glisse !`
           : `Jour ${day} · ${intros[(day - 1) % intros.length]}`,
     )
+  if (robot) dialogue.greet(time)
+}
+function secondsLabel(n: number) {
+  return `${String(n).replace('.', ',')} s`
 }
 function shop() {
   if (finished) {
@@ -721,10 +795,18 @@ function shop() {
       const lv = levels[i],
         full = lv === max,
         locked = i === 4 && day < 3 && !plus
+      if (i === 2)
+        desc = full
+          ? `Recharge en ${secondsLabel(squeakCycle(levels))}`
+          : `Recharge ${secondsLabel(squeakCycle(levels))} → ${secondsLabel(squeakCycle(levels) - 1)}`
+      if (i === 6)
+        desc = full
+          ? `Durée ${secondsLabel(squeakDuration(lv))}`
+          : `Durée ${secondsLabel(squeakDuration(lv))} → ${secondsLabel(squeakDuration(lv + 1))}`
       if (i === 5)
         desc = full
-          ? `Limite de ${biteLimit()} bouchées`
-          : `Limite de ${biteLimit()} à ${biteLimit() + 1} bouchées`
+          ? `${biteLimit()} crottes avalées max`
+          : `Crottes avalées · ${biteLimit()} → ${biteLimit() + 1}`
       if (i === 4)
         desc = locked
           ? 'Disponible au jour 3'
@@ -781,8 +863,7 @@ function shop() {
         (bonus ? ` et +${bonus} de bonus` : ' ramassées') +
         ' · ' +
         lost +
-        ' avalée' +
-        (lost === 1 ? '' : 's')
+        (lost === 1 ? ' crotte avalée' : ' crottes avalées')
       : 'Une crotte vaut 1, un sac vaut 4.'
   if (extraPay) info = `Diamant ! +${extraPay} en prime`
   dialog(
@@ -911,8 +992,8 @@ function squeak() {
       if (h.target) h.target.forgotten = true
       listenToWalter(h)
     }
-    freeze = 2
-    cool = 8 - levels[2]
+    freeze = squeakDuration(levels[6])
+    cool = squeakCycle(levels)
     beep(1300, 380, 0.28)
     say(plus ? 'Les deux : « MON CANARD ! »' : 'Winston : « MON CANARD ! »')
     draw()
@@ -985,7 +1066,7 @@ function setToy(seconds: number) {
   if (caption.textContent !== label) caption.textContent = label
   toy.style.setProperty(
     '--ready',
-    `${Math.max(0, 1 - seconds / (8 - levels[2]))}turn`,
+    `${Math.max(0, 1 - seconds / squeakCycle(levels))}turn`,
   )
   toy.ariaLabel = seconds > 0 ? `PouikPouik dans ${label}` : 'PouikPouik !'
 }
@@ -1009,7 +1090,8 @@ function update(dt: number) {
   updateCats(dt)
   updateReward()
   // Une courte réplique entre deux actions, jamais pendant le sprint.
-  if (time >= speechEnd && time >= until) {
+  dialogue.tick(time, time < alertUntil ? dt : 0)
+  if (!dialogue.current && time >= until) {
     if (time >= 3 && time - dt < 3)
       speak(
         sky.apocalypse ? 'Le jury arrive quand ?' : 'J’ai fermé la chatière…',
@@ -1018,7 +1100,7 @@ function update(dt: number) {
   }
   if (time >= duration - 6 && time - dt < duration - 6) {
     beep(370, 900)
-    say(plus ? 'Les deux au sprint !' : 'Winston passe au sprint !')
+    say(plus ? 'Les deux au sprint !' : 'Winston passe au sprint !', true)
   }
   // A fresh drop under a distracted dog must not cause an instant bite either.
   if (freeze || justWoke) {
@@ -1095,7 +1177,7 @@ function update(dt: number) {
     (plus ? `Os ${found}/${quota()}` : sky.label) +
     '   •   Crottes ramassées ' +
     bank +
-    '   •   Avalées ' +
+    '   •   Crottes avalées ' +
     lost +
     '/' +
     biteLimit() +
@@ -1185,11 +1267,8 @@ function draw() {
       for (let j = 0; j < 3; j++)
         r(h.x - h.f * (40 + (j % 2) * 4) - 5, h.y - 9 - j * 5, 10, 2, '#fff2ab')
     }
-    if (freeze) {
-      c.font = '15px J'
-      c.fillStyle = ink
-      c.fillText('♥', h.x - 4, h.y - 46)
-    }
+    if (freeze)
+      drawDogHeart(h, squeakDuration(levels[6]) - freeze, time >= steakUntil)
   }
   drawHud({
     time,
@@ -1203,12 +1282,25 @@ function draw() {
     limit: biteLimit(),
   })
   let caption = time < until ? msg : ''
-  if (time < speechEnd) {
-    const protectedObjects: Point[] = [...piles, ...bones]
-    for (const item of [bag, rare, lure, goal])
-      if (item) protectedObjects.push(item)
-    if (!drawSpeech(speech, w, actors, protectedObjects) && !caption)
-      caption = `« ${speech} »`
+  const line = dialogue.current
+  if (line) {
+    const mechanical = line.voice === 'Robot'
+    const speaker = mechanical ? robot : w
+    // Une fois déplacée, la phrase reste en bordure, sans saut entre deux positions.
+    if (speaker && !line.docked) {
+      const protectedObjects: Point[] = [...piles, ...bones]
+      for (const item of [bag, rare, lure, goal])
+        if (item) protectedObjects.push(item)
+      line.docked = !drawSpeech(
+        line.text,
+        speaker,
+        actors,
+        protectedObjects,
+        mechanical,
+      )
+    }
+    if (line.docked && time >= alertUntil)
+      caption = mechanical ? `Robot · ${line.text}` : `« ${line.text} »`
   }
   if (story.textContent !== caption) story.textContent = caption
 }
@@ -1279,7 +1371,10 @@ let last = 0
 function frame(t: number) {
   const dt = Math.min(0.05, (t - last) / 1000)
   last = t
-  if (state === 'ending') podium(t / 1000)
+  if (state === 'opening') {
+    openingTime += dt
+    drawOpening(openingTime)
+  } else if (state === 'ending') podium(t / 1000)
   else if (state === 'menu') title(t / 1000)
   else if (state === 'run') {
     if (testing) {

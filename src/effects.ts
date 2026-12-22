@@ -174,7 +174,7 @@ export function drawRobot(
     c.save()
     c.font = '16px J'
     c.fillStyle = ink
-    c.fillText('+1', x - 6, y - 25 - 12 * (time + 0.65 - bot.pulse))
+    c.fillText('+1', x + 14, y - 19 - 12 * (time + 0.65 - bot.pulse))
     c.restore()
   }
 }
