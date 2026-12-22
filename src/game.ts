@@ -1113,9 +1113,9 @@ function end(win: boolean) {
   shop()
 }
 // The garden clock stops at the final bite. Only a charged toy can interrupt it.
-// Une rotation indépendante du hasard de la partie, même après un nouvel essai.
+// Le tirage visuel ne consomme pas la séquence de simulation du mode debug.
 const reactions = ['sniff', 'love', 'classic'] as const
-let nextReaction = 0
+
 let closeup: {
   variant: (typeof reactions)[number]
   elapsed: number
@@ -1124,19 +1124,20 @@ let closeup: {
   paused: boolean
 }
 const deadline = 2.15
+const gulpDuration = 0.64
 function threaten(p: Pile) {
   state = 'drama'
   toy.classList.add('rescue')
 
   throwBtn.hidden = true
+  const choices = reactions.filter((variant) => variant !== closeup?.variant)
   closeup = {
-    variant: reactions[nextReaction],
+    variant: choices[Math.floor(Math.random() * choices.length)],
     elapsed: 0,
     p,
     beat: 0,
     paused: false,
   }
-  nextReaction = (nextReaction + 1) % reactions.length
   keys = {}
   $('nav').hidden = story.hidden = true
   toy.hidden = cool > 0
@@ -1171,9 +1172,8 @@ function movieStep(dt: number) {
   if (t >= deadline) {
     // Le gros plan précède le premier coup de patte. Le chrono reste arrêté.
     const elapsed = t - deadline
-    if (elapsed < 0.48) draw(elapsed)
-    else if (elapsed < 1.12) cinema(t - 0.48)
-    else draw(elapsed)
+    if (elapsed < gulpDuration) cinema(t)
+    else draw(elapsed - gulpDuration)
     if (elapsed < 1.78) return
     backToGarden()
     end(false)
@@ -1480,7 +1480,8 @@ function draw(extra = 0) {
       a === guest ? biscuitCoat : kitty?.palette,
       sky.apocalypse,
     )
-    if ('snack' in a && a.snack)
+    // La dernière crotte a déjà été avalée en gros plan.
+    if ('snack' in a && a.snack && !(state === 'drama' && a === culprit))
       unearth(a.snack, a, a.f, age, 2, a.snack.kind === 'gold')
     if (kitty?.sprinting) {
       for (let j = 0; j < 3; j++)

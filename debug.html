@@ -3695,21 +3695,21 @@ function end(win) {
   shop();
 }
 const reactions = ["sniff", "love", "classic"];
-let nextReaction = 0;
 let closeup;
 const deadline = 2.15;
+const gulpDuration = 0.64;
 function threaten(p) {
   state = "drama";
   toy.classList.add("rescue");
   throwBtn.hidden = true;
+  const choices = reactions.filter((variant) => variant !== closeup?.variant);
   closeup = {
-    variant: reactions[nextReaction],
+    variant: choices[Math.floor(Math.random() * choices.length)],
     elapsed: 0,
     p,
     beat: 0,
     paused: false
   };
-  nextReaction = (nextReaction + 1) % reactions.length;
   keys = {};
   $("nav").hidden = story.hidden = true;
   toy.hidden = cool > 0;
@@ -3743,9 +3743,8 @@ function movieStep(dt) {
   }
   if (t >= deadline) {
     const elapsed = t - deadline;
-    if (elapsed < 0.48) draw(elapsed);
-    else if (elapsed < 1.12) cinema(t - 0.48);
-    else draw(elapsed);
+    if (elapsed < gulpDuration) cinema(t);
+    else draw(elapsed - gulpDuration);
     if (elapsed < 1.78) return;
     backToGarden();
     end(false);
@@ -4002,7 +4001,7 @@ function draw(extra = 0) {
       a === guest ? biscuitCoat : kitty?.palette,
       sky.apocalypse
     );
-    if ("snack" in a && a.snack)
+    if ("snack" in a && a.snack && !(state === "drama" && a === culprit))
       unearth(a.snack, a, a.f, age, 2, a.snack.kind === "gold");
     if (kitty?.sprinting) {
       for (let j = 0; j < 3; j++)

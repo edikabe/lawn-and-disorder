@@ -132,7 +132,24 @@ with sync_playwright() as pw:
     run('for(let i=0;i<16 && state==="run";i++)update(.05)')
     assert run("state==='drama' && holes.length===3")
     assert run("closeup.variant") != first_reaction
-    run('movieStep(3)')
+    # Stay in close-up through the gulp, then cut to the lawn only once.
+    assert run("""() => {
+        const original = c.fillText
+        const frames = []
+        let gulp = false
+        c.fillText = function(text, ...args) {
+            if (text === 'GLOUPS !') gulp = true
+            original.call(this, text, ...args)
+        }
+        try {
+            for (const step of [2.25, .45, .15, .15, .45]) {
+                gulp = false
+                movieStep(step)
+                frames.push(gulp)
+            }
+        } finally { c.fillText = original }
+        return frames
+    }""") == [True, True, False, False, False]
     assert run('toy.hidden')
     assert run("state==='drama' && holes.length===4")
     run('movieStep(1)')
