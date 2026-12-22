@@ -649,13 +649,13 @@ function drawCloseup(
   c.fillStyle = '#fff4d7'
   if (snap || cool > 0)
     c.fillText(
-      snap ? 'Trop tard…' : blond ? 'Biscuit… NON !' : 'Winston… NON !',
+      snap ? 'Trop tard…' : blond ? 'Biscuit… NON !' : 'Digby… NON !',
       240,
       281,
     )
   else {
     c.textAlign = 'left'
-    c.fillText(blond ? 'BISCUIT, NON !' : 'WINSTON, NON !', 16, 278)
+    c.fillText(blond ? 'BISCUIT, NON !' : 'DIGBY, NON !', 16, 278)
     r(16, 285, 218, 5, '#55253b')
     r(16, 285, 218 * (1 - slow), 5, '#ff5257')
   }

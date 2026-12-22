@@ -1,6 +1,6 @@
 # Lawn & Disorder — Le Trou de Trop
 
-Walter a douze jours pour gagner la Pelouse d’or. Winston a repéré le buffet.
+Walter a douze jours pour gagner la Pelouse d’or. Digby a repéré le buffet.
 
 Ouvrir [index.html](index.html) dans un navigateur. Le jeu fonctionne hors ligne. La progression se conserve dans le stockage local du navigateur. Déplacer le fichier ou changer de navigateur peut changer le stockage utilisé.
 
@@ -8,9 +8,9 @@ Ouvrir [index.html](index.html) dans un navigateur. Le jeu fonctionne hors ligne
 
 ## Jouer
 
-Le générique de 22 secondes se passe avec le bouton à l’écran, Échap, Entrée ou Espace. Le prologue animé présente Walter, Félix et Winston. Le bouton « Jour 1 · Au jardin ! » lance la partie immédiatement. Avec une sauvegarde, « Suite » reprend directement la partie et « Revoir l’intro » rejoue la scène sans perdre la progression.
+Le générique de 22 secondes se passe avec le bouton à l’écran, Échap, Entrée ou Espace. Le prologue animé présente Walter, Félix et Digby. Le bouton « Jour 1 · Au jardin ! » lance la partie immédiatement. Avec une sauvegarde, « Suite » reprend directement la partie et « Revoir l’intro » rejoue la scène sans perdre la progression.
 
-Chaque journée dure **25 secondes**. Les chats recouvrent leurs crottes de terre. Repère le sommet qui dépasse et ramasse-les avant que Winston les déterre pour les manger. Chaque trou dans la pelouse coûte un cœur à Walter. Le coupable gratte pendant 0,72 seconde et laisse un trou jusqu’au soir, sauf si Walter le répare. Ces trous ne bloquent pas les déplacements. En New Game+, l’autre teckel continue sa course. Dans les six dernières secondes, les chiens accélèrent de 32 %. Après une défaite, tu peux dépenser tes gains et retenter le même jour. En haut, le panneau indique le jour et la météo, le réveil compte les secondes et la cagnotte affiche le solde disponible en boutique. Le bilan compte uniquement les trous encore visibles. Le cercle autour du canard indique la recharge du PouikPouik.
+Chaque journée dure **25 secondes**. Les chats recouvrent leurs crottes de terre. Repère le sommet qui dépasse et ramasse-les avant que Digby les déterre pour les manger. Chaque trou dans la pelouse coûte un cœur à Walter. Le coupable gratte pendant 0,72 seconde et laisse un trou jusqu’au soir, sauf si Walter le répare. Ces trous ne bloquent pas les déplacements. En New Game+, l’autre teckel continue sa course. Dans les six dernières secondes, les chiens accélèrent de 32 %. Après une défaite, tu peux dépenser tes gains et retenter le même jour. En haut, le panneau indique le jour et la météo, le réveil compte les secondes et la cagnotte affiche le solde disponible en boutique. Le bilan compte uniquement les trous encore visibles. Le cercle autour du canard indique la recharge du PouikPouik.
 
 Chaque vrai dépôt s’accompagne d’un petit pet, plus discret quand le chat passe en douce. Les feintes restent silencieuses.
 
@@ -46,7 +46,7 @@ Après deux secondes, les mouches signalent une crotte qui traîne. Les chiens l
 
 L’arbre de compétences comporte quatre branches, Course, Collecte, PouikPouik et Pelouse. Les achats sont indépendants. Les compétences à venir restent masquées jusqu’à leur jour de déblocage. Le New Game+ conserve les rangs et ouvre toutes les branches dès le premier jour.
 
-Une crotte ordinaire vaut 1. Un petit sac turquoise déjà rempli et noué rapporte 4 et disparaît après 3 secondes. Winston, Biscuit et le robot le laissent tranquille. Chaque achat augmente le prix du rang suivant. Les plafonds indiquent les rangs disponibles en campagne normale puis en New Game+.
+Une crotte ordinaire vaut 1. Un petit sac turquoise déjà rempli et noué rapporte 4 et disparaît après 3 secondes. Digby, Biscuit et le robot le laissent tranquille. Chaque achat augmente le prix du rang suivant. Les plafonds indiquent les rangs disponibles en campagne normale puis en New Game+.
 
 | Achat | Premier prix | Plafonds | Effet |
 | --- | ---: | ---: | --- |
@@ -82,7 +82,7 @@ Le premier bonus rare apparaît au jour 2 ou 3, puis chaque intervalle dure deux
 
 ## Les deux campagnes
 
-Gagne le jour 12 pour décrocher la Pelouse d’or. En New Game+, tu conserves ton solde et tes achats. Les quatre chats sont là dès le premier jour et Biscuit essaie de viser une autre crotte que Winston. Les os apparaissent après 1, 8 et 15 secondes. En lancer un détourne les deux chiens pendant 1,85 seconde.
+Gagne le jour 12 pour décrocher la Pelouse d’or. En New Game+, tu conserves ton solde et tes achats. Les quatre chats sont là dès le premier jour et Biscuit essaie de viser une autre crotte que Digby. Les os apparaissent après 1, 8 et 15 secondes. En lancer un détourne les deux chiens pendant 1,85 seconde.
 
 <details>
 <summary>Comment voir la véritable fin ?</summary>

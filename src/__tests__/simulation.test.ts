@@ -16,7 +16,7 @@ const pile = (x: number, born = 0): Pile => ({
 const dog = (name: string): Dog => ({ ...pos(100, 150), name })
 
 describe('Odorat', () => {
-  it('attire Winston après deux secondes sauf en cas d’oubli', () => {
+  it('attire Digby après deux secondes sauf en cas d’oubli', () => {
     const p = pile(120, 1)
     expect(attractsFlies(p, 2.99)).toBe(false)
     expect(attractsFlies(p, 3)).toBe(true)
@@ -24,7 +24,7 @@ describe('Odorat', () => {
     expect(attractsFlies(p, 4)).toBe(false)
   })
   it('répartit les cibles et donne la priorité à l’or', () => {
-    const w = dog('Winston'),
+    const w = dog('Digby'),
       b = dog('Biscuit')
     const fresh = pile(102, 2),
       old = pile(320)

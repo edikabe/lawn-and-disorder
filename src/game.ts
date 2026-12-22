@@ -284,7 +284,7 @@ function reveal() {
   beep(490, 1200, 0.5)
   dialog(
     'La véritable fin',
-    '<p>Félix avait enterré deux os en or gravés « Winston » et « Biscuit ». Pour une fois, les teckels délaissent la crotte. Walter peut enfin allumer le barbecue.</p><p>FIN · Douze jours pour faire griller une saucisse.</p>',
+    '<p>Félix avait enterré deux os en or gravés « Digby » et « Biscuit ». Pour une fois, les teckels délaissent la crotte. Walter peut enfin allumer le barbecue.</p><p>FIN · Douze jours pour faire griller une saucisse.</p>',
     'Rejouer en New Game+',
     briefing,
   )
@@ -392,7 +392,7 @@ function intro() {
   beep(330, 660)
   dialog(
     '12 jours pour un trophée',
-    '<p>Walter vise la Pelouse d’or. Les chats peuvent feinter ! Les mouches attirent les chiens vers les vieilles crottes.</p><p>Clique sur les crottes ou utilise les flèches pour les ramasser. Espace ou « PouikPouik ! » distrait Winston.</p><p>Tiens 25 secondes. Au départ, Walter craque au troisième trou. Un sac de graines en rebouche un. Guette les bonus violets !</p>',
+    '<p>Walter vise la Pelouse d’or. Les chats peuvent feinter ! Les mouches attirent les chiens vers les vieilles crottes.</p><p>Clique sur les crottes ou utilise les flèches pour les ramasser. Espace ou « PouikPouik ! » distrait Digby.</p><p>Tiens 25 secondes. Au départ, Walter craque au troisième trou. Un sac de graines en rebouche un. Guette les bonus violets !</p>',
     hasSave ? `Boutique · Jour ${day}` : 'Jour 1 · Au jardin !',
     hasSave ? shop : start,
   )
@@ -446,7 +446,7 @@ function opening() {
   panel.classList.add('finale')
   dialog(
     'Le barbecue de Walter',
-    '<p>Depuis 11 ans, Walter finit deuxième à la Pelouse d’or. Derrière le gazon en plastique du voisin. Dans 12 jours, le jury vient déjeuner ici !</p><p>Félix enterre ses crottes. Winston en raffole ! Pour les manger, il arrache le gazon à coups de pattes. Au troisième trou, Walter craque.</p><p>Ramasse les crottes avant lui ou distrais-le avec le PouikPouik (Espace).</p>',
+    '<p>Depuis 11 ans, Walter finit deuxième à la Pelouse d’or. Derrière le gazon en plastique du voisin. Dans 12 jours, le jury vient déjeuner ici !</p><p>Félix enterre ses crottes. Digby en raffole ! Pour les manger, il arrache le gazon à coups de pattes. Au troisième trou, Walter craque.</p><p>Ramasse les crottes avant lui ou distrais-le avec le PouikPouik (Espace).</p>',
     hasSave ? 'Continuer la partie' : 'Jour 1 · Au jardin !',
     () => {
       panel.classList.remove('finale')
@@ -493,7 +493,7 @@ function drawOpening(t: number) {
     t < 1.4
       ? 'Gazon impeccable !'
       : age < 0
-        ? 'WINSTON, NON !'
+        ? 'DIGBY, NON !'
         : 'J’AI SEMÉ HIER !',
     { x: 83, y: 152 - jump },
     [],
@@ -576,7 +576,7 @@ function forecast() {
   if (day === gardeningDay && !plus)
     return 'Nouveau · Main verte dans la branche Pelouse !'
   if (plus)
-    return `Winston et Biscuit · ${quota()} os sur 3 · B pour les distraire`
+    return `Digby et Biscuit · ${quota()} os sur 3 · B pour les distraire`
   if (day === lastDay)
     return 'Fin du monde dans 25 s. Le jury maintient le concours.'
   if (day === 3) return 'Première pluie ! Les crampons sont disponibles.'
@@ -700,7 +700,7 @@ function planReward() {
         ? 7 + roll() * 2
         : Infinity
       : 2
-  // En debug, simuler un dégât ancien sans immobiliser Winston.
+  // En debug, simuler un dégât ancien sans immobiliser Digby.
   if (scheduled === 'seeds') {
     holes.push({ x: 155, y: 203, born: -2, direction: 1 })
   }
@@ -801,7 +801,7 @@ function start() {
   stats = difficulty(day, plus)
   sky = weather(day)
   w = { ...pos(215, 183), vx: 0, vy: 0 }
-  d = { ...pos(51, 235), name: 'Winston' }
+  d = { ...pos(51, 235), name: 'Digby' }
   goal = null
   guest = plus ? { ...pos(422, 110), name: 'Biscuit', f: -1 } : null
   pack = guest ? [d, guest] : [d]
@@ -1120,7 +1120,7 @@ function squeak() {
     freeze = squeakDuration(levels[6])
     cool = squeakCycle(levels)
     beep(1300, 380, 0.28)
-    say(plus ? 'Les deux : « MON CANARD ! »' : 'Winston : « MON CANARD ! »')
+    say(plus ? 'Les deux : « MON CANARD ! »' : 'Digby : « MON CANARD ! »')
     draw()
   }
 }
@@ -1240,7 +1240,7 @@ function update(dt: number) {
   }
   if (time >= duration - 6 && time - dt < duration - 6) {
     beep(370, 900)
-    say(plus ? 'Les deux au sprint !' : 'Winston passe au sprint !', true)
+    say(plus ? 'Les deux au sprint !' : 'Digby passe au sprint !', true)
   }
   // A fresh drop under a distracted dog must not cause an instant bite either.
   if (freeze || justWoke) {
