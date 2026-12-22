@@ -1023,48 +1023,6 @@ function debugForm(config, dialog2, launch2, showEnding) {
     showEnding();
   };
 }
-function pos(x, y) {
-  return { x, y, f: 1 };
-}
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-function walk(a, b, s) {
-  const l = dist(a, b);
-  a.moving = l > 1;
-  if (!a.moving) return;
-  const v = Math.min(1, s / l);
-  if (Math.abs(b.x - a.x) > 1) a.f = Math.sign(b.x - a.x);
-  a.x = Math.max(22, Math.min(458, a.x + v * (b.x - a.x)));
-  a.y = Math.max(98, Math.min(259, a.y + v * (b.y - a.y)));
-}
-function movePlayer(w2, goal2, x, y, dt, sky2, levels2, coffee) {
-  const speed = 164 * (coffee ? 2 : 1) * (1 + 0.2 * levels2[0]) * (sky2.rain && levels2[4] === 4 ? 1.15 : 1);
-  if (x || y) goal2 = null;
-  if (!sky2.rain || levels2[4] >= 3) {
-    walk(w2, x || y ? pos(w2.x + x * 100, w2.y + y * 100) : goal2 || w2, speed * dt);
-    return goal2;
-  }
-  const tau = (sky2.type === 3 ? 0.28 : 0.21) * [1, 0.61, 0.3][levels2[4]];
-  const dx = x || y ? x : goal2 ? goal2.x - w2.x : 0, dy = x || y ? y : goal2 ? goal2.y - w2.y : 0;
-  const length = Math.hypot(dx, dy);
-  const factor = (x || y ? speed : Math.min(speed, length / (tau * 0.56))) / (length || 1);
-  const grip = 1 - Math.exp(-dt / tau);
-  w2.vx += (dx * factor - w2.vx) * grip;
-  w2.vy += (dy * factor - w2.vy) * grip;
-  if (goal2 && length < 7) goal2 = null;
-  w2.x += w2.vx * dt;
-  w2.y += w2.vy * dt;
-  if (w2.x < 22 || w2.x > 458) {
-    w2.x = Math.max(22, Math.min(458, w2.x));
-    w2.vx = 0;
-  }
-  if (w2.y < 98 || w2.y > 259) {
-    w2.y = Math.max(98, Math.min(259, w2.y));
-    w2.vy = 0;
-  }
-  w2.moving = Math.hypot(w2.vx, w2.vy) > 12;
-  if (Math.abs(w2.vx) > 10) w2.f = Math.sign(w2.vx);
-  return goal2;
-}
 const canvas = required("canvas");
 const c = context2D(canvas);
 const ink = "#342036", r = (x, y, w2, h, color) => {
@@ -1462,7 +1420,13 @@ const man = [
   "...XshXhhXXshXhhX.",
   "...XXXXXXXXXXXXXX."
 ];
-function sprite(pic, x, y, z, flip = 1, bob = 0, palette = pic === dog ? coat : colors, night = false) {
+const kick = dog.slice(0, 17).concat([
+  "XXooXXbbXXXXXXXXXXXXbooX",
+  "XaaXX.XoX.........XbXoaXX",
+  "XXX...XaaX........XXXaaaX",
+  "......XXXX..........XXXXX"
+]);
+function sprite(pic, x, y, z, flip = 1, bob = 0, palette = pic === dog || pic === kick ? coat : colors, night = false) {
   const w2 = Math.max(...pic.map((l) => l.length));
   const shadow = night ? "#743b34" : "#568e38";
   oval(x, y, Math.round(w2 * z * 0.46), Math.ceil(z * 1.35), shadow);
@@ -1663,6 +1627,77 @@ function drawCloseup(t, deadline2, blond, cool2) {
     r(16, 285, 218 * (1 - slow), 5, "#ff5257");
   }
   c.restore();
+}
+const scratchTime = 0.72;
+function digging(h, t) {
+  return h.dugAt !== void 0 && t - h.dugAt < scratchTime;
+}
+function scratchFrame(age) {
+  return age >= 0 && age < scratchTime && Math.floor(age * 18) % 2 === 0 ? kick : dog;
+}
+function drawHole(h, t, scale = 1) {
+  const age = t - h.born;
+  const size = scale * Math.min(1, 0.35 + age * 1.6);
+  const { x, y } = h;
+  const a = Math.round(21 * size), b = Math.round(8 * size);
+  oval(x, y + 2, a + 2, b + 1, "#57712c");
+  oval(x, y, a, b, "#c68646");
+  oval(x, y - 1, a - 3, Math.max(1, b - 2), "#68382e");
+  oval(x, y - 2, Math.round(a * 0.65), Math.max(1, b - 4), "#402333");
+  for (let i = 0; i < 9; i++) {
+    const u = (age - i * 0.068) / 0.43;
+    if (u < 0) continue;
+    const k = Math.min(1, u);
+    const dx = k * (14 + i * 17 % 47) * scale;
+    const dy = (k * (i * 7 % 17 - 8) - 4 * k * (1 - k) * (19 + i * 13 % 26)) * scale;
+    const px = x - h.direction * dx, py = y + dy;
+    const w2 = u >= 1 ? 3 : (4 + i % 4) * scale;
+    r(px, py, w2, w2 * 0.8, "#67352b");
+    r(px, py, w2 - 1, w2 * 0.45, "#bc773c");
+    if (i % 2 === 0) r(px - 1, py - 2, w2 + 1, 2, "#83ba35");
+  }
+}
+function pos(x, y) {
+  return { x, y, f: 1 };
+}
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function walk(a, b, s) {
+  const l = dist(a, b);
+  a.moving = l > 1;
+  if (!a.moving) return;
+  const v = Math.min(1, s / l);
+  if (Math.abs(b.x - a.x) > 1) a.f = Math.sign(b.x - a.x);
+  a.x = Math.max(22, Math.min(458, a.x + v * (b.x - a.x)));
+  a.y = Math.max(98, Math.min(259, a.y + v * (b.y - a.y)));
+}
+function movePlayer(w2, goal2, x, y, dt, sky2, levels2, coffee) {
+  const speed = 164 * (coffee ? 2 : 1) * (1 + 0.2 * levels2[0]) * (sky2.rain && levels2[4] === 4 ? 1.15 : 1);
+  if (x || y) goal2 = null;
+  if (!sky2.rain || levels2[4] >= 3) {
+    walk(w2, x || y ? pos(w2.x + x * 100, w2.y + y * 100) : goal2 || w2, speed * dt);
+    return goal2;
+  }
+  const tau = (sky2.type === 3 ? 0.28 : 0.21) * [1, 0.61, 0.3][levels2[4]];
+  const dx = x || y ? x : goal2 ? goal2.x - w2.x : 0, dy = x || y ? y : goal2 ? goal2.y - w2.y : 0;
+  const length = Math.hypot(dx, dy);
+  const factor = (x || y ? speed : Math.min(speed, length / (tau * 0.56))) / (length || 1);
+  const grip = 1 - Math.exp(-dt / tau);
+  w2.vx += (dx * factor - w2.vx) * grip;
+  w2.vy += (dy * factor - w2.vy) * grip;
+  if (goal2 && length < 7) goal2 = null;
+  w2.x += w2.vx * dt;
+  w2.y += w2.vy * dt;
+  if (w2.x < 22 || w2.x > 458) {
+    w2.x = Math.max(22, Math.min(458, w2.x));
+    w2.vx = 0;
+  }
+  if (w2.y < 98 || w2.y > 259) {
+    w2.y = Math.max(98, Math.min(259, w2.y));
+    w2.vy = 0;
+  }
+  w2.moving = Math.hypot(w2.vx, w2.vy) > 12;
+  if (Math.abs(w2.vx) > 10) w2.f = Math.sign(w2.vx);
+  return goal2;
 }
 function drawBones(bones2, lure2, time2) {
   for (const o of bones2) {
@@ -2324,6 +2359,18 @@ const intros = [
   "Le dessert a des moustaches.",
   "Walter regrette le buffet à volonté."
 ];
+const holes = [];
+function tearUpLawn(h) {
+  h.dugAt = time;
+  h.moving = false;
+  h.target = null;
+  holes.push({
+    x: Math.max(22, Math.min(458, h.x - h.f * 32)),
+    y: h.y,
+    born: time,
+    direction: h.f
+  });
+}
 function biteLimit() {
   return 3 + levels[5];
 }
@@ -2511,7 +2558,7 @@ function opening() {
   panel.classList.add("finale");
   dialog(
     "Le barbecue de Walter",
-    "<p>Depuis 11 ans, Walter finit deuxième à la Pelouse d’or. Derrière le gazon en plastique du voisin. Dans 12 jours, le jury vient déjeuner ici !</p><p>Ramasse les crottes de Félix au toucher ou avec les flèches. Distrais Winston avec le PouikPouik (Espace). Tiens 25 s sans qu’il en avale trois !</p>",
+    "<p>Depuis 11 ans, Walter finit deuxième à la Pelouse d’or. Derrière le gazon en plastique du voisin. Dans 12 jours, le jury vient déjeuner ici !</p><p>Une crotte avalée, un trou dans le gazon ! Ramasse les crottes au toucher ou avec les flèches. PouikPouik (Espace) distrait Winston. Tiens 25 s !</p>",
     hasSave ? "Continuer la partie" : "Jour 1 · Au jardin !",
     () => {
       panel.classList.remove("finale");
@@ -2526,7 +2573,9 @@ function drawOpening(t) {
   const dash = Math.min(1, Math.max(0, (t - 1.4) / 1.2));
   const jump = Math.round(Math.sin(Math.PI * dash) * 10);
   sprite(man, 83, 152, 4, 1, -jump);
-  if (t >= 0.6) pile(312, 153, 2, t);
+  const age = t - 2.6;
+  if (t >= 0.6 && age < 0) pile(312, 153, 2, t);
+  if (age >= 0) drawHole({ x: 223, y: 153, born: 2.6, direction: 1 }, t, 1.45);
   sprite(
     cat,
     316 + Math.round(100 * Math.min(1, Math.max(0, t - 0.6))),
@@ -2536,15 +2585,15 @@ function drawOpening(t) {
     t < 0.6 ? 4 : 0
   );
   sprite(
-    dog,
-    164 + Math.round(85 * dash),
+    scratchFrame(age),
+    164 + Math.round(105 * dash) + Math.round(45 * Math.max(0, Math.min(1, (age - 0.72) * 2))),
     155,
     3,
     1,
     Math.round(Math.sin(t * 7) * 2)
   );
   drawSpeech(
-    t < 1.4 ? "Gazon impeccable !" : "WINSTON, NON !",
+    t < 1.4 ? "Gazon impeccable !" : age < 0 ? "WINSTON, NON !" : "J’AI SEMÉ HIER !",
     { x: 83, y: 152 - jump },
     [],
     [],
@@ -2811,6 +2860,7 @@ function start() {
   pack = guest ? [d, guest] : [d];
   culprit = null;
   piles = [];
+  holes.length = 0;
   time = cool = freeze = lost = earned = bonus = 0;
   bag = null;
   planReward();
@@ -2970,11 +3020,15 @@ function movieStep(dt) {
     toy.hidden = true;
     beep(310, 36, 0.34);
   }
-  if (t >= 2.86) {
+  if (prev < 2.86 && t >= 2.86) {
     piles.splice(piles.indexOf(shot.p), 1);
     lost = biteLimit();
+    if (culprit) tearUpLawn(culprit);
+  }
+  if (t >= 2.86) {
+    draw(t - 2.86);
+    if (t < 3.96) return;
     backToGarden();
-    draw();
     end(false);
     return;
   }
@@ -3113,11 +3167,15 @@ function update(dt) {
       listenToWalter(h);
       continue;
     }
+    if (digging(h, time)) {
+      h.target = null;
+      continue;
+    }
     const destination = lure || h.target;
     const pace = stats.dog * (h === guest ? 0.86 : 1) * (time >= duration - 6 ? 1.32 : 1);
     walk(h, destination || h, dt * pace);
   }
-  if (guest && !freeze && dist(d, guest) < 36 && !ready.some((p) => dogDistance(p) < 14)) {
+  if (guest && !freeze && !pack.some((h) => digging(h, time)) && dist(d, guest) < 36 && !ready.some((p) => dogDistance(p) < 14)) {
     const dir = guest.y >= d.y ? 1 : -1;
     const gap = (36 - dist(d, guest)) * 0.5;
     guest.y = Math.max(98, Math.min(259, guest.y + dir * gap));
@@ -3130,18 +3188,25 @@ function update(dt) {
       piles.splice(piles.indexOf(p), 1);
       if (!p.kind && earned % 5 === 0) speak("Félix, tu manges QUOI ?");
     } else if (!p.forgotten && !freeze && !lure && time >= p.ready && dogDistance(p) < 14) {
-      culprit = pack.reduce((a, b) => dist(a, p) <= dist(b, p) ? a : b);
+      const hungry = pack.filter((h) => !digging(h, time) && dist(h, p) < 14);
+      if (!hungry.length) continue;
+      culprit = hungry.reduce((a, b) => dist(a, p) <= dist(b, p) ? a : b);
       if (lost === biteLimit() - 1) {
         threaten(p);
         return;
       }
       if (p === rare) rare = null;
       lost++;
+      tearUpLawn(culprit);
       piles.splice(piles.indexOf(p), 1);
       beep(220, 45, 0.35);
-      speak(
-        plus ? `${culprit.name}, NON !` : lost === 1 ? "Oh non, pas de bisous !" : "WINSTON !!!"
-      );
+      const lines = [
+        "J’ai semé hier !",
+        "Onze ans de travail…",
+        "C’est pas une carrière !",
+        `${culprit.name}, ma pelouse !`
+      ];
+      speak(lines[(day + holes.length - 2) % lines.length]);
       if (lost >= biteLimit()) break;
     }
   }
@@ -3151,9 +3216,10 @@ function update(dt) {
   if (lost >= biteLimit() || time >= duration)
     end(lost < biteLimit() && (!plus || found >= quota()));
 }
-function draw() {
+function draw(extra = 0) {
   garden(false, time, day, sky);
   landscape(time, sky, day);
+  for (const hole of holes) drawHole(hole, time + extra);
   if (levels[1]) {
     c.beginPath();
     c.arc(w.x, w.y, 19 + 10 * levels[1], 0, Math.PI * 2);
@@ -3180,8 +3246,9 @@ function draw() {
     const kitty = "palette" in a ? a : null;
     const squat = kitty?.squat;
     const bob = a.moving ? -Math.abs(Math.sin(time * 16)) * 4 : 0;
+    const age = "dugAt" in a && a.dugAt !== void 0 ? time + extra - a.dugAt : -1;
     sprite(
-      a === w ? man : kitty ? cat : dog,
+      a === w ? man : kitty ? cat : scratchFrame(age),
       a.x,
       a.y,
       a === w ? 2.5 : squat ? 1.75 : 2,

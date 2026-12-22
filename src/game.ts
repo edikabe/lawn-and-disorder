@@ -1,4 +1,5 @@
 import { debugForm } from './debug'
+import { digging, drawHole, type Hole, scratchFrame } from './dig'
 import { context2D, required } from './dom'
 import {
   drawBag,
@@ -153,6 +154,18 @@ const intros = [
   'Le dessert a des moustaches.',
   'Walter regrette le buffet à volonté.',
 ]
+const holes: Hole[] = []
+function tearUpLawn(h: Dog) {
+  h.dugAt = time
+  h.moving = false
+  h.target = null
+  holes.push({
+    x: Math.max(22, Math.min(458, h.x - h.f * 32)),
+    y: h.y,
+    born: time,
+    direction: h.f,
+  })
+}
 function biteLimit() {
   return 3 + levels[5]
 }
@@ -363,7 +376,7 @@ function opening() {
   panel.classList.add('finale')
   dialog(
     'Le barbecue de Walter',
-    '<p>Depuis 11 ans, Walter finit deuxième à la Pelouse d’or. Derrière le gazon en plastique du voisin. Dans 12 jours, le jury vient déjeuner ici !</p><p>Ramasse les crottes de Félix au toucher ou avec les flèches. Distrais Winston avec le PouikPouik (Espace). Tiens 25 s sans qu’il en avale trois !</p>',
+    '<p>Depuis 11 ans, Walter finit deuxième à la Pelouse d’or. Derrière le gazon en plastique du voisin. Dans 12 jours, le jury vient déjeuner ici !</p><p>Une crotte avalée, un trou dans le gazon ! Ramasse les crottes au toucher ou avec les flèches. PouikPouik (Espace) distrait Winston. Tiens 25 s !</p>',
     hasSave ? 'Continuer la partie' : 'Jour 1 · Au jardin !',
     () => {
       panel.classList.remove('finale')
@@ -378,7 +391,9 @@ function drawOpening(t: number) {
   const dash = Math.min(1, Math.max(0, (t - 1.4) / 1.2))
   const jump = Math.round(Math.sin(Math.PI * dash) * 10)
   sprite(man, 83, 152, 4, 1, -jump)
-  if (t >= 0.6) pile(312, 153, 2, t)
+  const age = t - 2.6
+  if (t >= 0.6 && age < 0) pile(312, 153, 2, t)
+  if (age >= 0) drawHole({ x: 223, y: 153, born: 2.6, direction: 1 }, t, 1.45)
   sprite(
     cat,
     316 + Math.round(100 * Math.min(1, Math.max(0, t - 0.6))),
@@ -388,15 +403,21 @@ function drawOpening(t: number) {
     t < 0.6 ? 4 : 0,
   )
   sprite(
-    dog,
-    164 + Math.round(85 * dash),
+    scratchFrame(age),
+    164 +
+      Math.round(105 * dash) +
+      Math.round(45 * Math.max(0, Math.min(1, (age - 0.72) * 2))),
     155,
     3,
     1,
     Math.round(Math.sin(t * 7) * 2),
   )
   drawSpeech(
-    t < 1.4 ? 'Gazon impeccable !' : 'WINSTON, NON !',
+    t < 1.4
+      ? 'Gazon impeccable !'
+      : age < 0
+        ? 'WINSTON, NON !'
+        : 'J’AI SEMÉ HIER !',
     { x: 83, y: 152 - jump },
     [],
     [],
@@ -703,6 +724,7 @@ function start() {
   pack = guest ? [d, guest] : [d]
   culprit = null
   piles = []
+  holes.length = 0
   time = cool = freeze = lost = earned = bonus = 0
   bag = null
   planReward()
@@ -959,11 +981,16 @@ function movieStep(dt: number) {
     toy.hidden = true
     beep(310, 36, 0.34)
   }
-  if (t >= 2.86) {
+  if (prev < 2.86 && t >= 2.86) {
     piles.splice(piles.indexOf(shot.p), 1)
     lost = biteLimit()
+    if (culprit) tearUpLawn(culprit)
+  }
+  if (t >= 2.86) {
+    // Seule l’animation du dernier trou avance après le gros plan.
+    draw(t - 2.86)
+    if (t < 3.96) return
     backToGarden()
-    draw()
     end(false)
     return
   }
@@ -1122,6 +1149,10 @@ function update(dt: number) {
       listenToWalter(h)
       continue
     }
+    if (digging(h, time)) {
+      h.target = null
+      continue
+    }
     const destination = lure || h.target
     const pace =
       stats.dog * (h === guest ? 0.86 : 1) * (time >= duration - 6 ? 1.32 : 1)
@@ -1130,6 +1161,7 @@ function update(dt: number) {
   if (
     guest &&
     !freeze &&
+    !pack.some((h) => digging(h, time)) &&
     dist(d, guest) < 36 &&
     !ready.some((p) => dogDistance(p) < 14)
   ) {
@@ -1151,22 +1183,25 @@ function update(dt: number) {
       time >= p.ready &&
       dogDistance(p) < 14
     ) {
-      culprit = pack.reduce((a, b) => (dist(a, p) <= dist(b, p) ? a : b))
+      const hungry = pack.filter((h) => !digging(h, time) && dist(h, p) < 14)
+      if (!hungry.length) continue
+      culprit = hungry.reduce((a, b) => (dist(a, p) <= dist(b, p) ? a : b))
       if (lost === biteLimit() - 1) {
         threaten(p)
         return
       }
       if (p === rare) rare = null
       lost++
+      tearUpLawn(culprit)
       piles.splice(piles.indexOf(p), 1)
       beep(220, 45, 0.35)
-      speak(
-        plus
-          ? `${culprit.name}, NON !`
-          : lost === 1
-            ? 'Oh non, pas de bisous !'
-            : 'WINSTON !!!',
-      )
+      const lines = [
+        'J’ai semé hier !',
+        'Onze ans de travail…',
+        'C’est pas une carrière !',
+        `${culprit.name}, ma pelouse !`,
+      ]
+      speak(lines[(day + holes.length - 2) % lines.length])
       if (lost >= biteLimit()) break
     }
   }
@@ -1189,9 +1224,10 @@ function update(dt: number) {
   if (lost >= biteLimit() || time >= duration)
     end(lost < biteLimit() && (!plus || found >= quota()))
 }
-function draw() {
+function draw(extra = 0) {
   garden(false, time, day, sky)
   landscape(time, sky, day)
+  for (const hole of holes) drawHole(hole, time + extra)
   if (levels[1]) {
     c.beginPath()
     c.arc(w.x, w.y, 19 + 10 * levels[1], 0, Math.PI * 2)
@@ -1219,8 +1255,10 @@ function draw() {
     const kitty = 'palette' in a ? a : null
     const squat = kitty?.squat
     const bob = a.moving ? -Math.abs(Math.sin(time * 16)) * 4 : 0
+    const age =
+      'dugAt' in a && a.dugAt !== undefined ? time + extra - a.dugAt : -1
     sprite(
-      a === w ? man : kitty ? cat : dog,
+      a === w ? man : kitty ? cat : scratchFrame(age),
       a.x,
       a.y,
       a === w ? 2.5 : squat ? 1.75 : 2,

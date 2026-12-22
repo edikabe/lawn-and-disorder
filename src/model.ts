@@ -36,6 +36,7 @@ export interface Pile extends Point {
   kind?: 'gold'
 }
 export interface Dog extends Actor {
+  dugAt?: number
   name: string
   target?: Pile | null
 }

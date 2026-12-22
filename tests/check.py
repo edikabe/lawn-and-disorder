@@ -29,7 +29,7 @@ with sync_playwright() as pw:
     calendar = run('save();rewardDays')
     p.reload()
     assert run('rewardDays') == calendar
-    run("muted=true;$('#play').click();drawOpening(0);drawOpening(3)")
+    run("muted=true;$('#play').click();drawOpening(0);drawOpening(2.84);drawOpening(4)")
     assert run("state==='opening' && home.hidden && !panel.hidden")
     run("$('#go').click();draw()")
     assert run("state==='run' && time===0 && !$('nav').hidden && panel.hidden")
@@ -76,6 +76,9 @@ with sync_playwright() as pw:
     assert run("state==='run' && freeze===2 && lost===2")
     run('for(let i=0;i<43;i++)update(.05)')
     assert run('state==="run" && !freeze && lost===2 && piles[0].forgotten')
+    assert run('holes.length===0')
+    run('lost=0;piles=[{...pos(guest.x,guest.y),ready:0}];update(.01);draw()')
+    assert run('holes.length===1 && digging(guest,time) && !digging(d,time)')
     for count in (2, 3):
         run(f"day=12;start();time=24.99;draw();found={count};update(.02)")
         assert run("finished") == (count == 3)
@@ -87,10 +90,14 @@ with sync_playwright() as pw:
     assert run('biteLimit()===4 && bank===86')
     run("""$('#go').click();cats=[];lost=2;piles=[{...pos(d.x,d.y),ready:0}]
         update(.01)""")
-    assert run("state==='run' && lost===3")
+    assert run("state==='run' && lost===3 && holes.length===1")
     run('piles=[{...pos(d.x,d.y),ready:0}];update(.01)')
-    assert run("state==='drama'")
+    assert run("state==='run' && lost===3 && digging(d,time)")
+    run('for(let i=0;i<16 && state==="run";i++)update(.05)')
+    assert run("state==='drama' && holes.length===1")
     run('movieStep(3)')
+    assert run("state==='drama' && holes.length===2 && lost===4")
+    run('movieStep(1)')
     assert run("lost===4 && state==='shop' && day===2")
     for kind in ['gold', 'steak', 'coffee', 'magnet', 'paste', 'gem']:
         run("""kind=>{

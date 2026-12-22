@@ -420,6 +420,15 @@ const man = [
   '...XshXhhXXshXhhX.',
   '...XXXXXXXXXXXXXX.',
 ]
+// Les deux pattes arrière alternent sans déplacer la tête ni le collier.
+export const kick = dog
+  .slice(0, 17)
+  .concat([
+    'XXooXXbbXXXXXXXXXXXXbooX',
+    'XaaXX.XoX.........XbXoaXX',
+    'XXX...XaaX........XXXaaaX',
+    '......XXXX..........XXXXX',
+  ])
 function sprite(
   pic: string[],
   x: number,
@@ -427,7 +436,7 @@ function sprite(
   z: number,
   flip = 1,
   bob = 0,
-  palette: Palette = pic === dog ? coat : colors,
+  palette: Palette = pic === dog || pic === kick ? coat : colors,
   night = false,
 ) {
   const w = Math.max(...pic.map((l) => l.length))
