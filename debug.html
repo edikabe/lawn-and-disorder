@@ -205,13 +205,11 @@ h1 span {
 }
 #newGame,
 #cancel,
-#pauseNew,
 #menuButton {
   padding: 0.8cqw 1.7cqw;
   border-radius: 1cqw;
 }
 #cancel,
-#pauseNew,
 #menuButton {
   display: inline-flex;
   margin: 0.25cqw 0.65cqw 1.6cqw;
@@ -2522,37 +2520,43 @@ function drawSpeech(text, speaker, actors, objects, robot2, fixedTop) {
   return Boolean(box);
 }
 const variants = [
-  [0.17, 91],
-  [0.23, 72],
-  [0.135, 105],
-  [0.2, 84],
-  [0.155, 78]
+  [0.29, 48, 73, 28],
+  [0.19, 89, 62, 42],
+  [0.34, 57, 44, 26],
+  [0.22, 53, 85, 47],
+  [0.25, 76, 52, 33]
 ];
 function makeProut(rate, index) {
-  const [duration2, pitch] = variants[index % variants.length];
+  const [duration2, start2, middle, end2] = variants[index % variants.length];
   const samples = new Float32Array(Math.round(rate * duration2));
-  let seed2 = 41 + index, phase = 0, air = 0, flutter = 0;
+  let seed2 = 41 + index;
   const noise = () => {
     seed2 = seed2 * 16807 % 2147483647;
     return seed2 / 1073741824 - 1;
   };
-  const tau = 2 * Math.PI;
-  const cutoff = 1 - Math.exp(-tau * 1250 / rate);
-  for (let i = 0; i < samples.length; i++) {
-    const t = i / rate, u = i / (samples.length - 1);
-    air += cutoff * (noise() - air);
-    const hz = pitch * (1.12 - 0.57 * u + 0.11 * Math.sin(t * 112) + flutter);
-    phase += hz / rate;
-    if (phase >= 1) {
-      phase -= 1;
-      flutter = noise() * 0.22;
+  for (let offset = 0; offset < samples.length; ) {
+    const u = offset / samples.length;
+    const hz = u < 0.35 ? start2 + (middle - start2) * u / 0.35 : middle + (end2 - middle) * (u - 0.35) / 0.65;
+    const period = (1 + 0.2 * noise()) / hz;
+    const pitch = (255 + 48 * noise()) * (1 - 0.38 * u);
+    const strength = 0.8 + 0.24 * noise();
+    const decay = 4e-3 + 2e-3 * noise();
+    for (let i = offset; i < Math.min(samples.length, offset + 0.024 * rate); i++) {
+      const t = (i - offset) / rate;
+      const phase = 2 * Math.PI * pitch * t;
+      const pop = Math.sin(phase) + 0.42 * Math.sin(phase * 2.7) + 0.21 * Math.sin(phase * 4.3);
+      samples[i] += strength * Math.exp(-t / decay) * pop;
     }
-    const attack = Math.min(1, t / 9e-3);
-    const tail = Math.min(1, (1 - u) * 4);
-    const envelope = attack * tail * (1 - 0.46 * u);
-    const puff = Math.exp(-phase * 6);
-    const rasp = puff * (Math.sin(tau * phase * 4.5) + 0.6 * Math.sin(tau * phase * 8));
-    samples[i] = 0.115 * envelope * (rasp + 0.32 * Math.sin(tau * phase) + air * (0.45 + puff));
+    offset += Math.max(1, Math.round(period * rate));
+  }
+  let air = 0;
+  const cutoff = 1 - Math.exp(-2 * Math.PI * 950 / rate);
+  for (let i = 0; i < samples.length; i++) {
+    const u = i / (samples.length - 1);
+    air += cutoff * (noise() - air);
+    const envelope = Math.min(1, i / (4e-3 * rate), (1 - u) * 5);
+    const flutter = samples[i] * Math.min(1, (1 - u) * 2.1);
+    samples[i] = 0.18 * envelope * Math.tanh(1.65 * flutter + air * (0.34 + 0.42 * Math.abs(flutter)));
   }
   return samples;
 }
@@ -2570,7 +2574,7 @@ function playProut(ac2, quiet = false) {
   const source = ac2.createBufferSource();
   source.buffer = buffers[index];
   const gain2 = ac2.createGain();
-  gain2.gain.value = (quiet ? 0.45 : 1) * (ac2.currentTime - last$1 < 0.18 ? 0.55 : 1);
+  gain2.gain.value = (quiet ? 0.45 : 1) * (ac2.currentTime - last$1 < 0.27 ? 0.55 : 1);
   last$1 = ac2.currentTime;
   source.connect(gain2).connect(ac2.destination);
   source.start();
@@ -3045,7 +3049,7 @@ function confirmNewGame() {
     "Recommencer",
     newGame
   );
-  secondaryAction("cancel", "Annuler", state === "pause" ? showPause : mainMenu);
+  secondaryAction("cancel", "Annuler", mainMenu);
 }
 function secondaryAction(id, label2, fn) {
   const button2 = document.createElement("button");
@@ -3177,7 +3181,6 @@ function showPause() {
     () => state = "run"
   );
   secondaryAction("menuButton", "Menu principal", returnToMenu);
-  if (!testing) secondaryAction("pauseNew", "Nouvelle partie", confirmNewGame);
 }
 let dialogue = new Dialogue(day);
 function speak(text) {
@@ -3691,10 +3694,6 @@ window.onkeydown = (e) => {
     if (e.repeat) return;
     if (state === "shop") {
       returnToMenu();
-      return;
-    }
-    if (state === "pause" && document.querySelector("#cancel")) {
-      showPause();
       return;
     }
     if (state === "menu" && !panel.hidden) mainMenu();

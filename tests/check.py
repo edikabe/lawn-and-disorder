@@ -37,9 +37,11 @@ with sync_playwright() as pw:
     run("$('#play').click();$('#go').click();update(.04);squeak();draw()")
     snapshot = run("JSON.stringify([w,pack,cats,time,cool,freeze,bank])")
     p.keyboard.press('Escape')
-    run("$('#pauseNew').click()")
+    assert run("state==='pause' && home.hidden")
+    assert p.locator('#panel button').all_text_contents() == ['Menu principal', 'Reprendre']
     p.keyboard.press('Escape')
-    assert run("state==='pause' && !!document.querySelector('#menuButton')")
+    assert run("state==='run'")
+    p.keyboard.press('Escape')
     run("$('#menuButton').click();$('#newGame').click();$('#cancel').click()")
     assert run("state==='menu' && suspended && !$('#play').hidden")
     run("$('#play').click()")

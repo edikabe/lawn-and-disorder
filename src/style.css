@@ -160,13 +160,11 @@ h1 span {
 }
 #newGame,
 #cancel,
-#pauseNew,
 #menuButton {
   padding: 0.8cqw 1.7cqw;
   border-radius: 1cqw;
 }
 #cancel,
-#pauseNew,
 #menuButton {
   display: inline-flex;
   margin: 0.25cqw 0.65cqw 1.6cqw;

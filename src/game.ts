@@ -441,7 +441,7 @@ function confirmNewGame() {
     'Recommencer',
     newGame,
   )
-  secondaryAction('cancel', 'Annuler', state === 'pause' ? showPause : mainMenu)
+  secondaryAction('cancel', 'Annuler', mainMenu)
 }
 function secondaryAction(id: string, label: string, fn: () => void) {
   const button = document.createElement('button')
@@ -590,7 +590,6 @@ function showPause() {
     () => (state = 'run'),
   )
   secondaryAction('menuButton', 'Menu principal', returnToMenu)
-  if (!testing) secondaryAction('pauseNew', 'Nouvelle partie', confirmNewGame)
 }
 let dialogue = new Dialogue(day)
 function speak(text: string) {
@@ -1245,10 +1244,6 @@ window.onkeydown = (e) => {
     if (e.repeat) return
     if (state === 'shop') {
       returnToMenu()
-      return
-    }
-    if (state === 'pause' && document.querySelector('#cancel')) {
-      showPause()
       return
     }
     if (state === 'menu' && !panel.hidden) mainMenu()
