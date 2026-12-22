@@ -165,6 +165,20 @@ with sync_playwright() as pw:
     run('piles=[{...pos(180,120),ready:100}];for(let i=0;i<30;i++)update(.01)')
     assert run('!piles.length && earned===1 && robot.charge>6')
     assert original == run('localStorage.winstonGarden')
+    # Exercise the actual animation loop and embedded font without a server.
+    offline = browser.new_context(offline=True)
+    for filename, selector in [('index.html', '#play'), ('debug.html', '#stage')]:
+        page = offline.new_page()
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.set_content((root / filename).read_text(encoding="utf-8"))
+        page.wait_for_selector(selector)
+        assert page.evaluate("async () => (await document.fonts.load('16px J')).length === 1")
+        if filename == 'debug.html':
+            page.click('#go')
+            page.wait_for_selector('#toy')
+            page.wait_for_function("document.querySelector('#score').textContent.includes('Jour 1/12')")
+        page.close()
+    offline.close()
     assert not errors, errors
     browser.close()
     print('OK')

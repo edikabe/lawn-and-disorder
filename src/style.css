@@ -1,6 +1,6 @@
 @font-face {
   font-family: J;
-  src: url(data:font/ttf;base64,FONTDATA);
+  src: url(../assets/Jersey10-Regular.ttf);
 }
 * {
   box-sizing: border-box;

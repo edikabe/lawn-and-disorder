@@ -1,31 +1,12 @@
-// Every pile keeps its own position and age after the cat moves on.
-function dropPile(kitty, gold = false) {
-  const p = {
-    ...pos(kitty.x, kitty.y),
-    born: time,
-    ready: time + (gold ? 0 : stats.sniff),
-    source: kitty.name,
-  }
-  if (gold) Object.assign(p, { kind: 'gold', expires: time + 4 })
-  piles.push(p)
-  return p
-}
+import type { Cat, CatMove, Point, Pile } from './model'
+import { pos, dist, walk } from './motion'
+import { duration, type difficulty } from './rules'
 
-function hasFlies(p) {
+// Les mouches signalent uniquement les dépôts encore convoités.
+export function attractsFlies(p: Pile, time: number) {
   return !p.forgotten && time - p.born >= 2
 }
-
-function drawFlies(p) {
-  for (let i = 0; i < 3; i++) {
-    const angle = time * 6 + p.x + i * 2.094
-    const x = p.x + 14 * Math.cos(angle)
-    const y = p.y - 27 + 6 * Math.sin(angle * 2)
-    r(x - 2, y - 2, 6, 2, '#fffada')
-    r(x, y, 3, 3, ink)
-  }
-}
-
-function chooseMove(kitty) {
+export function chooseMove(kitty: Cat, w: Point, roll: () => number): CatMove {
   const chance = roll()
   if (chance < 0.19 && kitty.move !== 'fake') return 'fake'
   if (chance < 0.4) return 'stealth'
@@ -34,7 +15,13 @@ function chooseMove(kitty) {
   return 'normal'
 }
 
-function destinationFor(kitty, short) {
+export function destinationFor(
+  kitty: Cat,
+  short: boolean,
+  cats: Cat[],
+  dogDistance: (p: Point) => number,
+  roll: () => number,
+) {
   let best,
     highest = -Infinity
   for (let i = 0; i < 32; i++) {
@@ -63,7 +50,13 @@ function destinationFor(kitty, short) {
   )
 }
 
-function planMove(kitty, move, interval) {
+export function planMove(
+  kitty: Cat,
+  move: CatMove,
+  interval: number,
+  time: number,
+  stats: ReturnType<typeof difficulty>,
+) {
   kitty.move = move
   kitty.next = time + interval
   kitty.sprinting = false
@@ -87,16 +80,40 @@ function planMove(kitty, move, interval) {
   }
 }
 
-function nextMove(kitty) {
+export function planNext(
+  kitty: Cat,
+  time: number,
+  stats: ReturnType<typeof difficulty>,
+  cats: Cat[],
+  w: Point,
+  dogDistance: (p: Point) => number,
+  roll: () => number,
+) {
   const second = kitty.move === 'double'
-  const move = second ? 'second' : chooseMove(kitty)
-  kitty.target = destinationFor(kitty, second)
+  const move = second ? 'second' : chooseMove(kitty, w, roll)
+  kitty.target = destinationFor(kitty, second, cats, dogDistance, roll)
   const gap =
     stats.interval * (1.03 - (0.2 * time) / duration) * (0.91 + 0.18 * roll())
-  planMove(kitty, move, second ? 0.44 : gap)
+  planMove(kitty, move, second ? 0.44 : gap, time, stats)
 }
 
-function updateCats(dt) {
+// Les effets sonores et les gains restent à la charge de l'appelant.
+export function stepCats(
+  cats: Cat[],
+  time: number,
+  dt: number,
+  {
+    drop,
+    next,
+    fake,
+    sound,
+  }: {
+    drop: (cat: Cat) => void
+    next: (cat: Cat) => void
+    fake: (cat: Cat) => void
+    sound: () => void
+  },
+) {
   for (const kitty of cats) {
     if (time < kitty.depart) {
       walk(kitty, kitty.target, dt * kitty.approach)
@@ -106,7 +123,7 @@ function updateCats(dt) {
     const left = dist(kitty, kitty.target)
     kitty.sprinting = kitty.move === 'sprint' && left > 1
     if (kitty.move === 'stealth' && left <= kitty.passAt) {
-      dropPile(kitty)
+      drop(kitty)
       kitty.move = 'leaving'
     }
     if (left > 1) continue
@@ -116,12 +133,11 @@ function updateCats(dt) {
     }
     if (kitty.move === 'fake') {
       kitty.fakeUntil = time + 0.52
-      say(kitty.name + ' : « Tu y as cru ? »')
-      beep(660, 200, 0.22)
+      fake(kitty)
     } else if (kitty.move !== 'leaving') {
-      dropPile(kitty)
-      beep(175, 95)
+      drop(kitty)
+      sound()
     }
-    nextMove(kitty)
+    next(kitty)
   }
 }

@@ -91,25 +91,37 @@ Pour présélectionner le jour 7 en New Game+, ouvrir `index.html?debug=1&day=7&
 
 ## Stack technique
 
-Le jeu utilise JavaScript natif, Canvas 2D, HTML/CSS, Web Audio et le stockage local du navigateur. Il fonctionne sans serveur. Python assemble les fichiers et Playwright pilote Chromium pour les tests.
+Le jeu est écrit en **TypeScript strict**. Canvas 2D dessine le jardin et les personnages. HTML et CSS gèrent les menus, Web Audio les bruitages et le navigateur la sauvegarde. Vite produit deux pages autonomes, jouables sans installer Node.js.
 
-Le [guide technique](docs/technique.md) détaille les sources, la boucle de jeu, les sauvegardes et les réglages de difficulté.
+Le [guide technique](docs/technique.md) explique le découpage des modules, la physique, les sauvegardes et les réglages de difficulté.
 
 ## Modifier le jeu
 
-Les sources sont dans `src/`. Le script Python intègre le HTML, le CSS, le JavaScript et la police dans deux fichiers autonomes. Modifier les sources, puis régénérer et versionner les deux fichiers HTML.
+Avec Node.js 22.12 ou plus récent et npm, depuis la racine du dépôt, lance les commandes suivantes.
 
 ```sh
-python3 build.py
-for file in src/*.js; do node --check "$file" || exit 1; done
+npm ci
+npm run dev
 ```
 
-Pour exécuter les tests dans Chromium avec Playwright pour Python, depuis un environnement virtuel au choix
+Ouvre l’adresse affichée par Vite. Pour tester la journée 7 en New Game+, ajoute `?debug=1&day=7&plus=1` à cette adresse. Le serveur lit les sources dans `src/`. Le stockage local dépend de l’adresse utilisée.
+
+| Commande | Utilité |
+| --- | --- |
+| `npm run typecheck` | Vérifie les types avec TypeScript |
+| `npm test` | Lance les tests Vitest une fois |
+| `npx vitest --watch` | Relance les tests pendant les modifications |
+| `npm run build` | Vérifie les types et régénère les fichiers autonomes `index.html` et `debug.html` à la racine |
+| `npm run test:e2e` | Reconstruit les pages puis joue les scénarios Chromium avec Playwright |
+
+Pour les scénarios Chromium, installe Playwright pour Python dans un environnement virtuel. Cette étape est facultative pour le développement et les tests Vitest.
 
 ```sh
 python3 -m pip install playwright
 python3 -m playwright install chromium
-python3 tests/check.py
+npm run test:e2e
 ```
+
+Modifie les sources dans `src/`, puis versionne les deux pages générées avec les sources. Vite utilise `dist/` comme répertoire intermédiaire.
 
 La police Jersey 10 est distribuée sous [SIL Open Font License 1.1](assets/OFL.txt).

@@ -1,0 +1,1259 @@
+import { readCampaign } from './save'
+import { debugForm } from './debug'
+import {
+  drawBones,
+  landscape,
+  rainfall,
+  drawLoot,
+  drawFlies,
+  drawRobot,
+  drawReward,
+} from './effects'
+import './style.css'
+import type {
+  Cat,
+  Dog,
+  Palette,
+  Pile,
+  Point,
+  Reward,
+  RewardKind,
+  Robot,
+  Trial,
+  Walter,
+} from './model'
+import {
+  duration,
+  lastDay,
+  items,
+  extraRanks,
+  upgradePrice,
+  difficulty,
+  weather,
+} from './rules'
+import {
+  canvas,
+  c,
+  ink,
+  r,
+  oval,
+  garden,
+  sprite,
+  man,
+  dog,
+  cat,
+  poo,
+  biscuitCoat,
+  colors,
+  bone,
+  pile,
+  title,
+  drawCloseup,
+} from './render'
+import { stepRobot } from './robot'
+import { targetPiles } from './dogs'
+import { attractsFlies, chooseMove, planMove, planNext, stepCats } from './cats'
+import { movePlayer, walk, dist, pos } from './motion'
+import { rewards, rewardCalendar, debugCalendar } from './bonuses'
+const $ = (s: string) => document.querySelector<HTMLElement>(s)!
+const button = (s: string) => document.querySelector<HTMLButtonElement>(s)!
+const home = $('#home'),
+  panel = $('#panel'),
+  score = $('#score'),
+  toy = button('#toy'),
+  story = $('#story'),
+  sound = $('#sound')
+let guest: Dog | null,
+  pack: Dog[] = [],
+  culprit: Dog | null
+const dogDistance = (p: Point) => Math.min(...pack.map((h) => dist(h, p)))
+let best = 0
+try {
+  best = +localStorage.winstonDailyBest || 0
+} catch {}
+function record() {
+  score.innerHTML =
+    '<svg viewBox="0 0 16 16"><path fill="#ffbf19" stroke="#542637" d="M4 2h8v1h3v4h-2v2h-3v2H9v2h3v2H4v-2h3v-2H6V9H3V7H1V3h3zM4 5H3v1h1zm8 0v1h1V5z"/><path fill="white" d="M5 3h2v4H5z"/></svg> Record ' +
+    best
+}
+record()
+let muted = false,
+  ac: AudioContext
+function beep(f: number, end: number, len = 0.13) {
+  if (muted || !window.AudioContext) return
+  ac ??= new AudioContext()
+  let a = ac.createOscillator(),
+    v = ac.createGain(),
+    t = ac.currentTime
+  a.type = 'triangle'
+  a.frequency.value = f
+  a.frequency.exponentialRampToValueAtTime(end, t + len)
+  v.gain.value = 0.14
+  v.gain.exponentialRampToValueAtTime(0.001, t + len)
+  a.connect(v).connect(ac.destination)
+  a.start()
+  a.stop(t + len)
+}
+function icon() {
+  sound.innerHTML =
+    '<svg viewBox="0 0 20 20" fill="currentColor"><path d="M1 7h4l6-5v16l-6-5H1Z"/><path stroke="currentColor" stroke-width="2" fill="none" d="' +
+    (muted ? 'M13 7l6 6m0-6-6 6' : 'M13 7q3 3 0 6M16 4q6 6 0 12') +
+    '"/></svg>'
+  sound.ariaLabel = muted ? 'Activer le son' : 'Couper le son'
+}
+icon()
+sound.onclick = () => {
+  muted = !muted
+  icon()
+  beep(440, 880)
+}
+// Les écrans partagent la progression. start() réinitialise les acteurs à chaque tentative.
+let state: 'menu' | 'run' | 'shop' | 'drama' | 'ending' | 'config' | 'pause' =
+  'menu'
+let w: Walter, d: Dog, cats: Cat[], goal: Point | null, piles: Pile[]
+let time = 0,
+  cool = 0,
+  freeze = 0,
+  lost = 0,
+  until = 0,
+  msg = ''
+let keys: Record<string, number> = {},
+  action: () => void
+function dialog(title: string, html: string, label: string, fn: () => void) {
+  panel.hidden = false
+  $('h2').textContent = title
+  $('section').innerHTML = html
+  $('#go').textContent = label
+  action = fn
+  keys = {}
+}
+$('#go').onclick = () => {
+  panel.hidden = true
+  action()
+}
+const intros = [
+  'Les invités arrivent pour l’apéro.',
+  'Félix a trouvé le pâté.',
+  'Le voisin a apporté du chili.',
+  'Le barbecue tourne à plein régime.',
+  'Qui a donné du fromage à Félix ?',
+  'Le dessert a des moustaches.',
+  'Walter regrette le buffet à volonté.',
+]
+function biteLimit() {
+  return 3 + levels[5]
+}
+let day = 1,
+  bank = 0,
+  levels = items.map(() => 0),
+  robot: Robot | null = null,
+  earned = 0,
+  cleared = false,
+  stats: ReturnType<typeof difficulty>,
+  sky: ReturnType<typeof weather>
+let rewardDays = rewardCalendar()
+let plus = false,
+  finished = false,
+  bones: Point[] = [],
+  found = 0,
+  ammo = 0,
+  placed = 0,
+  lure: (Point & { end: number }) | null = null
+const throwBtn = button('#throw')
+function quota() {
+  return day === lastDay ? 3 : 2
+}
+function cap(i: number) {
+  return items[i][3] + (plus ? extraRanks[i] : 0)
+}
+function fetchBone() {
+  if (!plus || state !== 'run' || !ammo || lure || freeze) return
+  ammo--
+  const corners = [pos(35, 108), pos(445, 108), pos(35, 242), pos(445, 242)]
+  lure = {
+    ...corners.sort((a, b) => dogDistance(b) - dogDistance(a))[0],
+    end: time + 1.85,
+  }
+  beep(510, 1160, 0.25)
+  say('Walter : « Va chercher ! »')
+}
+throwBtn.onclick = fetchBone
+function missions() {
+  if (!plus) return
+  if (placed < 3 && time >= [1, 8, 15][placed]) {
+    let spot: Point = w
+    for (let i = 0; i < 20; i++) {
+      spot = remoteSpot(w, 135)
+      if (bones.every((o) => dist(o, spot) > 62)) break
+    }
+    bones.push(spot)
+    placed++
+    beep(540, 950)
+  }
+  bones = bones.filter((o) => {
+    if (dist(w, o) > 25) return true
+    found++
+    ammo++
+    beep(820, 1640)
+    say('Os d’or ! Lance-le avec B')
+    return false
+  })
+  if (lure && lure.end <= time) lure = null
+  throwBtn.disabled = !ammo || !!lure || !!freeze
+  throwBtn.textContent = 'Lancer (B) × ' + ammo
+}
+let epilogue = false
+function ending() {
+  epilogue = false
+  state = 'ending'
+  home.hidden = true
+  throwBtn.hidden = story.hidden = toy.hidden = $('nav').hidden = true
+  panel.classList.remove('shop')
+  panel.classList.add('finale')
+  const copy = plus
+    ? 'De retour de vacances, le voisin vient chercher Biscuit. « Il a bien mangé ? » Walter hésite. Félix déterre quelque chose sous le trophée…'
+    : 'Après douze jours de barbecue, Walter décroche le prix du plus beau jardin. Félix gratte la terre au pied du trophée…'
+  dialog(
+    plus ? 'Le casse des os d’or' : 'La Pelouse d’or !',
+    '<p>' +
+      copy +
+      '</p><p>' +
+      (plus
+        ? 'Jour 12 · Le retour du voisin'
+        : 'FIN · Les chats réclament une revanche.') +
+      '</p>',
+    plus ? 'Regarder sous la coupe' : 'Découvrir le New Game+',
+    plus ? reveal : briefing,
+  )
+}
+function reveal() {
+  epilogue = true
+  beep(490, 1200, 0.5)
+  dialog(
+    'La véritable fin',
+    '<p>Félix avait enterré deux os en or gravés « Winston » et « Biscuit ». Pour une fois, les teckels délaissent la crotte. Walter peut enfin allumer le barbecue.</p><p>FIN · Douze jours pour faire griller une saucisse.</p>',
+    'Rejouer en New Game+',
+    briefing,
+  )
+}
+function podium(t: number) {
+  garden(true, t)
+  for (let i = 0; i < 78; i++)
+    r(
+      (i * 97 + Math.sin(t * 3 + i) * 8 + 480) % 480,
+      (i * 71 + t * 41) % 298,
+      3,
+      5,
+      ['#ffe94f', '#ef594a', '#fffcce', '#32addd'][i % 4],
+    )
+  if (plus) {
+    sprite(man, 429, 168, 3, -1, 0, {
+      ...colors,
+      t: '#913447',
+      v: '#283860',
+      h: '#bc7962',
+    })
+    sprite(dog, 346, 172, 2.5, -1, Math.round(Math.sin(t * 6) * 2), biscuitCoat)
+    if (epilogue) {
+      bone(300, 148 + Math.sin(t * 5) * 3)
+      bone(178, 148 + Math.sin(t * 5) * 3)
+      pile(239, 172, 1.3, t)
+    }
+  }
+  sprite(
+    dog,
+    plus ? 130 : 128,
+    172,
+    plus ? 2.5 : 3,
+    1,
+    Math.round(Math.sin(t * 6) * 2),
+  )
+  sprite(man, 240, 172, 5)
+  sprite(cat, plus ? 52 : 355, 172, plus ? 2 : 3, plus ? -1 : 1)
+  const y = Math.round(23 + Math.sin(t * 3) * 3)
+  for (let [i, row] of [
+    'XXyyyyyXX',
+    'yXyyyyyXy',
+    'yXywyyyXy',
+    'XyyyyyyyX',
+    '..XyyyX..',
+    '...XyX...',
+    '....y....',
+    '..XXXXX..',
+  ].entries()) {
+    for (let j = 0; j < row.length; j++)
+      if (colors[row[j]]) r(222 + j * 4, y + i * 4, 4, 4, colors[row[j]])
+  }
+}
+function briefing() {
+  dialog(
+    'New Game+ · Le voisin part en vacances',
+    '<p>« Tu peux garder Biscuit ? Il mange de tout. » Les deux chiens partagent la limite de bouchées. Tu gardes tes achats et débloques de nouveaux rangs.</p><p>Récupère 2 os sur 3 par jour et les 3 en finale. B lance un os. Comme le Pouic, il distrait les deux chiens !</p><button id="back">Retour au podium</button>',
+    'Commencer le jour 1',
+    () => {
+      plus = true
+      finished = false
+      day = 1
+      rewardDays = testing ? debugCalendar(trial!.seed, plus) : rewardCalendar()
+      cleared = false
+      time = earned = lost = bonus = found = extraPay = 0
+      panel.classList.remove('finale')
+      $('nav').hidden = false
+      save()
+      shop()
+    },
+  )
+  $('#back').onclick = ending
+}
+
+function save() {
+  if (testing) return
+  try {
+    localStorage.winstonGarden = JSON.stringify({
+      day,
+      bank,
+      levels,
+      plus,
+      finished,
+      rewardDays,
+    })
+    localStorage.winstonDailyBest = best
+  } catch {}
+}
+try {
+  const campaign = readCampaign(
+    localStorage.getItem('winstonGarden'),
+    rewardDays,
+  )
+  if (campaign) ({ day, bank, levels, plus, rewardDays, finished } = campaign)
+} catch {
+  /* Le navigateur peut interdire le stockage local. */
+}
+const hasSave = plus || day > 1 || bank || levels.some(Boolean)
+if (hasSave) $('#play').lastChild!.textContent = 'SUITE'
+function intro() {
+  beep(330, 660)
+  dialog(
+    '12 jours pour un trophée',
+    '<p>Walter vise la Pelouse d’or. Les chats peuvent feinter ! Les mouches attirent les chiens vers les vieilles crottes.</p><p>Clique sur les crottes ou utilise les flèches pour les ramasser. Espace ou « Pouic ! » distrait Winston.</p><p>Tiens 25 secondes. Au départ, la troisième bouchée est fatale. Guette les bonus violets !</p>',
+    hasSave ? 'Boutique · Jour ' + day : 'Jour 1 · Au jardin !',
+    hasSave ? shop : start,
+  )
+}
+$('#play').onclick = hasSave ? () => shop() : intro
+$('#help').onclick = () => {
+  if (state === 'menu') intro()
+  else if (state === 'run') {
+    state = 'pause'
+    dialog(
+      'Pause pipi',
+      '<p>Jour ' +
+        day +
+        ' · ' +
+        earned +
+        ' crottes ramassées aujourd’hui</p><p>Clique ou utilise les flèches ou ZQSD. Le Pouic (Espace) attire les regards pendant 2 s et se recharge en ' +
+        (8 - levels[2]) +
+        ' s.</p><p>Les chiens oublient leurs cibles. Les crottes sans vapeur restent à ramasser, sans danger.</p>',
+      'Reprendre',
+      () => (state = 'run'),
+    )
+  }
+}
+function say(s: string) {
+  msg = s
+  until = time + 2.25
+}
+
+const crew: [string, Palette, number, number, number, number][] = [
+  ['Félix', colors, 375, 120, 393, 215],
+  [
+    'Moka',
+    { ...colors, a: '#925c48', o: '#603b38', g: '#f54b54' },
+    72,
+    198,
+    115,
+    123,
+  ],
+  [
+    'Plume',
+    { ...colors, a: '#a0adca', o: '#4f5c80', g: '#aa51bc' },
+    290,
+    248,
+    244,
+    126,
+  ],
+  [
+    'Olive',
+    { ...colors, a: '#504154', o: '#272033', g: '#74d445' },
+    188,
+    121,
+    168,
+    240,
+  ],
+]
+function forecast() {
+  if (plus)
+    return (
+      'Winston et Biscuit · ' + quota() + ' os sur 3 · B pour les distraire'
+    )
+  if (day === lastDay)
+    return 'Fin du monde dans 25 s. Le jury maintient le concours.'
+  if (day === 3) return 'Première pluie ! Les crampons sont disponibles.'
+  const n = difficulty(day, plus).count
+  if (n > difficulty(day - 1, plus).count)
+    return (
+      crew[n - 1][0] + ' rejoint la bande ! ' + n + ' chats dans le jardin.'
+    )
+  return (
+    n +
+    ' chat' +
+    (n > 1 ? 's' : '') +
+    ' · Attention aux feintes ! Pièce d’or = +4'
+  )
+}
+
+let coin: (Point & { expires: number }) | null, coinAt: number, bonus: number
+function remoteSpot(origin: Point, minRange: number) {
+  let bestSpot,
+    quality = -Infinity
+  for (let i = 0; i < 32; i++) {
+    const p = pos(38 + roll() * 404, 110 + roll() * 139)
+    const value = Math.min(
+      dist(p, origin) - minRange,
+      dogDistance(p) - 105,
+      dist(p, w) - 110,
+      ...cats.map((a) => dist(a, p) - 55),
+      ...piles.map((a) => dist(a, p) - 48),
+      coin ? dist(p, coin) - 60 : 99,
+      rare ? dist(p, rare) - 60 : 99,
+      ...bones.map((b) => dist(p, b) - 55),
+    )
+    if (value > quality) {
+      quality = value
+      bestSpot = p
+    }
+    if (value >= 0) break
+  }
+  return bestSpot!
+}
+function distractions() {
+  if (!coin && time >= coinAt && time < duration - 2.95) {
+    coin = { ...remoteSpot(w, 165), expires: time + 3 }
+    coinAt = time + 6 + roll()
+    beep(880, 1350)
+    say('Pièce d’or ! +4 en boutique')
+  }
+  if (coin && time >= coin.expires) coin = null
+  if (coin && dist(w, coin) < 23) {
+    coin = null
+    bonus += 4
+    bank += 4
+    beep(820, 1850, 0.32)
+    say('Walter : « Quatre de plus ! »')
+  }
+}
+// Seule la simulation écrit les positions. Le rendu lit les mêmes acteurs.
+function moveWalter(x: number, y: number, dt: number) {
+  goal = movePlayer(w, goal, x, y, dt, sky, levels, time < coffeeUntil)
+}
+function price(i: number) {
+  return upgradePrice(i, levels[i])
+}
+function cinema(t: number) {
+  drawCloseup(t, deadline, !!guest && culprit === guest, cool)
+}
+function hasFlies(p: Pile) {
+  return attractsFlies(p, time)
+}
+function dropPile(kitty: Cat, gold: true): Pile & Reward
+function dropPile(kitty: Cat, gold?: false): Pile
+function dropPile(kitty: Cat, gold = false): Pile | (Pile & Reward) {
+  const p = {
+    ...pos(kitty.x, kitty.y),
+    born: time,
+    ready: time + (gold ? 0 : stats.sniff),
+    source: kitty.name,
+  }
+  const drop = gold ? { ...p, kind: 'gold' as const, expires: time + 4 } : p
+  piles.push(drop)
+  return drop
+}
+function nextMove(kitty: Cat) {
+  planNext(kitty, time, stats, cats, w, dogDistance, roll)
+}
+function updateCats(dt: number) {
+  stepCats(cats, time, dt, {
+    drop: (cat) => dropPile(cat),
+    next: nextMove,
+    fake: (cat) => {
+      say(cat.name + ' : « Tu y as cru ? »')
+      beep(660, 200, 0.22)
+    },
+    sound: () => beep(175, 95),
+  })
+}
+function updateRobot(dt: number) {
+  if (!robot) return
+  const deposit = stepRobot(robot, piles, levels[3], time, dt)
+  if (deposit) {
+    collectPile(deposit)
+    beep(330, 1320)
+    say('Aspire-crottes : « SLURP ! »')
+  }
+}
+let rare: Reward | null,
+  scheduled: RewardKind | 'off' | 'auto',
+  spawnTime: number,
+  coffeeUntil: number,
+  steakUntil: number,
+  doublePay: boolean,
+  extraPay: number
+
+function planReward() {
+  rare = null
+  coffeeUntil = steakUntil = extraPay = 0
+  doublePay = false
+  scheduled = (testing && trial!.reward) || 'auto'
+  spawnTime =
+    scheduled === 'auto'
+      ? rewardDays.includes(day)
+        ? 7 + roll() * 2
+        : Infinity
+      : 2
+  // Give the toothpaste a bite to undo in isolated tests.
+  if (scheduled === 'paste') lost = 1
+}
+
+function spawnReward() {
+  const choices = (Object.keys(rewards) as RewardKind[]).filter(
+    (k) => k !== 'paste' || lost > 0,
+  )
+  if (scheduled === 'off') return
+  const kind =
+    scheduled === 'auto'
+      ? choices[Math.floor(roll() * choices.length)]
+      : scheduled
+  spawnTime = Infinity
+  if (kind === 'gold') {
+    // Use a real cat, preferably one with some distance from the dogs.
+    const candidates = cats.filter((cat) => cat.move !== 'fake')
+    const kitty = (candidates.length ? candidates : cats).reduce((a, b) =>
+      dogDistance(a) > dogDistance(b) ? a : b,
+    )
+    rare = dropPile(kitty, true)
+    kitty.move = 'leaving'
+    nextMove(kitty)
+  } else {
+    rare = { ...remoteSpot(w, 130), kind, expires: time + 4, ready: time }
+  }
+  beep(500, 1650, 0.36)
+  say(rewards[kind][0] + ' !')
+}
+
+function collectPile(p: Pile) {
+  earned++
+  bank++
+  if (p.kind === 'gold') {
+    rare = null
+    bonus += 9
+    bank += 9
+    beep(440, 1900, 0.4)
+    say('Crotte dorée ! +10')
+  }
+}
+
+function updateReward() {
+  if (scheduled !== 'off' && time >= spawnTime) spawnReward()
+  if (!rare) return
+  if (time >= rare.expires) {
+    if (rare.kind === 'gold') piles = piles.filter((p) => p !== rare)
+    rare = null
+    return
+  }
+  if (rare.kind === 'gold' || dist(w, rare) > 24) return
+  if (scheduled === 'off') return
+  const kind = rare.kind
+  rare = null
+  beep(730, 1990, 0.3)
+  if (kind === 'steak') {
+    steakUntil = time + 5
+    freeze = 5
+    say('À table ! 5 s de répit')
+  } else if (kind === 'coffee') {
+    coffeeUntil = time + 5
+    say('Café ! Vitesse ×2')
+  } else if (kind === 'magnet') {
+    const count = piles.length
+    piles.forEach(collectPile)
+    piles = []
+    say('Aimant ! +' + count)
+  } else if (kind === 'paste') {
+    lost = Math.max(0, lost - 1)
+    say('Une bouchée annulée !')
+  } else if (kind === 'gem') {
+    doublePay = true
+    say('Gains ×2 si tu gagnes !')
+  }
+}
+
+function start() {
+  if (testing) {
+    rngState = trial!.seed
+    accum = 0
+  }
+  $('main').classList.toggle('ng', plus)
+  bones = []
+  placed = found = ammo = 0
+  lure = null
+  throwBtn.hidden = !plus
+  panel.classList.remove('shop')
+  beep(440, 1000)
+  state = 'run'
+  home.hidden = true
+  story.hidden = toy.hidden = false
+  $('#help').textContent = 'II'
+  $('#help').ariaLabel = 'Pause'
+  stats = difficulty(day, plus)
+  sky = weather(day)
+  w = { ...pos(215, 183), vx: 0, vy: 0 }
+  d = { ...pos(51, 235), name: 'Winston' }
+  goal = null
+  guest = plus ? { ...pos(422, 110), name: 'Biscuit', f: -1 } : null
+  pack = guest ? [d, guest] : [d]
+  culprit = null
+  piles = []
+  time = cool = freeze = lost = earned = bonus = 0
+  coin = null
+  planReward()
+  coinAt = 3.6
+  robot = levels[3]
+    ? {
+        ...pos(76, 120),
+        waypoint: pos(410, 228),
+        charge: 8 - levels[3],
+        pulse: 0,
+      }
+    : null
+  cats = crew.slice(0, stats.count).map(([name, palette, x, y, tx, ty], i) => ({
+    ...pos(x, y),
+    name,
+    palette,
+    target: pos(tx, ty),
+    move: 'normal',
+    speed: 0,
+    depart: 0,
+    next: 0,
+    approach: 0,
+    passAt: 0,
+    squat: false,
+    sprinting: false,
+    fakeUntil: 0,
+  }))
+  cats.forEach((kitty, i) => {
+    const forced = testing && i === 0 && trial!.catMove
+    planMove(
+      kitty,
+      forced && forced !== 'auto'
+        ? forced
+        : i === 0
+          ? 'normal'
+          : chooseMove(kitty, w, roll),
+      1.28 + (i * stats.interval) / stats.count,
+      time,
+      stats,
+    )
+  })
+  say(
+    plus && day === 1
+      ? 'Biscuit est en pension !'
+      : sky.apocalypse
+        ? 'Walter : « Qui a allumé le barbecue ? »'
+        : sky.rain
+          ? sky.label + ' · Attention, ça glisse !'
+          : 'Jour ' + day + ' · ' + intros[(day - 1) % intros.length],
+  )
+}
+function shop() {
+  if (finished) {
+    ending()
+    return
+  }
+  throwBtn.hidden = true
+  state = 'shop'
+  if (!home.hidden) {
+    score.textContent =
+      'Jour ' + (cleared ? day - 1 : day) + ' · Record ' + best
+  } else {
+    title(0)
+    home.hidden = true
+    record()
+  }
+  panel.classList.add('shop')
+  let heading =
+    plus &&
+    !cleared &&
+    lost < biteLimit() &&
+    time >= duration &&
+    found < quota()
+      ? 'Il manque des os !'
+      : earned || lost
+        ? cleared
+          ? 'Jour ' + (day - 1) + ' réussi !'
+          : (culprit?.name || 'Winston') + ' a tout gobé !'
+        : plus
+          ? 'New Game+'
+          : 'Chez Walter'
+  let rows = items
+    .map(([name, desc, base, max], i) => {
+      max = cap(i)
+      let lv = levels[i],
+        full = lv === max,
+        locked = i === 4 && day < 3 && !plus
+      if (i === 5)
+        desc = full
+          ? 'Limite de ' + biteLimit() + ' bouchées'
+          : 'Limite de ' + biteLimit() + ' à ' + (biteLimit() + 1) + ' bouchées'
+      if (i === 4)
+        desc = locked
+          ? 'Disponible au jour 3'
+          : [
+              'Glisse réduite de 39 %',
+              'Glisse réduite de 70 %',
+              'Adhérence parfaite',
+              'Vitesse sous pluie +15 %',
+              'Vitesse sous pluie +15 %',
+            ][lv]
+      if (i === 3 && lv) desc = 'Recharge en ' + (full ? 8 - lv : 7 - lv) + ' s'
+      return (
+        '<button class="item" data-i="' +
+        i +
+        '" ' +
+        (locked || full || bank < price(i) ? 'disabled' : '') +
+        '><canvas width="12" height="12"></canvas><span>' +
+        name +
+        ' <small>' +
+        lv +
+        '/' +
+        max +
+        '</small><em>' +
+        desc +
+        '</em></span><b>' +
+        (locked ? 'J3' : full ? 'MAX' : price(i) + ' <i></i>') +
+        '</b></button>'
+      )
+    })
+    .join('')
+  const outlook = weather(day)
+  rows +=
+    '<div class="weather ' +
+    (outlook.apocalypse ? 'lava' : outlook.rain ? 'wet' : '') +
+    '"><span>Jour ' +
+    day +
+    ' · ' +
+    outlook.label +
+    '</span><small>' +
+    (outlook.rain
+      ? levels[4] >= 3
+        ? 'Crampons au maximum'
+        : 'Terrain glissant'
+      : 'Terrain sec') +
+    ' · ' +
+    difficulty(day, plus).count +
+    ' chat' +
+    (day === 1 && !plus ? '' : 's') +
+    '</small></div>'
+  let info =
+    earned || lost
+      ? '+' +
+        earned +
+        (bonus ? ' et +' + bonus + ' en or' : ' ramassées') +
+        ' · ' +
+        lost +
+        ' avalée' +
+        (lost === 1 ? '' : 's')
+      : 'Chaque crotte vaut une pièce.'
+  if (extraPay) info = 'Diamant ! +' + extraPay + ' en prime'
+  dialog(
+    heading,
+    '<div class="summary">' +
+      info +
+      '<strong><i></i> Crottes ramassées ' +
+      bank +
+      '</strong></div><div class="grid">' +
+      rows +
+      '</div><div class="hint">' +
+      forecast() +
+      '</div>',
+    (plus ? 'NG+ · ' : '') +
+      ((!cleared && time >= duration) || (!cleared && lost)
+        ? 'Retenter'
+        : 'Jouer') +
+      ' · Jour ' +
+      day +
+      '/12',
+    start,
+  )
+  document.querySelectorAll<HTMLButtonElement>('.item').forEach((btn, i) => {
+    let ctx = btn.querySelector('canvas')!.getContext('2d')!
+    items[i][4].forEach((l, y) =>
+      [...l].forEach((ch, x) => {
+        if (colors[ch]) {
+          ctx.fillStyle = colors[ch]
+          ctx.fillRect(x + 1, y + 1, 1, 1)
+        }
+      }),
+    )
+    btn.onclick = () => {
+      if (
+        state !== 'shop' ||
+        (i === 4 && day < 3 && !plus) ||
+        levels[i] >= cap(i) ||
+        bank < price(i)
+      )
+        return
+      bank -= price(i)
+      levels[i]++
+      save()
+      beep(550, 1540, 0.22)
+      shop()
+    }
+  })
+}
+function end(win: boolean) {
+  extraPay = win && doublePay ? earned + bonus : 0
+  bank += extraPay
+  cleared = win
+  best = Math.max(earned, best)
+  if (win && day === lastDay) finished = true
+  else if (win) day++
+  save()
+  beep(win ? 400 : 250, win ? 1200 : 55, 0.55)
+  shop()
+}
+// The garden clock stops at the final bite. Only a charged toy can interrupt it.
+let closeup: { elapsed: number; p: Pile; beat: number; paused: boolean }
+const deadline = 2.15
+function threaten(p: Pile) {
+  state = 'drama'
+  throwBtn.hidden = true
+  closeup = { elapsed: 0, p, beat: 0, paused: false }
+  keys = {}
+  $('nav').hidden = story.hidden = true
+  toy.hidden = cool > 0
+  toy.disabled = false
+  toy.textContent = 'POUIC !  [Espace]'
+  beep(165, 46, 0.65)
+}
+function backToGarden() {
+  throwBtn.hidden = !plus
+  $('nav').hidden = story.hidden = toy.hidden = false
+  toy.disabled = cool > 0
+  toy.textContent = cool
+    ? 'Pouic dans ' + Math.ceil(cool) + ' s'
+    : 'Pouic !  [Espace]'
+  state = 'run'
+}
+function movieStep(dt: number) {
+  const shot = closeup
+  if (shot.paused) return
+  const prev = shot.elapsed
+  const t = (shot.elapsed += dt)
+  if (t < deadline && t >= shot.beat) {
+    beep(185 + 35 * t, 48, 0.11)
+    shot.beat = t + 0.235 - 0.087 * t
+  }
+  if (prev < deadline && t >= deadline) {
+    toy.hidden = true
+    beep(310, 36, 0.34)
+  }
+  if (t >= 2.86) {
+    piles.splice(piles.indexOf(shot.p), 1)
+    lost = biteLimit()
+    backToGarden()
+    draw()
+    end(false)
+    return
+  }
+  cinema(t)
+}
+function listenToWalter(h: Dog) {
+  h.target = null
+  h.moving = false
+  if (Math.abs(w.x - h.x) > 1) h.f = Math.sign(w.x - h.x)
+}
+
+function squeak() {
+  if (
+    state === 'drama' &&
+    !closeup.paused &&
+    closeup.elapsed < deadline &&
+    cool <= 0
+  ) {
+    closeup.p.forgotten = true
+    backToGarden()
+    goal = null
+  }
+  if (state === 'run' && cool <= 0 && time >= steakUntil) {
+    // Mark the pile itself so the two dogs cannot swap targets on waking.
+    for (const h of pack) {
+      if (h.target) h.target.forgotten = true
+      listenToWalter(h)
+    }
+    freeze = 2
+    cool = 8 - levels[2]
+    beep(1300, 380, 0.28)
+    say(plus ? 'Les deux : « MON CANARD ! »' : 'Winston : « MON CANARD ! »')
+    draw()
+  }
+}
+toy.onclick = squeak
+function aim(e: PointerEvent) {
+  if (state !== 'run') return
+  let b = canvas.getBoundingClientRect()
+  goal = pos(
+    ((e.clientX - b.left) * 480) / b.width,
+    ((e.clientY - b.top) * 300) / b.height,
+  )
+  let hit = piles.find((p) => dist(pos(p.x, p.y - 12), goal!) < 25)
+  if (hit) goal = pos(hit.x, hit.y)
+  else
+    for (const obj of [rare, ...bones, coin])
+      if (obj && dist(pos(obj.x, obj.y - 13), goal) < 24) {
+        goal = pos(obj.x, obj.y)
+        break
+      }
+}
+canvas.onpointerdown = (e) => {
+  canvas.setPointerCapture(e.pointerId)
+  aim(e)
+}
+canvas.onpointermove = (e) => {
+  if (e.buttons) aim(e)
+}
+onkeydown = (e) => {
+  if (e.key === 'F2') {
+    e.preventDefault()
+    if (state !== 'config') debugMenu()
+    return
+  }
+  if (state === 'config') return
+  if (testing && e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey) {
+    e.preventDefault()
+    launch(trial!)
+    return
+  }
+  let a = e.key.toLowerCase()
+  if (state === 'drama' && a === ' ') {
+    e.preventDefault()
+    if (!e.repeat) squeak()
+    return
+  }
+  if (a === 'escape') {
+    if (state === 'run') $('#help').click()
+    else if (state === 'pause') $('#go').click()
+  }
+  if (state !== 'run') return
+  if (a === ' ' || a.startsWith('arrow')) e.preventDefault()
+  if (a === 'b' && !e.repeat) fetchBone()
+  if (a === ' ' && !e.repeat) squeak()
+  keys[a] = 1
+}
+onkeyup = (e) => delete keys[e.key.toLowerCase()]
+onfocus = () => {
+  if (state === 'drama') closeup.paused = false
+}
+onblur = () => {
+  if (state === 'drama') closeup.paused = true
+  if (state === 'run') $('#help').click()
+}
+// L'ordre compte en cas de contact simultané. On dépose les crottes avant
+// le passage du robot, puis Walter peut ramasser avant la morsure.
+function update(dt: number) {
+  time += dt
+  cool = Math.max(0, cool - dt)
+  const justWoke = freeze > 0 && freeze <= dt
+  freeze = Math.max(0, freeze - dt)
+  let x =
+      Number(Boolean(keys.arrowright || keys.d)) -
+      Number(Boolean(keys.arrowleft || keys.q || keys.a)),
+    y =
+      Number(Boolean(keys.arrowdown || keys.s)) -
+      Number(Boolean(keys.arrowup || keys.z || keys.w))
+  moveWalter(x, y, dt)
+
+  distractions()
+  missions()
+  updateCats(dt)
+  updateReward()
+  if (time >= duration - 6 && time - dt < duration - 6) {
+    beep(370, 900)
+    say(plus ? 'Les deux au sprint !' : 'Winston passe au sprint !')
+  }
+  // A fresh drop under a distracted dog must not cause an instant bite either.
+  if (freeze || justWoke) {
+    for (const p of piles) {
+      if (dogDistance(p) < 14) p.forgotten = true
+    }
+  }
+  piles.sort(
+    (a, b) =>
+      Number(!!a.forgotten) - Number(!!b.forgotten) ||
+      dogDistance(a) - dogDistance(b),
+  )
+  updateRobot(dt)
+  const ready =
+    lure || freeze ? [] : piles.filter((p) => !p.forgotten && p.ready <= time)
+  targetPiles(d, guest, ready, time)
+  for (const h of pack) {
+    if (freeze) {
+      listenToWalter(h)
+      continue
+    }
+    const destination = lure || h.target
+    const pace =
+      stats.dog * (h === guest ? 0.86 : 1) * (time >= duration - 6 ? 1.32 : 1)
+    walk(h, destination || h, dt * pace)
+  }
+  if (
+    guest &&
+    !freeze &&
+    dist(d, guest) < 36 &&
+    !ready.some((p) => dogDistance(p) < 14)
+  ) {
+    const dir = guest.y >= d.y ? 1 : -1
+    const gap = (36 - dist(d, guest)) * 0.5
+    guest.y = Math.max(98, Math.min(259, guest.y + dir * gap))
+    d.y = Math.max(98, Math.min(259, d.y - dir * gap))
+  }
+  for (let p of [...piles]) {
+    if (dist(w, p) < 19 + 10 * levels[1]) {
+      collectPile(p)
+      if (!p.kind) beep(660, 1220)
+      piles.splice(piles.indexOf(p), 1)
+      if (!p.kind && earned % 5 === 0)
+        say('Walter : « Félix, tu manges QUOI ? »')
+    } else if (
+      !p.forgotten &&
+      !freeze &&
+      !lure &&
+      time >= p.ready &&
+      dogDistance(p) < 14
+    ) {
+      culprit = pack.reduce((a, b) => (dist(a, p) <= dist(b, p) ? a : b))
+      if (lost === biteLimit() - 1) {
+        threaten(p)
+        return
+      }
+      if (p === rare) rare = null
+      lost++
+      piles.splice(piles.indexOf(p), 1)
+      beep(220, 45, 0.35)
+      say(
+        plus
+          ? culprit.name + ' a craqué !'
+          : lost === 1
+            ? 'Walter : « Oh non, pas de bisous ! »'
+            : 'Walter : « WINSTON !!! »',
+      )
+      if (lost >= biteLimit()) break
+    }
+  }
+  score.textContent =
+    (plus ? 'NG+ ' : 'Jour ') +
+    day +
+    '/12 · ' +
+    (plus ? 'Os ' + found + '/' + quota() : sky.label) +
+    '   •   Crottes ramassées ' +
+    bank +
+    '   •   Avalées ' +
+    lost +
+    '/' +
+    biteLimit() +
+    '   •   ' +
+    Math.max(0, Math.ceil(duration - time)) +
+    ' s'
+  story.textContent =
+    time < until
+      ? msg
+      : sky.apocalypse
+        ? time < 10
+          ? 'Fin du monde. Le jury est en route.'
+          : time < 19
+            ? 'Félix reste très régulier.'
+            : 'Dernier sprint avant la fin du monde !'
+        : time < 10
+          ? 'Walter : « J’ai bien fermé la chatière… »'
+          : time < 19
+            ? 'Félix remet le couvert…'
+            : 'Sprint final !'
+  toy.textContent = cool
+    ? 'Pouic dans ' + Math.ceil(cool) + ' s'
+    : 'Pouic !  [Espace]'
+  toy.disabled = !!cool || time < steakUntil
+  if (lost >= biteLimit() || time >= duration)
+    end(lost < biteLimit() && (!plus || found >= quota()))
+}
+function draw() {
+  garden(false, time, day, sky)
+  landscape(time, sky, day)
+  if (levels[1]) {
+    c.beginPath()
+    c.arc(w.x, w.y, 19 + 10 * levels[1], 0, Math.PI * 2)
+    c.strokeStyle = '#ffffceaa'
+    c.stroke()
+  }
+  if (goal) oval(goal.x, goal.y, 4, 2, 'white')
+  for (const p of piles) {
+    if (hasFlies(p)) drawFlies(p, time)
+    if (p === rare) continue
+    if (p.forgotten) sprite(poo, p.x, p.y, 2)
+    else pile(p.x, p.y, 2, time)
+  }
+
+  drawLoot(coin, time)
+  drawBones(bones, lure, time)
+  drawReward(rare, time, coffeeUntil, steakUntil, doublePay)
+  const actors: (Walter | Dog | Cat | Robot)[] = [w, ...pack, ...cats]
+  if (robot) actors.push(robot)
+  for (const a of actors.sort((a, b) => a.y - b.y)) {
+    if ('charge' in a) {
+      drawRobot(a, time, levels[3], piles)
+      continue
+    }
+    const kitty = 'palette' in a ? a : null
+    const squat = kitty?.squat
+    const bob = a.moving ? -Math.abs(Math.sin(time * 16)) * 4 : 0
+    sprite(
+      a === w ? man : kitty ? cat : dog,
+      a.x,
+      a.y,
+      a === w ? 2.5 : squat ? 1.75 : 2,
+      kitty ? -a.f : a.f,
+      bob,
+      a === guest ? biscuitCoat : kitty?.palette,
+      sky.apocalypse,
+    )
+    if (kitty?.sprinting) {
+      for (let j = 0; j < 3; j++)
+        r(a.x - a.f * (29 + 4 * j) - 6, a.y - 7 - j * 6, 13, 2, '#fffada')
+    }
+    if (kitty && kitty.fakeUntil > time) {
+      c.font = '15px J'
+      c.fillStyle = ink
+      c.fillText('Ha !', a.x - 10, a.y - 46)
+    } else if (squat) {
+      const y = a.y - 54 + bob
+      r(a.x - 3, y - 2, 7, 14, ink)
+      r(a.x - 1, y, 3, 6, '#ffe343')
+      r(a.x - 1, y + 8, 3, 2, '#ffe343')
+    }
+  }
+  if (sky.rain) rainfall(time, sky, w)
+  for (const h of pack) {
+    const p = h.target
+    if (p && piles.includes(p) && !freeze) {
+      const y = p.y - 40 + Math.sin(time * 12) * 2
+      const x =
+        p.x + (guest && d.target === guest.target ? (h === guest ? 7 : -7) : 0)
+      for (let j = 0; j < 7; j++) {
+        r(x - 6 + j, y + j, 13 - 2 * j, 1, ink)
+        if (j > 0 && j < 6)
+          r(
+            x - 5 + j,
+            y + j,
+            11 - 2 * j,
+            1,
+            h === guest ? '#46c7ff' : '#ff4534',
+          )
+      }
+    }
+    if (time >= duration - 6 && !freeze && h.moving) {
+      for (let j = 0; j < 3; j++)
+        r(h.x - h.f * (40 + (j % 2) * 4) - 5, h.y - 9 - j * 5, 10, 2, '#fff2ab')
+    }
+    if (freeze) {
+      c.font = '15px J'
+      c.fillStyle = ink
+      c.fillText('♥', h.x - 4, h.y - 46)
+    }
+  }
+}
+const params = new URLSearchParams(location.search)
+let testing = false,
+  trial: Trial | null = null,
+  rngState = 1,
+  accum = 0
+function roll() {
+  if (!testing) return Math.random()
+  rngState = (rngState * 16807) % 2147483647
+  return rngState / 2147483647
+}
+function debugMenu() {
+  state = 'config'
+  keys = {}
+  $('#debugBar').hidden = true
+  $('nav').hidden =
+    home.hidden =
+    story.hidden =
+    toy.hidden =
+    throwBtn.hidden =
+      true
+  panel.className = 'config'
+  title(0)
+  const config: Trial = trial || {
+    day: Math.max(1, Math.min(12, parseInt(params.get('day') || '') || day)),
+    plus: params.has('plus') ? params.get('plus') === '1' : plus,
+    levels: [...levels],
+    seed: 123,
+    bank: bank,
+  }
+  debugForm(config, dialog, launch, () => {
+    finished = true
+    ending()
+  })
+}
+function launch(settings: Trial) {
+  testing = true
+  trial = settings
+  day = settings.day
+  plus = settings.plus
+  rewardDays = debugCalendar(settings.seed, plus)
+  levels = [...settings.levels]
+  bank = settings.bank
+  cleared = finished = false
+  keys = {}
+  panel.hidden = true
+  panel.className = ''
+  $('#debugBar').hidden = false
+  $('nav').hidden = false
+  start()
+}
+$('#debug').onclick = $('#configure').onclick = debugMenu
+$('#retry').onclick = () => launch(trial!)
+if (
+  params.get('debug') === '1' ||
+  (params.get('debug') !== '0' &&
+    document.documentElement.hasAttribute('data-debug'))
+)
+  debugMenu()
+
+let last = 0
+function frame(t: number) {
+  let dt = Math.min(0.05, (t - last) / 1000)
+  last = t
+  if (state === 'ending') podium(t / 1000)
+  else if (state === 'menu') title(t / 1000)
+  else if (state === 'run') {
+    if (testing) {
+      // Le pas fixe rend les comparaisons entre deux essais reproductibles.
+      accum += dt
+      while (accum >= 1 / 60 && state === 'run') {
+        update(1 / 60)
+        accum -= 1 / 60
+      }
+    } else update(dt)
+    if (state === 'run') draw()
+  } else if (state === 'drama') movieStep(dt)
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)

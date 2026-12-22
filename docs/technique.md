@@ -4,19 +4,33 @@
 
 ## Du code à la partie
 
-Le navigateur exécute tout le jeu. Ouvrir localement `index.html` suffit. Pour reproduire une configuration de test par URL, lancer `python3 -m http.server 8080 --bind 127.0.0.1` à la racine puis ouvrir `http://127.0.0.1:8080/index.html?debug=1&day=7&plus=1`.
+Le point d’entrée de développement est [src/index.html](../src/index.html). Vite y charge les modules TypeScript et la feuille de style. En production, le plugin `offlinePages` intègre le JavaScript, le CSS, la police et sa licence dans chaque page. L’inclusion directe du script permet de jouer avec `file://`.
 
-| Fichier | Responsabilité |
+| Module | Responsabilité |
 | --- | --- |
-| [page.html](../src/page.html) et [style.css](../src/style.css) | Canevas de 480 × 300, menus, commandes tactiles et mise en page |
-| [game.js](../src/game.js) | États du jeu, déplacements, chiens, météo, économie, sauvegarde, rendu, son et debug |
-| [cats.js](../src/cats.js) | Choix des mouvements, trajectoires, origine des crottes et mouches |
-| [robot.js](../src/robot.js) | Patrouille, choix d’une cible, recharge, aspiration et dessin |
-| [bonuses.js](../src/bonuses.js) | Calendrier, tirage, durée, collecte et affichage des bonus rares |
-| [build.py](../build.py) | Assemble les quatre scripts dans une portée commune, intègre le CSS, la police et sa licence, écrit les deux pages autonomes |
-| [check.py](../tests/check.py) | Sert les pages générées à Chromium via Playwright et fait avancer la simulation par étapes |
+| [model.ts](../src/model.ts) | Types des personnages, cibles, bonus et réglages de test |
+| [game.ts](../src/game.ts) | Boucle de jeu, transitions, entrées, boutique, événements sonores et coordination des systèmes |
+| [rules.ts](../src/rules.ts) | Difficulté, météo, prix et plafonds des améliorations |
+| [motion.ts](../src/motion.ts) | Distances, limites du jardin, mouvement de Walter et adhérence |
+| [cats.ts](../src/cats.ts) et [dogs.ts](../src/dogs.ts) | Trajectoires et comportements des chats, mouches, choix des cibles par les chiens |
+| [robot.ts](../src/robot.ts) | Patrouille, interception, recharge et collecte au contact |
+| [bonuses.ts](../src/bonuses.ts) | Catalogue et calendrier des bonus |
+| [render.ts](../src/render.ts) et [effects.ts](../src/effects.ts) | Sprites, décors, cinématique, météo et objets animés |
+| [debug.ts](../src/debug.ts) | Formulaire de test et prévisualisation du calendrier |
+| [save.ts](../src/save.ts) | Validation et migration des données lues dans le navigateur |
+| [vite.config.ts](../vite.config.ts) | Configuration Vite et fabrication des deux pages hors ligne |
 
-Le dessin utilise Canvas 2D pour les sprites en pixels, les décors et les cinématiques. Les boutons et les dialogues restent des éléments HTML. Les événements de pointeur couvrent souris et tactile. Web Audio synthétise les bruitages à la demande.
+### Pourquoi garder la physique dans le jeu ?
+
+Les personnages se dirigent vers une cible dans un rectangle. Les ramassages dépendent d’une distance et les deux teckels s’écartent légèrement quand ils se croisent. Sur terrain mouillé, la vitesse rejoint progressivement la consigne. Les crampons réduisent ce délai. Ces règles tiennent dans quelques fonctions déterministes. Un moteur de corps rigides deviendrait utile si le jardin accueillait des objets à pousser, des obstacles complexes ou des rebonds en chaîne.
+
+### Comment tester une règle ?
+
+Les modules de simulation acceptent leurs données directement, sans accès au DOM. Par exemple, `stepRobot` reçoit le robot, les crottes, le rang, l’heure et le pas de temps. La fonction déplace le robot, retire sa prise et la renvoie. Le jeu crédite alors Walter et joue le son. On peut ainsi vérifier la recharge sans ouvrir de navigateur.
+
+- Les [tests Vitest](../src/__tests__) contrôlent les règles et les transitions des acteurs à partir de positions et de temps connus. Les tirages sont injectés dans les fonctions qui en ont besoin.
+- Les [scénarios Playwright](../tests/check.py) pilotent le jeu généré dans Chromium. Ils suspendent `requestAnimationFrame` pour faire avancer la partie pas à pas. Ces tests accèdent aux noms du script assemblé. Si tu renommes une fonction qu’ils utilisent, adapte les scénarios avec elle.
+- Vite transforme les fichiers TypeScript. La commande de build lance aussi `tsc --noEmit` pour vérifier les types avant la génération.
 
 ## Boucle et interactions
 
@@ -37,7 +51,7 @@ Dans `difficulty`, le niveau effectif n correspond au jour en campagne normale e
 | Délai avant détection | 0,34 − 0,02 × n, avec un minimum de 0,14 s pour une crotte ordinaire | `difficulty`, `dropPile` |
 | Intervalle par chat | 1,48 × nombre de chats / (1 + 0,14 × (n − 1)) en secondes, modulé par le temps écoulé, le hasard et les comportements | `difficulty`, `nextMove`, `chooseMove` |
 | Walter | 164 × (1 + 0,2 × rang des baskets) avant bonus | `moveWalter` |
-| Boutique | Prix de base × 1,65 à la puissance du rang acquis, arrondi à l’entier supérieur | `items`, `price`, `extraRanks` |
+| Boutique | Prix de base × 1,65 à la puissance du rang acquis, arrondi à l’entier supérieur | `items`, `upgradePrice`, `extraRanks` |
 | Bonus | Apparition entre 7 et 9 s les jours tirés, pendant 4 s | `rewardCalendar`, `planReward`, `spawnReward` |
 
 Pour comparer deux réglages, conserver la campagne, le jour, la graine et les achats. Désactiver les bonus rares et modifier un seul paramètre. Par exemple, comparer les changements de direction au jour 7 avec puis sans crampons. Refaire la comparaison sur plusieurs graines avant de modifier les prix.

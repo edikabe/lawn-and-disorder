@@ -1,0 +1,129 @@
+export const duration = 25
+export const items: [string, string, number, number, string[]][] = [
+  [
+    'Baskets turbo',
+    'Vitesse de Walter +20 %',
+    6,
+    5,
+    [
+      '....XX....',
+      '...XrrX...',
+      '...XrrwX..',
+      '..XrrrwXX.',
+      '.XrrrwwrrX',
+      'XrrwwrrrrX',
+      'XwwwwwwwwX',
+      'XXXXXXXXXX',
+    ],
+  ],
+  [
+    'Pelle XXL',
+    'Portée de collecte +10 px',
+    5,
+    5,
+    [
+      '......XXX',
+      '.....XwwX',
+      '.....XwXX',
+      '....XoX..',
+      '..XXoX...',
+      '.XggX....',
+      'XgwggX...',
+      'XgggX....',
+      'XXXX.....',
+    ],
+  ],
+  [
+    'Super Pouic',
+    'Recharge du jouet −1 s',
+    8,
+    4,
+    [
+      '...XXX...',
+      '..XyyyX..',
+      '..XyXyX..',
+      '..XyyyoX.',
+      'X.XyyyX..',
+      'XyyyyyyX.',
+      'XyyyyyyX.',
+      '.XooooX..',
+      '..XXXX...',
+    ],
+  ],
+  [
+    'Aspire-crottes',
+    'Recharge en 7 s',
+    18,
+    4,
+    [
+      '....X....',
+      '..XXXXX..',
+      '.XgggggX.',
+      'XgXXXXXgX',
+      'XgXyXyXgX',
+      'XgggggggX',
+      '.XXXXXXX.',
+      '.XX...XX.',
+    ],
+  ],
+  [
+    'Crampons',
+    'Moins de glissades',
+    9,
+    3,
+    [
+      '.XXXX.....',
+      '.XggX.....',
+      '.XggwX....',
+      '.XgggwXXX.',
+      '.XgggggggX',
+      '.XXXXXXXXX',
+      '..X.X.X.X.',
+    ],
+  ],
+  [
+    'Nerfs d’acier',
+    '+1 crotte tolérée',
+    14,
+    2,
+    [
+      '..XX..XX..',
+      '.XrrXXrrX.',
+      'XrwrrrrrrX',
+      'XrrrrrrrrX',
+      '.XrrrrrrX.',
+      '..XrrrrX..',
+      '...XrrX...',
+      '....XX....',
+    ],
+  ],
+]
+export const extraRanks = [2, 2, 1, 1, 1, 1]
+export const lastDay = 12
+// Le nombre de chats répartit la cadence globale entre les individus.
+export function difficulty(n: number, plus = false) {
+  if (plus) n = 6 + n * 1.1
+  const count = n >= 7 ? 4 : n >= 4 ? 3 : n >= 2 ? 2 : 1
+  const gap = 1.48 / (1 + 0.14 * (n - 1))
+  return {
+    count,
+    dog: 130 + 9 * (n - 1),
+    interval: gap * count,
+    sniff: Math.max(0.14, 0.34 - 0.02 * n),
+    cat: 220 + 6 * n,
+  }
+}
+export function weather(n: number) {
+  const type = [0, 1, 2, 0, 2, 1, 3, 0, 1, 2, 1, 4][(n - 1) % 12]
+  return {
+    type,
+    rain: type === 2 || type === 3,
+    apocalypse: type === 4,
+    label: ['Grand soleil', 'Crépuscule', 'Pluie', 'Averse', 'Apocalypse'][
+      type
+    ],
+  }
+}
+export function upgradePrice(i: number, rank: number) {
+  return Math.ceil(items[i][2] * 1.65 ** rank)
+}
