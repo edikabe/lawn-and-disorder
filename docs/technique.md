@@ -39,7 +39,7 @@ Les modules de simulation acceptent leurs données directement, sans accès au D
 - Chaque dépôt mémorise son origine, sa position, sa date et le moment où les chiens pourront le sentir. Les mouches apparaissent au bout de 2 s sur les dépôts encore convoités.
 - Le robot peut partir 0,65 s avant la fin de sa recharge. Il doit être chargé et à 13 pixels ou moins pour encaisser le gain. Une cible disparue libère le robot.
 - Winston vise la crotte accessible la plus proche parmi celles qui attirent les mouches, puis considère les autres. Biscuit cherche une autre cible, en privilégiant aussi les mouches. L’or passe avant tout.
-- Le Pouic marque les cibles comme oubliées pour les deux chiens. Walter et le robot peuvent encore les ramasser. Le gros plan suspend le jardin et laisse 2,15 s pour utiliser un Pouic déjà chargé.
+- Le PouikPouik marque les cibles comme oubliées pour les deux chiens. Walter et le robot peuvent encore les ramasser. Le gros plan suspend le jardin et laisse 2,15 s pour utiliser un PouikPouik déjà chargé.
 
 ## Réglages d’équilibrage
 

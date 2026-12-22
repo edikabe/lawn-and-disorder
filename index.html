@@ -25,7 +25,7 @@
     </nav>
     <button id="throw" hidden>Lancer</button>
     <div id="story" hidden></div>
-    <button hidden id="toy">Pouic !</button>
+    <button hidden id="toy">PouikPouik !</button>
     <div id="debugBar" hidden>
       <button id="retry">R · Rejouer</button
       ><button id="configure">F2 · Debug</button>
@@ -323,7 +323,7 @@ i {
 #throw {
   position: absolute;
   bottom: 1.4cqw;
-  right: 25cqw;
+  right: 28cqw;
   background: #ffe69c;
 }
 #throw:disabled {
@@ -538,7 +538,7 @@ const items = [
     ]
   ],
   [
-    "Super Pouic",
+    "Super PouikPouik",
     "Recharge du jouet −1 s",
     8,
     4,
@@ -1968,7 +1968,7 @@ function podium(t) {
 function briefing() {
   dialog(
     "New Game+ · Le voisin part en vacances",
-    '<p>« Tu peux garder Biscuit ? Il mange de tout. » Les deux chiens partagent la limite de bouchées. Tu gardes tes achats et débloques de nouveaux rangs.</p><p>Récupère 2 os sur 3 par jour et les 3 en finale. B lance un os. Comme le Pouic, il distrait les deux chiens !</p><button id="back">Retour au podium</button>',
+    '<p>« Tu peux garder Biscuit ? Il mange de tout. » Les deux chiens partagent la limite de bouchées. Tu gardes tes achats et débloques de nouveaux rangs.</p><p>Récupère 2 os sur 3 par jour et les 3 en finale. B lance un os. Comme le PouikPouik, il distrait les deux chiens !</p><button id="back">Retour au podium</button>',
     "Commencer le jour 1",
     () => {
       plus = true;
@@ -2015,7 +2015,7 @@ function intro() {
   beep(330, 660);
   dialog(
     "12 jours pour un trophée",
-    "<p>Walter vise la Pelouse d’or. Les chats peuvent feinter ! Les mouches attirent les chiens vers les vieilles crottes.</p><p>Clique sur les crottes ou utilise les flèches pour les ramasser. Espace ou « Pouic ! » distrait Winston.</p><p>Tiens 25 secondes. Au départ, la troisième bouchée est fatale. Guette les bonus violets !</p>",
+    "<p>Walter vise la Pelouse d’or. Les chats peuvent feinter ! Les mouches attirent les chiens vers les vieilles crottes.</p><p>Clique sur les crottes ou utilise les flèches pour les ramasser. Espace ou « PouikPouik ! » distrait Winston.</p><p>Tiens 25 secondes. Au départ, la troisième bouchée est fatale. Guette les bonus violets !</p>",
     hasSave ? `Boutique · Jour ${day}` : "Jour 1 · Au jardin !",
     hasSave ? shop : start
   );
@@ -2027,7 +2027,7 @@ $("#help").onclick = () => {
     state = "pause";
     dialog(
       "Pause pipi",
-      "<p>Jour " + day + " · " + earned + " crottes ramassées aujourd’hui</p><p>Clique ou utilise les flèches ou ZQSD. Le Pouic (Espace) attire les regards pendant 2 s et se recharge en " + (8 - levels[2]) + " s.</p><p>Les chiens oublient leurs cibles. Les crottes sans vapeur restent à ramasser, sans danger.</p>",
+      "<p>Jour " + day + " · " + earned + " crottes ramassées aujourd’hui</p><p>Clique ou utilise les flèches ou ZQSD. Le PouikPouik (Espace) attire les regards pendant 2 s et se recharge en " + (8 - levels[2]) + " s.</p><p>Les chiens oublient leurs cibles. Les crottes sans vapeur restent à ramasser, sans danger.</p>",
       "Reprendre",
       () => state = "run"
     );
@@ -2383,14 +2383,14 @@ function threaten(p) {
   $("nav").hidden = story.hidden = true;
   toy.hidden = cool > 0;
   toy.disabled = false;
-  toy.textContent = "POUIC !  [Espace]";
+  toy.textContent = "PouikPouik ! [Espace]";
   beep(165, 46, 0.65);
 }
 function backToGarden() {
   throwBtn.hidden = !plus;
   $("nav").hidden = story.hidden = toy.hidden = false;
   toy.disabled = cool > 0;
-  toy.textContent = cool ? `Pouic dans ${Math.ceil(cool)} s` : "Pouic !  [Espace]";
+  toy.textContent = cool ? `PouikPouik dans ${Math.ceil(cool)} s` : "PouikPouik ! [Espace]";
   state = "run";
 }
 function movieStep(dt) {
@@ -2567,7 +2567,7 @@ function update(dt) {
   }
   score.textContent = (plus ? "NG+ " : "Jour ") + day + "/12 · " + (plus ? `Os ${found}/${quota()}` : sky.label) + "   •   Crottes ramassées " + bank + "   •   Avalées " + lost + "/" + biteLimit() + "   •   " + Math.max(0, Math.ceil(duration - time)) + " s";
   story.textContent = time < until ? msg : sky.apocalypse ? time < 10 ? "Fin du monde. Le jury est en route." : time < 19 ? "Félix reste très régulier." : "Dernier sprint avant la fin du monde !" : time < 10 ? "Walter : « J’ai bien fermé la chatière… »" : time < 19 ? "Félix remet le couvert…" : "Sprint final !";
-  toy.textContent = cool ? `Pouic dans ${Math.ceil(cool)} s` : "Pouic !  [Espace]";
+  toy.textContent = cool ? `PouikPouik dans ${Math.ceil(cool)} s` : "PouikPouik ! [Espace]";
   toy.disabled = !!cool || time < steakUntil;
   if (lost >= biteLimit() || time >= duration)
     end(lost < biteLimit() && (!plus || found >= quota()));

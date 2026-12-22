@@ -26,7 +26,7 @@ Félix commence seul. Moka arrive au jour 2, Plume au jour 4 et Olive au jour 7.
 | Double service | Il remet ça un peu plus loin, environ 0,44 seconde après le premier dépôt. |
 | Sprint de soulagement | Il accélère brusquement avant de se soulager. |
 
-Après deux secondes, les mouches signalent une crotte qui traîne. Les chiens la préfèrent aux crottes fraîches ordinaires. Le Pouic fait disparaître les mouches des cibles oubliées. Profite du répit pour nettoyer ailleurs.
+Après deux secondes, les mouches signalent une crotte qui traîne. Les chiens la préfèrent aux crottes fraîches ordinaires. Le PouikPouik fait disparaître les mouches des cibles oubliées. Profite du répit pour nettoyer ailleurs.
 
 | Météo | Jours | Effet |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ Une crotte ordinaire vaut 1. Une pièce rapporte 4 et disparaît après 3 second
 | --- | ---: | ---: | --- |
 | Baskets turbo | 6 | 5 / 7 | +20 % de la vitesse de base par rang |
 | Pelle XXL | 5 | 5 / 7 | +10 pixels de portée par rang, à partir de 19 |
-| Super Pouic | 8 | 4 / 5 | −1 seconde par rang sur les 8 secondes de recharge |
+| Super PouikPouik | 8 | 4 / 5 | −1 seconde par rang sur les 8 secondes de recharge |
 | Aspire-crottes | 18 | 4 / 5 | Un robot qui se recharge en 7 secondes au rang 1, puis 1 seconde de moins par rang |
 | Crampons | 9 | 3 / 4 | Dès le jour 3, réduisent la glissade, la suppriment au rang 3 et ajoutent 15 % de vitesse sur sol mouillé au rang 4 |
 | Nerfs d’acier | 14 | 2 / 3 | +1 bouchée avant la défaite par rang |

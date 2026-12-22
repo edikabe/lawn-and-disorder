@@ -34,7 +34,7 @@ export const items: [string, string, number, number, string[]][] = [
     ],
   ],
   [
-    'Super Pouic',
+    'Super PouikPouik',
     'Recharge du jouet −1 s',
     8,
     4,

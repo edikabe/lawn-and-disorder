@@ -290,7 +290,7 @@ function podium(t: number) {
 function briefing() {
   dialog(
     'New Game+ · Le voisin part en vacances',
-    '<p>« Tu peux garder Biscuit ? Il mange de tout. » Les deux chiens partagent la limite de bouchées. Tu gardes tes achats et débloques de nouveaux rangs.</p><p>Récupère 2 os sur 3 par jour et les 3 en finale. B lance un os. Comme le Pouic, il distrait les deux chiens !</p><button id="back">Retour au podium</button>',
+    '<p>« Tu peux garder Biscuit ? Il mange de tout. » Les deux chiens partagent la limite de bouchées. Tu gardes tes achats et débloques de nouveaux rangs.</p><p>Récupère 2 os sur 3 par jour et les 3 en finale. B lance un os. Comme le PouikPouik, il distrait les deux chiens !</p><button id="back">Retour au podium</button>',
     'Commencer le jour 1',
     () => {
       plus = true
@@ -338,7 +338,7 @@ function intro() {
   beep(330, 660)
   dialog(
     '12 jours pour un trophée',
-    '<p>Walter vise la Pelouse d’or. Les chats peuvent feinter ! Les mouches attirent les chiens vers les vieilles crottes.</p><p>Clique sur les crottes ou utilise les flèches pour les ramasser. Espace ou « Pouic ! » distrait Winston.</p><p>Tiens 25 secondes. Au départ, la troisième bouchée est fatale. Guette les bonus violets !</p>',
+    '<p>Walter vise la Pelouse d’or. Les chats peuvent feinter ! Les mouches attirent les chiens vers les vieilles crottes.</p><p>Clique sur les crottes ou utilise les flèches pour les ramasser. Espace ou « PouikPouik ! » distrait Winston.</p><p>Tiens 25 secondes. Au départ, la troisième bouchée est fatale. Guette les bonus violets !</p>',
     hasSave ? `Boutique · Jour ${day}` : 'Jour 1 · Au jardin !',
     hasSave ? shop : start,
   )
@@ -354,7 +354,7 @@ $('#help').onclick = () => {
         day +
         ' · ' +
         earned +
-        ' crottes ramassées aujourd’hui</p><p>Clique ou utilise les flèches ou ZQSD. Le Pouic (Espace) attire les regards pendant 2 s et se recharge en ' +
+        ' crottes ramassées aujourd’hui</p><p>Clique ou utilise les flèches ou ZQSD. Le PouikPouik (Espace) attire les regards pendant 2 s et se recharge en ' +
         (8 - levels[2]) +
         ' s.</p><p>Les chiens oublient leurs cibles. Les crottes sans vapeur restent à ramasser, sans danger.</p>',
       'Reprendre',
@@ -839,7 +839,7 @@ function threaten(p: Pile) {
   $('nav').hidden = story.hidden = true
   toy.hidden = cool > 0
   toy.disabled = false
-  toy.textContent = 'POUIC !  [Espace]'
+  toy.textContent = 'PouikPouik ! [Espace]'
   beep(165, 46, 0.65)
 }
 function backToGarden() {
@@ -847,8 +847,8 @@ function backToGarden() {
   $('nav').hidden = story.hidden = toy.hidden = false
   toy.disabled = cool > 0
   toy.textContent = cool
-    ? `Pouic dans ${Math.ceil(cool)} s`
-    : 'Pouic !  [Espace]'
+    ? `PouikPouik dans ${Math.ceil(cool)} s`
+    : 'PouikPouik ! [Espace]'
   state = 'run'
 }
 function movieStep(dt: number) {
@@ -1087,8 +1087,8 @@ function update(dt: number) {
             ? 'Félix remet le couvert…'
             : 'Sprint final !'
   toy.textContent = cool
-    ? `Pouic dans ${Math.ceil(cool)} s`
-    : 'Pouic !  [Espace]'
+    ? `PouikPouik dans ${Math.ceil(cool)} s`
+    : 'PouikPouik ! [Espace]'
   toy.disabled = !!cool || time < steakUntil
   if (lost >= biteLimit() || time >= duration)
     end(lost < biteLimit() && (!plus || found >= quota()))
