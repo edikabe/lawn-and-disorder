@@ -880,9 +880,9 @@ $('#help').onclick = () => {
         day +
         ' · ' +
         earned +
-        ' crottes ramassées aujourd’hui</p><p>Clique ou utilise les flèches ou ZQSD. Le Pouic (Espace) dure 2 s et se recharge en ' +
+        ' crottes ramassées aujourd’hui</p><p>Clique ou utilise les flèches ou ZQSD. Le Pouic (Espace) attire les regards pendant 2 s et se recharge en ' +
         (8 - levels[2]) +
-        ' s.</p><p>Le « ! » peut être une feinte. Surveille les mouches et fonce sur les pièces en moins de 3 s pour gagner 4 crottes.</p>',
+        ' s.</p><p>Les chiens oublient leurs cibles. Les crottes sans vapeur restent à ramasser, sans danger.</p>',
       'Reprendre',
       () => (state = 'run'),
     )
@@ -1555,6 +1555,12 @@ function cinema(t) {
   c.restore()
 }
 
+function listenToWalter(h) {
+  h.target = null
+  h.moving = false
+  if (Math.abs(w.x - h.x) > 1) h.f = Math.sign(w.x - h.x)
+}
+
 function squeak() {
   if (
     state === 'drama' &&
@@ -1562,15 +1568,21 @@ function squeak() {
     closeup.elapsed < deadline &&
     cool <= 0
   ) {
+    closeup.p.forgotten = true
     backToGarden()
     goal = null
-    draw()
   }
   if (state === 'run' && cool <= 0) {
+    // Mark the pile itself so the two dogs cannot swap targets on waking.
+    for (const h of pack) {
+      if (h.target) h.target.forgotten = true
+      listenToWalter(h)
+    }
     freeze = 2
     cool = 8 - levels[2]
     beep(1300, 380, 0.28)
     say(plus ? 'Les deux : « MON CANARD ! »' : 'Winston : « MON CANARD ! »')
+    draw()
   }
 }
 toy.onclick = squeak
@@ -1646,6 +1658,7 @@ function walk(a, b, s) {
 function update(dt) {
   time += dt
   cool = Math.max(0, cool - dt)
+  const justWoke = freeze > 0 && freeze <= dt
   freeze = Math.max(0, freeze - dt)
   let x =
       !!(keys.arrowright || keys.d) - !!(keys.arrowleft || keys.q || keys.a),
@@ -1659,7 +1672,15 @@ function update(dt) {
     beep(370, 900)
     say(plus ? 'Les deux au sprint !' : 'Winston passe au sprint !')
   }
-  piles.sort((a, b) => dogDistance(a) - dogDistance(b))
+  // A fresh drop under a distracted dog must not cause an instant bite either.
+  if (freeze || justWoke) {
+    for (const p of piles) {
+      if (dogDistance(p) < 14) p.forgotten = true
+    }
+  }
+  piles.sort((a, b) =>
+    Boolean(a.forgotten) - Boolean(b.forgotten) || dogDistance(a) - dogDistance(b)
+  )
   if (levels[3] && (robot -= dt) <= 0 && piles.length) {
     piles.shift()
     earned++
@@ -1668,7 +1689,7 @@ function update(dt) {
     beep(330, 1320)
     say('Aspire-crottes : « SLURP ! »')
   }
-  const ready = lure ? [] : piles.filter((p) => p.ready <= time)
+  const ready = lure || freeze ? [] : piles.filter((p) => !p.forgotten && p.ready <= time)
   d.target = ready.reduce(
     (best, p) => (!best || dist(d, p) < dist(d, best) ? p : best),
     null,
@@ -1682,10 +1703,14 @@ function update(dt) {
       ) || d.target
   }
   for (const h of pack) {
+    if (freeze) {
+      listenToWalter(h)
+      continue
+    }
     const destination = lure || h.target
     const pace =
       stats.dog * (h === guest ? 0.86 : 1) * (time >= duration - 6 ? 1.32 : 1)
-    walk(h, freeze || !destination ? h : destination, dt * pace)
+    walk(h, destination || h, dt * pace)
   }
   if (
     guest &&
@@ -1705,7 +1730,7 @@ function update(dt) {
       beep(660, 1220)
       piles.splice(piles.indexOf(p), 1)
       if (earned % 5 === 0) say('Walter : « Félix, tu manges QUOI ? »')
-    } else if (!freeze && !lure && time >= p.ready && dogDistance(p) < 14) {
+    } else if (!p.forgotten && !freeze && !lure && time >= p.ready && dogDistance(p) < 14) {
       culprit = pack.reduce((a, b) => (dist(a, p) <= dist(b, p) ? a : b))
       if (lost === 2) {
         threaten(p)
@@ -1767,7 +1792,10 @@ function draw() {
     c.stroke()
   }
   if (goal) oval(goal.x, goal.y, 4, 2, 'white')
-  for (let p of piles) pile(p.x, p.y, 2, time)
+  for (const p of piles) {
+    if (p.forgotten) sprite(poo, p.x, p.y, 2)
+    else pile(p.x, p.y, 2, time)
+  }
 
   drawLoot()
   drawBones()

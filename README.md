@@ -7,7 +7,7 @@ Ouvrir [index.html](index.html) dans un navigateur. Le jeu fonctionne hors ligne
 ## Jouer
 
 - Clic ou toucher pour déplacer Walter. Les flèches et ZQSD fonctionnent aussi.
-- Espace pour distraire le chien. Si le jouet est chargé, on peut encore intervenir pendant le gros plan de la troisième bouchée.
+- Espace pour attirer le regard des chiens pendant deux secondes. Ils oublient les crottes ciblées, qui ne dégagent plus de vapeur. Walter peut toujours les ramasser. Si le jouet est chargé, on peut encore intervenir pendant le gros plan de la troisième bouchée.
 - Échap pour mettre en pause ou reprendre.
 - En New Game+, le voisin confie Biscuit à Walter. Trois crottes avalées au total font perdre la journée. Récupérer deux os sur trois, puis les trois au jour 12. B lance un os pour distraire les deux chiens. L’os compte toujours pour l’objectif.
 
