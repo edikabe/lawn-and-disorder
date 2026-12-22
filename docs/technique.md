@@ -12,7 +12,7 @@ Le point d’entrée de développement est [src/index.html](../src/index.html). 
 | [game.ts](../src/game.ts) | Boucle de jeu, transitions, entrées, boutique, événements sonores et coordination des systèmes |
 | [rules.ts](../src/rules.ts) | Difficulté, météo, prix et plafonds des améliorations |
 | [credits.ts](../src/credits.ts) | Cartons du générique, gros plan de Digby et musique originale synchronisée avec Web Audio |
-| [prout.ts](../src/prout.ts) | Cinq variantes sonores synthétisées en mémoire avec Web Audio, sans modifier les tirages de la partie |
+| [prout.ts](../src/prout.ts) | Cinq extraits enregistrés, intégrés dans les pages autonomes et lus par Web Audio |
 | [motion.ts](../src/motion.ts) | Distances, limites du jardin, mouvement de Walter et adhérence |
 | [cats.ts](../src/cats.ts) et [dogs.ts](../src/dogs.ts) | Trajectoires et comportements des chats, mouches, choix des cibles par les chiens |
 | [dig.ts](../src/dig.ts) | Couverture des crottes, animation des teckels et projection des mottes |

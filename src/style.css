@@ -821,3 +821,32 @@ main:has(#panel.shop:not([hidden])) #debugBar {
     inset: -1.6cqw -1cqw;
   }
 }
+
+/* Le dernier recours prend la moitié droite du bandeau de la cinématique. */
+main.playing #toy.rescue {
+  right: 2.5cqw;
+  bottom: 1.15cqw;
+  width: 43cqw;
+  height: max(44px, 8.3cqw);
+  min-height: 0;
+  flex-direction: row;
+  gap: 1.3cqw;
+  font-size: 4.65cqw;
+  border-radius: 1.5cqw;
+  border: 0.5cqw solid #fff4bd;
+  background: #ffce35;
+  box-shadow:
+    inset 0 -0.65cqw #f39223,
+    0 0.45cqw #962b21;
+}
+main.playing #toy.rescue #charge {
+  width: 6.25cqw;
+  height: 6.25cqw;
+}
+main.playing #toy.rescue #charge svg {
+  width: 5.35cqw;
+  height: 5.35cqw;
+}
+main.playing #toy.rescue kbd {
+  font-size: 2.7cqw;
+}

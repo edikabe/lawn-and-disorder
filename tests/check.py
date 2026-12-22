@@ -129,6 +129,7 @@ with sync_playwright() as pw:
     run('for(let i=0;i<16 && state==="run";i++)update(.05)')
     assert run("state==='drama' && holes.length===3")
     run('movieStep(3)')
+    assert run('toy.hidden')
     assert run("state==='drama' && holes.length===4")
     run('movieStep(1)')
     assert run("holes.length===4 && state==='shop' && day===2")
@@ -308,7 +309,15 @@ with sync_playwright() as pw:
     session.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
     mobile("start();cats=[];holes.push(pos(80,120),pos(180,120));piles=[{...pos(d.x,d.y),ready:0}];update(.01);movieStep(.1)")
     assert mobile("state==='drama'")
-    phone.touchscreen.tap(press['x'],press['y'])
+    for width,height in [(390,844),(568,320),(915,412)]:
+        phone.set_viewport_size({'width':width,'height':height})
+        rescue = phone.locator('#toy').bounding_box()
+        field = phone.locator('main>canvas').bounding_box()
+        assert rescue['x']>=field['x']+field['width']/2 and rescue['height']>=44
+        assert rescue['x']+rescue['width']<=field['x']+field['width']
+        assert rescue['y']+rescue['height']<=field['y']+field['height']
+    phone.touchscreen.tap(rescue['x']+rescue['width']/2,rescue['y']+rescue['height']/2)
+    assert phone.locator('#toy').bounding_box()==toy
     assert mobile("state==='run' && freeze===2 && holes.length===2")
     phone.close()
     # Exercise the actual animation loop and embedded font without a server.

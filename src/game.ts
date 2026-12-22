@@ -1108,6 +1108,7 @@ let closeup: { elapsed: number; p: Pile; beat: number; paused: boolean }
 const deadline = 2.15
 function threaten(p: Pile) {
   state = 'drama'
+  toy.classList.add('rescue')
 
   throwBtn.hidden = true
   closeup = { elapsed: 0, p, beat: 0, paused: false }
@@ -1119,6 +1120,7 @@ function threaten(p: Pile) {
   beep(165, 46, 0.65)
 }
 function backToGarden() {
+  toy.classList.remove('rescue')
   throwBtn.hidden = !plus
   $('nav').hidden = story.hidden = toy.hidden = false
   toy.disabled = cool > 0
@@ -1562,6 +1564,7 @@ function roll() {
   return rngState / 2147483647
 }
 function debugMenu() {
+  toy.classList.remove('rescue')
   stopCredits()
   state = 'config'
   $('main').classList.remove('playing')

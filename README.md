@@ -17,7 +17,7 @@ Chaque vrai dépôt s’accompagne d’un petit pet, plus discret quand le chat 
 Les répliques de Walter durent 3,6 secondes. L’Aspire-crottes commente sa prise de service et ses trouvailles dans des bulles turquoise de 3 secondes. Les personnages parlent chacun leur tour. Si un personnage ou un objet risque d’être caché, le bandeau inférieur prend le relais. Les alertes de jeu y sont prioritaires. Sur téléphone en paysage, guide Walter avec un doigt et appuie sur le PouikPouik avec le pouce droit. Le jouet se déclenche dès le contact.
 
 - Clic ou toucher pour déplacer Walter. Les flèches et ZQSD fonctionnent aussi.
-- Espace pour attirer le regard des chiens pendant deux secondes au départ. Un cœur rouge bat au-dessus de chaque teckel pendant le PouikPouik. Les chiens oublient les crottes ciblées, qui ne dégagent plus de vapeur. Walter peut toujours les ramasser. Si le jouet est chargé, on peut encore intervenir pendant le gros plan de la dernière crotte.
+- Espace pour attirer le regard des chiens pendant deux secondes au départ. Un cœur rouge bat au-dessus de chaque teckel pendant le PouikPouik. Les chiens oublient les crottes ciblées, qui ne dégagent plus de vapeur. Walter peut toujours les ramasser. Si le jouet est chargé, le bouton apparaît en bas à droite du gros plan pendant les 2,15 secondes où le sauvetage est possible.
 - Échap ou le bouton pause pour reprendre ou revenir au menu principal. Seul l’accueil propose « Nouvelle partie ». « Continuer » reprend la manche en pause tant que la page reste ouverte. Après rechargement, la partie reprend au dernier jour sauvegardé. Une nouvelle partie demande confirmation et conserve le record.
 - Dans la boutique, « Retour au menu » ou Échap ferme l’écran sans lancer la journée. Les achats sont sauvegardés dès leur validation. En debug, le retour au menu quitte l’essai isolé.
 - En New Game+ (*Double peine*), le voisin confie Biscuit à Walter. Les deux chiens partagent la même limite de trous. Récupérer deux os sur trois, puis les trois au jour 12. B lance un os pour distraire les deux chiens. L’os compte toujours pour l’objectif.
@@ -152,3 +152,7 @@ npm run test:e2e
 Modifie les sources dans `src/`, puis versionne les deux pages générées avec les sources. Vite utilise `dist/` comme répertoire intermédiaire.
 
 La police Jersey 10 est distribuée sous [SIL Open Font License 1.1](assets/OFL.txt).
+
+## Crédits audio
+
+[« Farts // pieruja »](https://freesound.org/people/YleArkisto/sounds/425594/) de YleArkisto ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), via [Wikimedia Commons, Zache](https://commons.wikimedia.org/wiki/File:425594_ylearkisto_farts-pieruja.wav) ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)). Adaptation pour Félix et les autres chats en cinq extraits raccourcis, filtrés, accélérés et équilibrés en volume, avec fondus. Le fichier `assets/felix.wav` contient ces extraits en mono à 16 kHz.
