@@ -30,10 +30,12 @@ canvas {
   image-rendering: pixelated;
   display: block;
 }
-.playing > canvas {
-  cursor:
-    url(../assets/cursor.svg) 4 4,
-    crosshair;
+@media (hover: hover) and (pointer: fine) {
+  .playing > canvas {
+    cursor:
+      url(../assets/cursor.svg) 4 4,
+      crosshair;
+  }
 }
 button,
 .badge {

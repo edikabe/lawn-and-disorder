@@ -35,6 +35,8 @@ with sync_playwright() as pw:
     p.keyboard.press('Escape')
     assert run("state==='menu' && levels[0]===1 && bank===30")
     run("$('#play').click();$('#go').click();update(.04);squeak();draw()")
+    cursor = "getComputedStyle(document.querySelector('main > canvas')).cursor"
+    assert run(cursor).startswith("url(")
     snapshot = run("JSON.stringify([w,pack,cats,time,cool,freeze,bank])")
     p.keyboard.press('Escape')
     assert run("state==='pause' && home.hidden")
@@ -305,6 +307,9 @@ with sync_playwright() as pw:
     mobile = phone.evaluate
     mobile("muted=true;$('#play').click();$('#skip').click();drawOpening(3.6)")
     mobile("$('#go').click();plus=true;start();update(.01);draw()")
+    for size in [(390,844),(844,390),(820,1180),(1180,820)]:
+        phone.set_viewport_size(dict(zip(("width","height"),size)))
+        assert mobile(cursor) == "auto"
     for width,height in [(568,320),(667,375),(844,390),(915,412)]:
         phone.set_viewport_size({'width':width,'height':height})
         toy = phone.locator('#toy').bounding_box()
