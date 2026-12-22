@@ -7,14 +7,30 @@ Ouvrir [index.html](index.html) dans un navigateur. Le jeu fonctionne hors ligne
 ## Jouer
 
 - Clic ou toucher pour déplacer Walter. Les flèches et ZQSD fonctionnent aussi.
-- Espace pour attirer le regard des chiens pendant deux secondes. Ils oublient les crottes ciblées, qui ne dégagent plus de vapeur. Walter peut toujours les ramasser. Si le jouet est chargé, on peut encore intervenir pendant le gros plan de la troisième bouchée.
+- Espace pour attirer le regard des chiens pendant deux secondes. Ils oublient les crottes ciblées, qui ne dégagent plus de vapeur. Walter peut toujours les ramasser. Si le jouet est chargé, on peut encore intervenir pendant le gros plan de la dernière bouchée.
 - Échap pour mettre en pause ou reprendre.
-- En New Game+, le voisin confie Biscuit à Walter. Trois crottes avalées au total font perdre la journée. Récupérer deux os sur trois, puis les trois au jour 12. B lance un os pour distraire les deux chiens. L’os compte toujours pour l’objectif.
+- En New Game+, le voisin confie Biscuit à Walter. Les deux chiens partagent la même limite de bouchées. Récupérer deux os sur trois, puis les trois au jour 12. B lance un os pour distraire les deux chiens. L’os compte toujours pour l’objectif.
+
+## Nerfs d’acier et bonus rares
+
+La troisième bouchée fait perdre la journée par défaut. Chaque rang de Nerfs d’acier repousse cette limite d’une bouchée. Les deux premiers rangs coûtent 14 puis 24 crottes. Le troisième rang, réservé au New Game+, coûte 39 crottes.
+
+Aux jours 2, 5, 7, 10 et 12, un bonus rare tiré au sort apparaît pendant quatre secondes dans un cercle violet.
+
+| Bonus | Effet |
+| --- | --- |
+| Crotte dorée | Rapporte 10 crottes. Les chiens la visent en priorité. Le robot l’ignore. |
+| Entrecôte | Occupe tous les chiens pendant cinq secondes. |
+| Café | Double la vitesse de Walter pendant cinq secondes. |
+| Aimant | Ramasse toutes les crottes présentes. |
+| Dentifrice | Annule une bouchée. Apparaît seulement si une crotte a déjà été avalée. |
+| Diamant | Double les gains de la journée, pièces comprises, en cas de victoire. |
 
 ## Tester l’équilibrage
 
 Ouvrir [debug.html](debug.html), cliquer sur Debug à l’accueil ou presser F2. Le mode debug ne modifie ni la progression ni le record. Choisir la campagne, le jour, le nombre de crottes ramassées, les rangs et la graine. Le bouton « Voir la fin » ouvre directement le dénouement de la campagne sélectionnée.
 
+- Le sélecteur Bonus rare permet de désactiver les bonus ou d’en forcer un après deux secondes. Pour le dentifrice, la manche de test commence avec une bouchée déjà comptée.
 - R relance le test avec ses paramètres de départ.
 - F2 revient aux réglages. « Accueil » recharge le jeu normal.
 - La graine fixe la suite de nombres aléatoires. Le comportement des chats dépend aussi des déplacements du joueur.

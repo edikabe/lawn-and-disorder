@@ -49,12 +49,12 @@ with sync_playwright() as pw:
     assert run('state') == 'config'
     run("""muted=true;$('#mode').value=1;$('#mode').onchange()
     $('#stage').value=7;$('#maxed').click();$('#go').click()""")
-    assert run('[day,pack.length,levels]') == [7, 2, [7, 7, 5, 5, 4]]
+    assert run('[day,pack.length,levels]') == [7, 2, [7, 7, 5, 5, 4, 3]]
     replay = '()=>{for(let i=0;i<80;i++)update(1/60);draw();return [rngState,cats,pack]}'
     first = run(replay)
     p.keyboard.press('r')
     assert first == run(replay)
-    run('''levels=[0,0,0,0,0];cats=[];piles=[{...pos(80,230),ready:0},{...pos(390,110),ready:0}]
+    run('''levels=[0,0,0,0,0,0];cats=[];piles=[{...pos(80,230),ready:0},{...pos(390,110),ready:0}]
         update(.01)''')
     assert run('d.target && guest.target && d.target!==guest.target')
     run('squeak();for(let i=0;i<43;i++)update(.05)')
@@ -71,6 +71,51 @@ with sync_playwright() as pw:
         assert run("finished") == (count == 3)
     run("$('#go').click();podium(1)")
     assert run('epilogue')
+    # Test the sixth upgrade, including the last-chance scene at the new limit.
+    run("""launch({day:2,seed:123,bank:100,plus:false,levels:[0,0,0,0,0,0],reward:'off'})
+        shop();document.querySelector('[data-i="5"]').click()""")
+    assert run('biteLimit()===4 && bank===86')
+    run("""$('#go').click();cats=[];lost=2;piles=[{...pos(d.x,d.y),ready:0}]
+        update(.01)""")
+    assert run("state==='run' && lost===3")
+    run('piles=[{...pos(d.x,d.y),ready:0}];update(.01)')
+    assert run("state==='drama'")
+    run('movieStep(3)')
+    assert run("lost===4 && state==='shop' && day===2")
+    for kind in ['gold', 'steak', 'coffee', 'magnet', 'paste', 'gem']:
+        run("""kind=>{
+          debugMenu();$('#reward').value=kind;$('#go').click()
+          cats=[];piles=[];time=2;update(.01);draw()
+        }""", kind)
+        assert run('rare.kind') == kind
+        if kind == 'gold':
+            assert run('d.target===rare')
+            run('robot=0;levels[3]=1;update(.01)')
+            assert run('rare && bank===100')
+        if kind == 'magnet':
+            run('piles=[pos(40,120),pos(420,180)]')
+        run('w.x=rare.x;w.y=rare.y;update(.01)')
+        assert run('!rare')
+        if kind == 'gold':
+            assert run('bank===110 && earned===1')
+        if kind == 'magnet':
+            assert run('bank===102 && piles.length===0')
+        if kind == 'steak':
+            assert run('freeze===5')
+            run('squeak()')
+            assert run('freeze===5')
+        if kind == 'coffee':
+            run('w.x=100;moveWalter(1,0,.1)')
+            assert abs(run('w.x')-132.8)<.01
+        if kind == 'paste':
+            assert run('lost===0')
+        if kind == 'gem':
+            run('earned=3;bonus=4;bank+=7;end(true)')
+            assert run('bank===114')
+            run('launch(trial);doublePay=true;earned=3;bank+=3;end(false)')
+            assert run('bank===103')
+    run("""launch({...trial,reward:'gold'});time=2;updateReward();time=6;updateReward()""")
+    assert run('!rare && !piles.some(p=>p.kind==="gold")')
     assert original == run('localStorage.winstonGarden')
     assert not errors, errors
     browser.close()

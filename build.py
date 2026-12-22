@@ -12,7 +12,7 @@ def read(name):
 font = b64encode((ROOT / "assets/Jersey10-Regular.ttf").read_bytes()).decode()
 css = read("src/style.css").replace("FONTDATA", font)
 page = read("src/page.html").replace("/* STYLE */", css)
-page = page.replace("/* GAME */", read("src/game.js"))
+page = page.replace("/* GAME */", read("src/bonuses.js") + "\n" + read("src/game.js"))
 page += "<!--\n" + read("assets/OFL.txt") + "-->\n"
 (ROOT / "index.html").write_text(page, encoding="utf-8")
 debug = page.replace('<html lang="fr">', '<html lang="fr" data-debug>')
