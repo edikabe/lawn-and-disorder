@@ -13,7 +13,7 @@ Ouvrir [index.html](index.html) dans un navigateur. Le jeu fonctionne hors ligne
 
 ## Tester l’équilibrage
 
-Ouvrir [debug.html](debug.html), cliquer sur Debug à l’accueil ou presser F2. Le mode debug ne modifie ni la progression ni le record. Choisir la campagne, le jour, le stock, les rangs et la graine. Le bouton « Voir la fin » ouvre directement le dénouement de la campagne sélectionnée.
+Ouvrir [debug.html](debug.html), cliquer sur Debug à l’accueil ou presser F2. Le mode debug ne modifie ni la progression ni le record. Choisir la campagne, le jour, le nombre de crottes ramassées, les rangs et la graine. Le bouton « Voir la fin » ouvre directement le dénouement de la campagne sélectionnée.
 
 - R relance le test avec ses paramètres de départ.
 - F2 revient aux réglages. « Accueil » recharge le jeu normal.

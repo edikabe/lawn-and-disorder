@@ -1737,9 +1737,9 @@ function shop() {
     heading,
     '<div class="summary">' +
       info +
-      '<strong><i></i> ' +
+      '<strong><i></i> Crottes ramassées ' +
       bank +
-      ' en stock</strong></div><div class="grid">' +
+      '</strong></div><div class="grid">' +
       rows +
       '</div><div class="hint">' +
       forecast() +
@@ -2188,7 +2188,7 @@ function update(dt) {
     day +
     '/12 · ' +
     (plus ? 'Os ' + found + '/' + quota() : sky.label) +
-    '   •   Stock ' +
+    '   •   Crottes ramassées ' +
     bank +
     '   •   Avalées ' +
     lost +
@@ -2336,7 +2336,7 @@ function debugMenu() {
     'Mode debug',
     '<p>Tests isolés · Ta sauvegarde et ton record restent intacts.</p><div class="selects"><label>Campagne<select id="mode"><option value="0">Normale</option><option value="1">New Game+</option></select></label><label>Jour<select id="stage">' +
       days +
-      '</select></label><label>Graine<input id="seed" type="number" min="1" max="999999"></label><label>Stock<input id="stock" type="number" min="0" max="99999"></label></div><div class="ranks">' +
+      '</select></label><label>Graine<input id="seed" type="number" min="1" max="999999"></label><label>Crottes ramassées<input id="stock" type="number" min="0" max="99999"></label></div><div class="ranks">' +
       fields +
       '</div><div class="presets"><button id="empty">À zéro</button><button id="maxed">Au maximum</button><button id="randomize">Nouvelle graine</button></div><p>R pour rejouer · F2 pour régler · Même graine, mêmes tirages</p><button id="exitDebug">Accueil</button><button id="seeEnd">Voir la fin</button>',
     'Tester le jour',
