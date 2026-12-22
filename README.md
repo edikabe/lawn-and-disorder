@@ -45,7 +45,7 @@ Après deux secondes, les mouches signalent une crotte qui traîne. Les chiens l
 
 ## Boutique
 
-L’arbre de compétences comporte quatre branches, Course, Collecte, PouikPouik et Pelouse. Les achats sont indépendants. Les compétences à venir restent masquées jusqu’à leur jour de déblocage. Le New Game+ conserve les rangs et ouvre toutes les branches dès le premier jour.
+L’arbre de compétences comporte quatre branches, Course, Collecte, PouikPouik et Pelouse. La Pelle aimantée apparaît après l’achat du premier rang de Pelle XXL. Les compétences à venir restent masquées jusqu’à leur jour de déblocage. Le New Game+ conserve les rangs et ouvre toutes les branches dès le premier jour.
 
 Une crotte ordinaire vaut 1. Un petit sac turquoise déjà rempli et noué rapporte 4 et disparaît après 3 secondes. Digby, Biscuit et le robot le laissent tranquille. Chaque achat augmente le prix du rang suivant. Les plafonds indiquent les rangs disponibles en campagne normale puis en New Game+.
 
@@ -53,6 +53,7 @@ Une crotte ordinaire vaut 1. Un petit sac turquoise déjà rempli et noué rappo
 | --- | ---: | ---: | --- |
 | Baskets turbo | 6 | 5 / 7 | +20 % de la vitesse de base par rang |
 | Pelle XXL | 5 | 5 / 7 | +10 pixels de portée par rang, à partir de 19 |
+| Pelle aimantée | 60 | 1 / 1 | Les sacs, bonus et os d’or se ramassent dans le rayon de la Pelle XXL |
 | Super PouikPouik | 8 | 4 / 5 | −1 seconde par rang sur les 6 secondes d’attente après le réveil |
 | Aspire-crottes | 18 | 4 / 5 | Un robot qui se recharge en 7 secondes au rang 1, puis 1 seconde de moins par rang |
 | Crampons | 9 | 3 / 4 | Dès le jour 3, réduisent la glissade, la suppriment au rang 3 et ajoutent 15 % de vitesse sur sol mouillé au rang 4 |

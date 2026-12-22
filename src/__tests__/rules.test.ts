@@ -44,7 +44,7 @@ it('conserve les achats des versions à quatre à sept améliorations', () => {
     expect(readCampaign(raw, [2, 5])).toMatchObject({
       day: 7,
       bank: 31,
-      levels: [2, 1, 2, 1, 0, 0, 0, 0],
+      levels: [2, 1, 2, 1, 0, 0, 0, 0, 0],
       rewardDays: [2, 5],
     })
   }
@@ -53,7 +53,7 @@ it('vérifie les rangs selon la campagne et préserve le calendrier', () => {
   const data = {
     bank: 20,
     day: 12,
-    levels: [6, 0, 0, 0, 0, 0, 4, 3],
+    levels: [6, 0, 0, 0, 0, 0, 4, 3, 0],
     rewardDays: [3, 6, 9, 12],
   }
   expect(readCampaign(JSON.stringify(data), [])).toBeNull()

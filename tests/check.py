@@ -91,7 +91,7 @@ with sync_playwright() as pw:
     assert run('state') == 'config'
     run("""muted=true;$('#mode').value=1;$('#mode').onchange()
     $('#stage').value=7;$('#maxed').click();$('#go').click()""")
-    assert run('[day,pack.length,levels]') == [7, 2, [7, 7, 5, 5, 4, 3, 4, 3]]
+    assert run('[day,pack.length,levels]') == [7, 2, [7, 7, 5, 5, 4, 3, 4, 3, 1]]
     assert run("$('#effect').textContent.includes(rewardDays.join(', '))")
     assert run("Number.isFinite(spawnTime)===rewardDays.includes(day)")
     replay = '()=>{for(let i=0;i<80;i++)update(1/60);draw();return [rngState,cats,pack]}'
@@ -235,6 +235,20 @@ with sync_playwright() as pw:
     assert run('!bag && bank===4 && earned===0 && bonus===4')
     run('time=bagAt;distractions();time=bag.expires;distractions()')
     assert run('!bag && bank===4')
+    # The magnet follows the shovel radius, including the NG+ bones.
+    run("""bank=65;shop();$('[data-i="1"]').click()""")
+    assert run("bank===60 && levels[1]===1")
+    run("""$('[data-i="8"]').click()""")
+    assert run("bank===0 && levels[8]===1 && cap(8)===1")
+    run("""levels[8]=0;scheduled='coffee';spawnReward()
+        const spot=pos(w.x+35,w.y)
+        Object.assign(rare,spot);bag={...spot,expires:time+3};bones=[spot]
+        placed=3;levels[1]=2;missions();distractions();updateReward()""")
+    assert run("!!bag && !!rare && bones.length===1")
+    run("levels[8]=1;levels[1]=1;missions();distractions();updateReward()")
+    assert run("!!bag && !!rare && bones.length===1")
+    run("placed=3;levels[1]=2;missions();distractions();updateReward()")
+    assert run("!bag && !rare && !bones.length && bank===4 && coffeeUntil>time && found===1")
     # Verify a shop purchase, robot dialogue fallback and both heartbeats.
     run("""launch({...trial,day:2,bank:10,plus:false});shop()
         document.querySelector('[data-i="6"]').click()""")

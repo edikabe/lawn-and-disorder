@@ -230,6 +230,13 @@ function fetchBone() {
   speak('Va chercher !')
 }
 throwBtn.onclick = fetchBone
+function shovelRadius() {
+  return 19 + 10 * levels[1]
+}
+// Les objets gardent leur portée habituelle sans la Pelle aimantée.
+function objectRadius(base: number) {
+  return levels[8] && levels[1] ? shovelRadius() : base
+}
 function missions() {
   if (!plus) return
   if (placed < 3 && time >= [1, 8, 15][placed]) {
@@ -243,7 +250,7 @@ function missions() {
     beep(540, 950)
   }
   bones = bones.filter((o) => {
-    if (dist(w, o) > 25) return true
+    if (dist(w, o) > objectRadius(25)) return true
     found++
     ammo++
     beep(820, 1640)
@@ -683,7 +690,7 @@ function distractions() {
     say('Sac déjà plein ! +4', true)
   }
   if (bag && time >= bag.expires) bag = null
-  if (bag && dist(w, bag) < 23) {
+  if (bag && dist(w, bag) < objectRadius(23)) {
     bag = null
     alertUntil = until = 0
     bonus += 4
@@ -812,7 +819,7 @@ function updateReward() {
     rare = null
     return
   }
-  if (rare.kind === 'gold' || dist(w, rare) > 24) return
+  if (rare.kind === 'gold' || dist(w, rare) > objectRadius(24)) return
   if (scheduled === 'off') return
   const kind = rare.kind
   rare = null
@@ -957,7 +964,9 @@ function shop() {
           ? plusTitle
           : 'Chez Walter'
   const available = (i: number) =>
-    plus || day >= (i === 4 ? 3 : i === 7 ? gardeningDay : 1)
+    i === 8
+      ? levels[1] > 0
+      : plus || day >= (i === 4 ? 3 : i === 7 ? gardeningDay : 1)
   function card(i: number) {
     let [name, desc, , max] = items[i]
     max = cap(i)
@@ -1352,7 +1361,7 @@ function update(dt: number) {
     d.y = Math.max(98, Math.min(259, d.y - dir * gap))
   }
   for (const p of [...piles]) {
-    if (dist(w, p) < 19 + 10 * levels[1]) {
+    if (dist(w, p) < shovelRadius()) {
       collectPile(p)
       if (!p.kind) beep(660, 1220, 0.09, 0.055)
       piles.splice(piles.indexOf(p), 1)
@@ -1417,7 +1426,7 @@ function draw(extra = 0) {
   }
   if (levels[1]) {
     c.beginPath()
-    c.arc(w.x, w.y, 19 + 10 * levels[1], 0, Math.PI * 2)
+    c.arc(w.x, w.y, shovelRadius(), 0, Math.PI * 2)
     c.strokeStyle = '#ffffceaa'
     c.stroke()
   }
