@@ -108,6 +108,7 @@ with sync_playwright() as pw:
     run("""holes.push({x:100,y:150,born:-2,direction:1},{x:280,y:200,born:-2,direction:1});freeze=cool=0;piles=[{...pos(guest.x,guest.y),ready:0}]
     update(.01);cinema(1.7)""")
     assert run("state==='drama' && culprit===guest")
+    first_reaction = run("closeup.variant")
     p.keyboard.press('Space')
     assert run("state==='run' && freeze===2 && holes.length===2")
     run('for(let i=0;i<43;i++)update(.05)')
@@ -130,6 +131,7 @@ with sync_playwright() as pw:
     assert run("state==='run' && holes.length===3 && digging(d,time)")
     run('for(let i=0;i<16 && state==="run";i++)update(.05)')
     assert run("state==='drama' && holes.length===3")
+    assert run("closeup.variant") != first_reaction
     run('movieStep(3)')
     assert run('toy.hidden')
     assert run("state==='drama' && holes.length===4")

@@ -707,7 +707,7 @@ function price(i: number) {
   return upgradePrice(i, levels[i])
 }
 function cinema(t: number) {
-  drawCloseup(t, deadline, !!guest && culprit === guest, cool)
+  drawCloseup(t, deadline, !!guest && culprit === guest, cool, closeup.variant)
 }
 function hasFlies(p: Pile) {
   return attractsFlies(p, time)
@@ -1113,14 +1113,30 @@ function end(win: boolean) {
   shop()
 }
 // The garden clock stops at the final bite. Only a charged toy can interrupt it.
-let closeup: { elapsed: number; p: Pile; beat: number; paused: boolean }
+// Une rotation indépendante du hasard de la partie, même après un nouvel essai.
+const reactions = ['sniff', 'love', 'classic'] as const
+let nextReaction = 0
+let closeup: {
+  variant: (typeof reactions)[number]
+  elapsed: number
+  p: Pile
+  beat: number
+  paused: boolean
+}
 const deadline = 2.15
 function threaten(p: Pile) {
   state = 'drama'
   toy.classList.add('rescue')
 
   throwBtn.hidden = true
-  closeup = { elapsed: 0, p, beat: 0, paused: false }
+  closeup = {
+    variant: reactions[nextReaction],
+    elapsed: 0,
+    p,
+    beat: 0,
+    paused: false,
+  }
+  nextReaction = (nextReaction + 1) % reactions.length
   keys = {}
   $('nav').hidden = story.hidden = true
   toy.hidden = cool > 0
