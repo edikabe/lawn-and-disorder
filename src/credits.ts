@@ -20,7 +20,7 @@ const cards: [number, string[]][] = [
     ],
   ],
   [10, ['Son principal adversaire mesure', 'vingt centimètres au garrot.']],
-  [13.6, ['Et mange du caca.']],
+  [13.6, ['Et raffole des crottes de chat.']],
   [16.4, ['Voici son histoire.']],
 ]
 export const silenceAt = 18.6
