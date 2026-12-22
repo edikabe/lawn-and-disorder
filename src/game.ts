@@ -338,10 +338,11 @@ function podium(t: number) {
       if (colors[row[j]]) r(222 + j * 4, y + i * 4, 4, 4, colors[row[j]])
   }
 }
+const plusTitle = 'New Game+ · Double peine'
 function briefing() {
   dialog(
-    'New Game+ · Le voisin part en vacances',
-    '<p>« Tu peux garder Biscuit ? Il mange de tout. » Les trous des deux chiens se cumulent. Tu gardes tes achats et débloques de nouveaux rangs.</p><p>Récupère 2 os sur 3 par jour et les 3 en finale. B lance un os. Comme le PouikPouik, il distrait les deux chiens !</p><button id="back">Retour au podium</button>',
+    plusTitle,
+    '<p>Le voisin part en vacances. « Tu peux garder Biscuit ? Il mange de tout. » Les trous des deux chiens se cumulent. Tu gardes tes achats et débloques de nouveaux rangs.</p><p>Récupère 2 os sur 3 par jour et les 3 en finale. B lance un os. Comme le PouikPouik, il distrait les deux chiens !</p><button id="back">Retour au podium</button>',
     'Commencer le jour 1',
     () => {
       plus = true
@@ -456,7 +457,9 @@ function opening() {
   )
 }
 function drawOpening(t: number) {
-  garden(true, t)
+  // La boîte de dialogue occupe le bas du jardin. Remonter la clôture
+  // pour que les quatre silhouettes (trou compris) restent sur le gazon.
+  garden(true, t, 1, weather(1), 102)
   c.save()
   c.translate(0, -12)
   const dash = Math.min(1, Math.max(0, (t - 1.4) / 1.2))
@@ -476,9 +479,10 @@ function drawOpening(t: number) {
   if (t >= 0.6 && age < 0) coverPile({ x: 300, y: 153 }, t - 0.6, 1)
   sprite(
     scratchFrame(age),
-    164 +
-      Math.round(105 * dash) +
-      Math.round(88 * Math.max(0, Math.min(1, (age - scratchTime) * 2))),
+    186 +
+      Math.round(
+        83 * dash - 69 * Math.max(0, Math.min(1, (age - scratchTime) * 2)),
+      ),
     155,
     3,
     1,
@@ -891,7 +895,7 @@ function shop() {
           ? `Jour ${day - 1} réussi !`
           : 'Le trou de trop !'
         : plus
-          ? 'New Game+'
+          ? plusTitle
           : 'Chez Walter'
   const available = (i: number) =>
     plus || day >= (i === 4 ? 3 : i === 7 ? gardeningDay : 1)

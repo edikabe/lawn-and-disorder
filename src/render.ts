@@ -207,10 +207,16 @@ function apocalypse(t: number) {
   r(0, 270, 480, 30, '#361729')
 }
 
-function garden(menu: boolean, t: number, day = 1, sky = weather(day)) {
+function garden(
+  menu: boolean,
+  t: number,
+  day = 1,
+  sky = weather(day),
+  fenceY = menu ? 151 : 58,
+) {
   if (!menu && sky.apocalypse) return apocalypse(t)
   seed = menu ? 51 : 51 + day * 71
-  const h = menu ? 151 : 58
+  const h = fenceY
   const g = c.createLinearGradient(0, 0, 0, h)
   const tone = menu ? 0 : sky.type
   g.addColorStop(0, ['#50baf4', '#935391', '#6e849f', '#474865'][tone])

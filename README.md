@@ -19,7 +19,7 @@ Les répliques de Walter durent 3,6 secondes. L’Aspire-crottes commente sa pri
 - Clic ou toucher pour déplacer Walter. Les flèches et ZQSD fonctionnent aussi.
 - Espace pour attirer le regard des chiens pendant deux secondes au départ. Un cœur rouge bat au-dessus de chaque teckel pendant le PouikPouik. Les chiens oublient les crottes ciblées, qui ne dégagent plus de vapeur. Walter peut toujours les ramasser. Si le jouet est chargé, on peut encore intervenir pendant le gros plan de la dernière crotte.
 - Échap pour mettre en pause ou reprendre.
-- En New Game+, le voisin confie Biscuit à Walter. Les deux chiens partagent la même limite de trous. Récupérer deux os sur trois, puis les trois au jour 12. B lance un os pour distraire les deux chiens. L’os compte toujours pour l’objectif.
+- En New Game+ (*Double peine*), le voisin confie Biscuit à Walter. Les deux chiens partagent la même limite de trous. Récupérer deux os sur trois, puis les trois au jour 12. B lance un os pour distraire les deux chiens. L’os compte toujours pour l’objectif.
 
 ## Lire la pelouse
 

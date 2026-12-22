@@ -52,8 +52,11 @@ with sync_playwright() as pw:
     assert run('weather(7).rain && weather(12).apocalypse && !weather(12).rain')
     run("day=12;start();draw();time=24.99;update(.02);podium(1)")
     assert run("state==='ending' && finished && !plus")
-    run("$('#go').click();$('#go').click()")
+    run("$('#go').click()")
+    assert run("$('h2').textContent==='New Game+ · Double peine'")
+    run("$('#go').click()")
     assert run("plus && day===1 && state==='shop'")
+    assert run("$('h2').textContent==='New Game+ · Double peine'")
     original = run('localStorage.winstonGarden')
     p.goto('http://game.test/debug.html')
     assert run('state') == 'config'
