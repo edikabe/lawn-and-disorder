@@ -2578,7 +2578,7 @@ function playProut(ac2, quiet = false) {
   const source = ac2.createBufferSource();
   source.buffer = buffers[voice++ % buffers.length];
   const gain2 = ac2.createGain();
-  gain2.gain.value = (quiet ? 0.45 : 1) * (ac2.currentTime - last$1 < 0.3 ? 0.55 : 1);
+  gain2.gain.value = 0.5 * (quiet ? 0.45 : 1) * (ac2.currentTime - last$1 < 0.3 ? 0.55 : 1);
   last$1 = ac2.currentTime;
   source.connect(gain2).connect(ac2.destination);
   source.start();
