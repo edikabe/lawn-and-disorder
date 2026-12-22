@@ -8,7 +8,7 @@ Ouvrir [index.html](index.html) dans un navigateur. Le jeu fonctionne hors ligne
 
 ## Jouer
 
-Le générique de 22 secondes se passe avec le bouton à l’écran, Échap, Entrée ou Espace. Le prologue animé présente Walter, Félix et Digby. Le bouton « Jour 1 · Au jardin ! » lance la partie immédiatement. Avec une sauvegarde, « Suite » reprend directement la partie et « Revoir l’intro » rejoue la scène sans perdre la progression.
+Le générique de 22 secondes se passe avec le bouton à l’écran, Échap, Entrée ou Espace. Le prologue animé présente Walter, Félix et Digby. Le bouton « Jour 1 · Au jardin ! » lance la partie immédiatement. Avec une sauvegarde, « Continuer » ouvre la boutique du jour sauvegardé et « Revoir l’intro » rejoue la scène sans perdre la progression.
 
 Chaque journée dure **25 secondes**. Les chats recouvrent leurs crottes de terre. Repère le sommet qui dépasse et ramasse-les avant que Digby les déterre pour les manger. Chaque trou dans la pelouse coûte un cœur à Walter. Le coupable gratte pendant 0,72 seconde et laisse un trou jusqu’au soir, sauf si Walter le répare. Ces trous ne bloquent pas les déplacements. En New Game+, l’autre teckel continue sa course. Dans les six dernières secondes, les chiens accélèrent de 32 %. Après une défaite, tu peux dépenser tes gains et retenter le même jour. En haut, le panneau indique le jour et la météo, le réveil compte les secondes et la cagnotte affiche le solde disponible en boutique. Le bilan compte uniquement les trous encore visibles. Le cercle autour du canard indique la recharge du PouikPouik.
 
@@ -18,7 +18,8 @@ Les répliques de Walter durent 3,6 secondes. L’Aspire-crottes commente sa pri
 
 - Clic ou toucher pour déplacer Walter. Les flèches et ZQSD fonctionnent aussi.
 - Espace pour attirer le regard des chiens pendant deux secondes au départ. Un cœur rouge bat au-dessus de chaque teckel pendant le PouikPouik. Les chiens oublient les crottes ciblées, qui ne dégagent plus de vapeur. Walter peut toujours les ramasser. Si le jouet est chargé, on peut encore intervenir pendant le gros plan de la dernière crotte.
-- Échap pour mettre en pause ou reprendre.
+- Échap ou le bouton pause pour reprendre, revenir au menu principal ou démarrer une nouvelle partie. « Continuer » reprend la manche en pause tant que la page reste ouverte. Après rechargement, la partie reprend au dernier jour sauvegardé. Une nouvelle partie demande confirmation et conserve le record.
+- Dans la boutique, « Retour au menu » ou Échap ferme l’écran sans lancer la journée. Les achats sont sauvegardés dès leur validation. En debug, le retour au menu quitte l’essai isolé.
 - En New Game+ (*Double peine*), le voisin confie Biscuit à Walter. Les deux chiens partagent la même limite de trous. Récupérer deux os sur trois, puis les trois au jour 12. B lance un os pour distraire les deux chiens. L’os compte toujours pour l’objectif.
 
 ## Lire la pelouse

@@ -9,14 +9,18 @@
     <div id="home">
       <button id="debug">Debug · F2</button>
       <h1>LAWN &amp;<span>DISORDER</span></h1><div id="subtitle">Le Trou de Trop</div>
+      <button id="prologue" hidden>Revoir l’intro</button>
+      <div id="choices">
       <button class="primary" id="play">
         <svg viewBox="0 0 12 12">
           <path
             fill="currentColor"
             d="M1 0h2v1h2v1h2v1h2v1h2v4H9v1H7v1H5v1H3v1H1Z"
           /></svg
-        >JOUER
+        ><span id="playLabel">Nouvelle partie</span>
       </button>
+      <button id="newGame" hidden>Nouvelle partie</button>
+      </div>
     </div>
     <button id="skip" hidden>Passer le générique ▸</button>
     <nav>
@@ -183,11 +187,35 @@ h1 span {
   min-height: 38px;
   box-shadow: none;
 }
-#play {
+#choices {
+  display: flex;
+  align-items: stretch;
+  gap: 1.6cqw;
+  white-space: nowrap;
   position: absolute;
-  bottom: 6cqw;
+  bottom: 5.2cqw;
   left: 50%;
   translate: -50% 0;
+}
+#play,
+#newGame {
+  margin: 0;
+  font-size: 4cqw;
+  min-height: 7.8cqw;
+}
+#newGame,
+#cancel,
+#pauseNew,
+#menuButton {
+  padding: 0.8cqw 1.7cqw;
+  border-radius: 1cqw;
+}
+#cancel,
+#pauseNew,
+#menuButton {
+  display: inline-flex;
+  margin: 0.25cqw 0.65cqw 1.6cqw;
+  font-size: 3.2cqw;
 }
 #panel {
   background: #24203880;
@@ -714,6 +742,7 @@ main:has(#panel.shop:not([hidden])) #debugBar {
 
 /* Chaque branche défile indépendamment si son catalogue grandit. */
 .shop article {
+  position: relative;
   width: 92%;
   padding: 0.55cqw 2cqw 1cqw;
 }
@@ -822,6 +851,22 @@ main:has(#panel.shop:not([hidden])) #debugBar {
 }
 #debugBar:not([hidden]) ~ #panel.shop article {
   margin-top: 3cqw;
+}
+
+#closeShop {
+  position: absolute;
+  top: 0.45cqw;
+  left: 1.6cqw;
+  font-size: 2.55cqw;
+  min-height: 4cqw;
+  padding: 0.15cqw 1cqw 0.45cqw;
+}
+@media (pointer: coarse) {
+  #closeShop::before {
+    content: "";
+    position: absolute;
+    inset: -1.6cqw -1cqw;
+  }
 }
 </style>
 <script>"use strict";
@@ -2953,16 +2998,69 @@ try {
   if (campaign) ({ day, bank, levels, plus, rewardDays, finished } = campaign);
 } catch {
 }
-const hasSave = plus || day > 1 || bank || levels.some(Boolean);
-const playLabel = $("#play").lastChild;
-if (hasSave && playLabel) playLabel.textContent = "SUITE";
+let suspended = false;
+function canContinue() {
+  return suspended || plus || finished || day > 1 || bank > 0 || levels.some(Boolean);
+}
+function mainMenu() {
+  state = "menu";
+  panel.hidden = story.hidden = toy.hidden = throwBtn.hidden = $("#debugBar").hidden = true;
+  panel.className = "";
+  $("main").classList.remove("playing", "ng");
+  home.hidden = $("nav").hidden = false;
+  $("#help").textContent = "?";
+  $("#help").ariaLabel = "Règles du jeu";
+  $("#playLabel").textContent = canContinue() ? "Continuer" : "Nouvelle partie";
+  $("#newGame").hidden = $("#prologue").hidden = !canContinue();
+  record();
+  title(0);
+}
+function continueGame() {
+  if (!suspended) {
+    shop();
+    return;
+  }
+  suspended = false;
+  enterGarden();
+  draw();
+}
+function newGame() {
+  mainMenu();
+  suspended = false;
+  time = bonus = earned = extraPay = 0;
+  holes.length = 0;
+  repair = null;
+  day = 1;
+  bank = 0;
+  levels = items.map(() => 0);
+  plus = finished = cleared = false;
+  rewardDays = rewardCalendar();
+  save();
+  beginCredits();
+}
+function confirmNewGame() {
+  dialog(
+    "Nouvelle partie ?",
+    `<p>Tu vas recommencer au jour 1 et perdre ta progression du jour ${day}, tes crottes et tes améliorations. Ton record sera conservé.</p>`,
+    "Recommencer",
+    newGame
+  );
+  secondaryAction("cancel", "Annuler", state === "pause" ? showPause : mainMenu);
+}
+function secondaryAction(id, label2, fn) {
+  const button2 = document.createElement("button");
+  button2.id = id;
+  button2.textContent = label2;
+  button2.onclick = fn;
+  $("section").append(button2);
+}
 function intro() {
   beep(330, 660);
   dialog(
     "12 jours pour un trophée",
     "<p>Walter vise la Pelouse d’or. Les chats peuvent feinter ! Les mouches attirent les chiens vers les vieilles crottes.</p><p>Clique sur les crottes ou utilise les flèches pour les ramasser. Espace ou « PouikPouik ! » distrait Digby.</p><p>Tiens 25 secondes. Au départ, Walter craque au troisième trou. Un sac de graines en rebouche un. Guette les bonus violets !</p>",
-    hasSave ? `Boutique · Jour ${day}` : "Jour 1 · Au jardin !",
-    hasSave ? shop : start
+    "Retour au menu",
+    mainMenu
   );
 }
 let creditsTime = 0;
@@ -3006,11 +3104,11 @@ function opening() {
   dialog(
     "Le barbecue de Walter",
     "<p>Depuis 11 ans, Walter finit deuxième à la Pelouse d’or. Derrière le gazon en plastique du voisin. Dans 12 jours, le jury vient déjeuner ici !</p><p>Félix enterre ses crottes. Digby en raffole ! Pour les manger, il arrache le gazon à coups de pattes. Au troisième trou, Walter craque.</p><p>Ramasse les crottes avant lui ou distrais-le avec le PouikPouik (Espace).</p>",
-    hasSave ? "Continuer la partie" : "Jour 1 · Au jardin !",
+    canContinue() ? "Continuer la partie" : "Jour 1 · Au jardin !",
     () => {
       panel.classList.remove("finale");
       $("nav").hidden = false;
-      if (hasSave) shop();
+      if (canContinue()) continueGame();
       else start();
     }
   );
@@ -3055,26 +3153,32 @@ function drawOpening(t) {
   );
   c.restore();
 }
-if (hasSave) {
-  const replay = document.createElement("button");
-  replay.id = "prologue";
-  replay.textContent = "Revoir l’intro";
-  replay.onclick = beginCredits;
-  home.append(replay);
-}
-$("#play").onclick = hasSave ? () => shop() : beginCredits;
+$("#prologue").onclick = beginCredits;
+$("#play").onclick = () => canContinue() ? continueGame() : beginCredits();
+$("#newGame").onclick = confirmNewGame;
 $("#help").onclick = () => {
   if (state === "menu") intro();
-  else if (state === "run") {
-    state = "pause";
-    dialog(
-      "Pause pipi",
-      "<p>Jour " + day + " · " + earned + " crottes ramassées aujourd’hui</p><p>Clique ou utilise les flèches ou ZQSD. Le PouikPouik (Espace) attire les regards pendant " + secondsLabel(squeakDuration(levels[6])) + ". Prochaine utilisation après " + secondsLabel(squeakCycle(levels)) + ".</p><p>Les chiens oublient leurs cibles. Les crottes sans vapeur restent à ramasser, sans danger.</p>",
-      "Reprendre",
-      () => state = "run"
-    );
-  }
+  else if (state === "run") showPause();
 };
+function returnToMenu() {
+  if (testing) {
+    location.replace(`${location.href.split(/[?#]/)[0]}?debug=0`);
+    return;
+  }
+  suspended = state === "pause";
+  mainMenu();
+}
+function showPause() {
+  state = "pause";
+  dialog(
+    "Pause pipi",
+    `<p>Jour ${day} · ${Math.ceil(duration - time)} s restantes · ${earned} ramassée${earned === 1 ? "" : "s"}</p><p>Touche la pelouse ou utilise les flèches ou ZQSD. Le PouikPouik (Espace) distrait les chiens pendant ${secondsLabel(squeakDuration(levels[6]))}. Recharge en ${secondsLabel(squeakCycle(levels))}.</p><p>Les crottes sans vapeur ne tentent plus les chiens.</p>`,
+    "Reprendre",
+    () => state = "run"
+  );
+  secondaryAction("menuButton", "Menu principal", returnToMenu);
+  if (!testing) secondaryAction("pauseNew", "Nouvelle partie", confirmNewGame);
+}
 let dialogue = new Dialogue(day);
 function speak(text) {
   dialogue.speak(text, time);
@@ -3289,27 +3393,30 @@ function updateReward() {
     say("Gains ×2 si tu gagnes !");
   }
 }
+function enterGarden() {
+  state = "run";
+  $("main").classList.add("playing");
+  $("main").classList.toggle("ng", plus);
+  throwBtn.hidden = !plus;
+  home.hidden = true;
+  story.hidden = toy.hidden = false;
+  $("#help").textContent = "II";
+  $("#help").ariaLabel = "Pause";
+}
 function start() {
   if (trial) {
     rngState = trial.seed;
     accum = 0;
   }
-  $("main").classList.toggle("ng", plus);
   bones = [];
   placed = found = ammo = 0;
   lure = null;
-  throwBtn.hidden = !plus;
   panel.classList.remove("shop");
   beep(440, 1e3);
-  state = "run";
-  $("main").classList.add("playing");
+  enterGarden();
   dialogue = new Dialogue(day);
   alertUntil = until = 0;
   resetHud(bank);
-  home.hidden = true;
-  story.hidden = toy.hidden = false;
-  $("#help").textContent = "II";
-  $("#help").ariaLabel = "Pause";
   stats = difficulty(day, plus);
   sky = weather(day);
   w = { ...pos(215, 183), vx: 0, vy: 0 };
@@ -3376,13 +3483,9 @@ function shop() {
   state = "shop";
   $("main").classList.remove("playing");
   story.hidden = toy.hidden = true;
-  if (!home.hidden) {
-    score.textContent = `Jour ${cleared ? day - 1 : day} · Record ${best}`;
-  } else {
-    title(0);
-    home.hidden = true;
-    record();
-  }
+  home.hidden = true;
+  title(0);
+  record();
   panel.classList.add("shop");
   const damage = holes.length;
   const heading = plus && !cleared && holes.length < holeLimit() && time >= duration && found < quota() ? "Il manque des os !" : cleared || earned || damage ? cleared ? `Jour ${day - 1} réussi !` : "Le trou de trop !" : plus ? plusTitle : "Chez Walter";
@@ -3425,6 +3528,7 @@ function shop() {
     (plus ? "NG+ · " : "") + (!cleared && time >= duration || !cleared && holes.length ? "Retenter" : "Jouer") + " · Jour " + day + "/12",
     start
   );
+  secondaryAction("closeShop", "‹ Retour au menu", returnToMenu);
   document.querySelectorAll(".item").forEach((btn) => {
     const i = Number(btn.dataset.i);
     const ctx = context2D(required("canvas", btn));
@@ -3584,6 +3688,16 @@ window.onkeydown = (e) => {
     return;
   }
   if (a === "escape") {
+    if (e.repeat) return;
+    if (state === "shop") {
+      returnToMenu();
+      return;
+    }
+    if (state === "pause" && document.querySelector("#cancel")) {
+      showPause();
+      return;
+    }
+    if (state === "menu" && !panel.hidden) mainMenu();
     if (state === "run") $("#help").click();
     else if (state === "pause") $("#go").click();
   }
@@ -3895,6 +4009,7 @@ $("#debug").onclick = $("#configure").onclick = debugMenu;
 $("#retry").onclick = () => trial && launch(trial);
 if (params.get("debug") === "1" || params.get("debug") !== "0" && document.documentElement.hasAttribute("data-debug"))
   debugMenu();
+else mainMenu();
 let last = 0;
 function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1e3);

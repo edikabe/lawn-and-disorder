@@ -385,16 +385,78 @@ try {
 } catch {
   /* Le navigateur peut interdire le stockage local. */
 }
-const hasSave = plus || day > 1 || bank || levels.some(Boolean)
-const playLabel = $('#play').lastChild
-if (hasSave && playLabel) playLabel.textContent = 'SUITE'
+// Le menu suspend la simulation en mémoire. Seul un rechargement de page
+// nécessite de revenir au dernier point de sauvegarde de la campagne.
+let suspended = false
+function canContinue() {
+  return (
+    suspended || plus || finished || day > 1 || bank > 0 || levels.some(Boolean)
+  )
+}
+function mainMenu() {
+  state = 'menu'
+  panel.hidden =
+    story.hidden =
+    toy.hidden =
+    throwBtn.hidden =
+    $('#debugBar').hidden =
+      true
+  panel.className = ''
+  $('main').classList.remove('playing', 'ng')
+  home.hidden = $('nav').hidden = false
+  $('#help').textContent = '?'
+  $('#help').ariaLabel = 'Règles du jeu'
+  $('#playLabel').textContent = canContinue() ? 'Continuer' : 'Nouvelle partie'
+  $('#newGame').hidden = $('#prologue').hidden = !canContinue()
+  record()
+  title(0)
+}
+function continueGame() {
+  if (!suspended) {
+    shop()
+    return
+  }
+  suspended = false
+  enterGarden()
+  draw()
+}
+function newGame() {
+  mainMenu()
+  suspended = false
+  time = bonus = earned = extraPay = 0
+  holes.length = 0
+  repair = null
+  day = 1
+  bank = 0
+  levels = items.map(() => 0)
+  plus = finished = cleared = false
+  rewardDays = rewardCalendar()
+  save()
+  beginCredits()
+}
+function confirmNewGame() {
+  dialog(
+    'Nouvelle partie ?',
+    `<p>Tu vas recommencer au jour 1 et perdre ta progression du jour ${day}, tes crottes et tes améliorations. Ton record sera conservé.</p>`,
+    'Recommencer',
+    newGame,
+  )
+  secondaryAction('cancel', 'Annuler', state === 'pause' ? showPause : mainMenu)
+}
+function secondaryAction(id: string, label: string, fn: () => void) {
+  const button = document.createElement('button')
+  button.id = id
+  button.textContent = label
+  button.onclick = fn
+  $('section').append(button)
+}
 function intro() {
   beep(330, 660)
   dialog(
     '12 jours pour un trophée',
     '<p>Walter vise la Pelouse d’or. Les chats peuvent feinter ! Les mouches attirent les chiens vers les vieilles crottes.</p><p>Clique sur les crottes ou utilise les flèches pour les ramasser. Espace ou « PouikPouik ! » distrait Digby.</p><p>Tiens 25 secondes. Au départ, Walter craque au troisième trou. Un sac de graines en rebouche un. Guette les bonus violets !</p>',
-    hasSave ? `Boutique · Jour ${day}` : 'Jour 1 · Au jardin !',
-    hasSave ? shop : start,
+    'Retour au menu',
+    mainMenu,
   )
 }
 // Le prologue utilise sa propre horloge et ne lance pas la première journée.
@@ -447,11 +509,11 @@ function opening() {
   dialog(
     'Le barbecue de Walter',
     '<p>Depuis 11 ans, Walter finit deuxième à la Pelouse d’or. Derrière le gazon en plastique du voisin. Dans 12 jours, le jury vient déjeuner ici !</p><p>Félix enterre ses crottes. Digby en raffole ! Pour les manger, il arrache le gazon à coups de pattes. Au troisième trou, Walter craque.</p><p>Ramasse les crottes avant lui ou distrais-le avec le PouikPouik (Espace).</p>',
-    hasSave ? 'Continuer la partie' : 'Jour 1 · Au jardin !',
+    canContinue() ? 'Continuer la partie' : 'Jour 1 · Au jardin !',
     () => {
       panel.classList.remove('finale')
       $('nav').hidden = false
-      if (hasSave) shop()
+      if (canContinue()) continueGame()
       else start()
     },
   )
@@ -503,33 +565,32 @@ function drawOpening(t: number) {
   )
   c.restore()
 }
-if (hasSave) {
-  const replay = document.createElement('button')
-  replay.id = 'prologue'
-  replay.textContent = 'Revoir l’intro'
-  replay.onclick = beginCredits
-  home.append(replay)
-}
-$('#play').onclick = hasSave ? () => shop() : beginCredits
+$('#prologue').onclick = beginCredits
+$('#play').onclick = () => (canContinue() ? continueGame() : beginCredits())
+$('#newGame').onclick = confirmNewGame
 $('#help').onclick = () => {
   if (state === 'menu') intro()
-  else if (state === 'run') {
-    state = 'pause'
-    dialog(
-      'Pause pipi',
-      '<p>Jour ' +
-        day +
-        ' · ' +
-        earned +
-        ' crottes ramassées aujourd’hui</p><p>Clique ou utilise les flèches ou ZQSD. Le PouikPouik (Espace) attire les regards pendant ' +
-        secondsLabel(squeakDuration(levels[6])) +
-        '. Prochaine utilisation après ' +
-        secondsLabel(squeakCycle(levels)) +
-        '.</p><p>Les chiens oublient leurs cibles. Les crottes sans vapeur restent à ramasser, sans danger.</p>',
-      'Reprendre',
-      () => (state = 'run'),
-    )
+  else if (state === 'run') showPause()
+}
+function returnToMenu() {
+  if (testing) {
+    // Quitter l'essai isolé sans toucher à la sauvegarde de la campagne.
+    location.replace(`${location.href.split(/[?#]/)[0]}?debug=0`)
+    return
   }
+  suspended = state === 'pause'
+  mainMenu()
+}
+function showPause() {
+  state = 'pause'
+  dialog(
+    'Pause pipi',
+    `<p>Jour ${day} · ${Math.ceil(duration - time)} s restantes · ${earned} ramassée${earned === 1 ? '' : 's'}</p><p>Touche la pelouse ou utilise les flèches ou ZQSD. Le PouikPouik (Espace) distrait les chiens pendant ${secondsLabel(squeakDuration(levels[6]))}. Recharge en ${secondsLabel(squeakCycle(levels))}.</p><p>Les crottes sans vapeur ne tentent plus les chiens.</p>`,
+    'Reprendre',
+    () => (state = 'run'),
+  )
+  secondaryAction('menuButton', 'Menu principal', returnToMenu)
+  if (!testing) secondaryAction('pauseNew', 'Nouvelle partie', confirmNewGame)
 }
 let dialogue = new Dialogue(day)
 function speak(text: string) {
@@ -777,27 +838,30 @@ function updateReward() {
   }
 }
 
+function enterGarden() {
+  state = 'run'
+  $('main').classList.add('playing')
+  $('main').classList.toggle('ng', plus)
+  throwBtn.hidden = !plus
+  home.hidden = true
+  story.hidden = toy.hidden = false
+  $('#help').textContent = 'II'
+  $('#help').ariaLabel = 'Pause'
+}
 function start() {
   if (trial) {
     rngState = trial.seed
     accum = 0
   }
-  $('main').classList.toggle('ng', plus)
   bones = []
   placed = found = ammo = 0
   lure = null
-  throwBtn.hidden = !plus
   panel.classList.remove('shop')
   beep(440, 1000)
-  state = 'run'
-  $('main').classList.add('playing')
+  enterGarden()
   dialogue = new Dialogue(day)
   alertUntil = until = 0
   resetHud(bank)
-  home.hidden = true
-  story.hidden = toy.hidden = false
-  $('#help').textContent = 'II'
-  $('#help').ariaLabel = 'Pause'
   stats = difficulty(day, plus)
   sky = weather(day)
   w = { ...pos(215, 183), vx: 0, vy: 0 }
@@ -874,13 +938,9 @@ function shop() {
   state = 'shop'
   $('main').classList.remove('playing')
   story.hidden = toy.hidden = true
-  if (!home.hidden) {
-    score.textContent = `Jour ${cleared ? day - 1 : day} · Record ${best}`
-  } else {
-    title(0)
-    home.hidden = true
-    record()
-  }
+  home.hidden = true
+  title(0)
+  record()
   panel.classList.add('shop')
   const damage = holes.length
   const heading =
@@ -1005,6 +1065,7 @@ function shop() {
       '/12',
     start,
   )
+  secondaryAction('closeShop', '‹ Retour au menu', returnToMenu)
   document.querySelectorAll<HTMLButtonElement>('.item').forEach((btn) => {
     const i = Number(btn.dataset.i)
     const ctx = context2D(required<HTMLCanvasElement>('canvas', btn))
@@ -1181,6 +1242,16 @@ window.onkeydown = (e) => {
     return
   }
   if (a === 'escape') {
+    if (e.repeat) return
+    if (state === 'shop') {
+      returnToMenu()
+      return
+    }
+    if (state === 'pause' && document.querySelector('#cancel')) {
+      showPause()
+      return
+    }
+    if (state === 'menu' && !panel.hidden) mainMenu()
     if (state === 'run') $('#help').click()
     else if (state === 'pause') $('#go').click()
   }
@@ -1548,6 +1619,7 @@ if (
     document.documentElement.hasAttribute('data-debug'))
 )
   debugMenu()
+else mainMenu()
 
 let last = 0
 function frame(t: number) {

@@ -24,6 +24,33 @@ with sync_playwright() as pw:
     run = p.evaluate
     p.goto('http://game.test/index.html')
     assert run('state') == 'menu'
+    # Pause keeps the live simulation. Closing the shop leaves the campaign intact.
+    run("muted=true;day=3;bank=36;best=19;save()")
+    p.reload()
+    run("muted=true;$('#play').click()")
+    assert run("state==='shop' && day===3 && bank===36")
+    run("$('#closeShop').click()")
+    assert run("state==='menu' && !home.hidden && panel.hidden")
+    run("""$('#play').click();document.querySelector('[data-i="0"]').click()""")
+    p.keyboard.press('Escape')
+    assert run("state==='menu' && levels[0]===1 && bank===30")
+    run("$('#play').click();$('#go').click();update(.04);squeak();draw()")
+    snapshot = run("JSON.stringify([w,pack,cats,time,cool,freeze,bank])")
+    p.keyboard.press('Escape')
+    run("$('#pauseNew').click()")
+    p.keyboard.press('Escape')
+    assert run("state==='pause' && !!document.querySelector('#menuButton')")
+    run("$('#menuButton').click();$('#newGame').click();$('#cancel').click()")
+    assert run("state==='menu' && suspended && !$('#play').hidden")
+    run("$('#play').click()")
+    assert run("state==='run' && !toy.hidden && home.hidden")
+    assert run("JSON.stringify([w,pack,cats,time,cool,freeze,bank])")==snapshot
+    run("$('#help').click();$('#menuButton').click();$('#newGame').click();$('#go').click()")
+    assert run("state==='credits' && day===1 && !plus && !bank && !levels.some(Boolean) && best===19")
+    run("$('#skip').click();$('#go').click()")
+    assert run("state==='run' && time===0 && !freeze && !holes.length")
+    p.reload()
+    assert run("!canContinue() && best===19")
     assert run('rewardCalendar(()=>0)') == [2, 4, 6, 8, 10, 12]
     assert run('rewardCalendar(()=>0.99)') == [3, 6, 9, 12]
     calendar = run('save();rewardDays')

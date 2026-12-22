@@ -142,11 +142,35 @@ h1 span {
   min-height: 38px;
   box-shadow: none;
 }
-#play {
+#choices {
+  display: flex;
+  align-items: stretch;
+  gap: 1.6cqw;
+  white-space: nowrap;
   position: absolute;
-  bottom: 6cqw;
+  bottom: 5.2cqw;
   left: 50%;
   translate: -50% 0;
+}
+#play,
+#newGame {
+  margin: 0;
+  font-size: 4cqw;
+  min-height: 7.8cqw;
+}
+#newGame,
+#cancel,
+#pauseNew,
+#menuButton {
+  padding: 0.8cqw 1.7cqw;
+  border-radius: 1cqw;
+}
+#cancel,
+#pauseNew,
+#menuButton {
+  display: inline-flex;
+  margin: 0.25cqw 0.65cqw 1.6cqw;
+  font-size: 3.2cqw;
 }
 #panel {
   background: #24203880;
@@ -673,6 +697,7 @@ main:has(#panel.shop:not([hidden])) #debugBar {
 
 /* Chaque branche défile indépendamment si son catalogue grandit. */
 .shop article {
+  position: relative;
   width: 92%;
   padding: 0.55cqw 2cqw 1cqw;
 }
@@ -781,4 +806,20 @@ main:has(#panel.shop:not([hidden])) #debugBar {
 }
 #debugBar:not([hidden]) ~ #panel.shop article {
   margin-top: 3cqw;
+}
+
+#closeShop {
+  position: absolute;
+  top: 0.45cqw;
+  left: 1.6cqw;
+  font-size: 2.55cqw;
+  min-height: 4cqw;
+  padding: 0.15cqw 1cqw 0.45cqw;
+}
+@media (pointer: coarse) {
+  #closeShop::before {
+    content: "";
+    position: absolute;
+    inset: -1.6cqw -1cqw;
+  }
 }
