@@ -1,4 +1,4 @@
-# Drop It, Winston!
+# Lawn & Disorder — Le Trou de Trop
 
 Walter a douze jours pour gagner la Pelouse d’or. Winston a repéré le buffet.
 
@@ -8,7 +8,7 @@ Ouvrir [index.html](index.html) dans un navigateur. Le jeu fonctionne hors ligne
 
 ## Jouer
 
-Le prologue animé présente Walter, Félix et Winston. Le bouton « Jour 1 · Au jardin ! » lance la partie immédiatement. Avec une sauvegarde, « Suite » reprend directement la partie et « Revoir l’intro » rejoue la scène sans perdre la progression.
+Le générique de 22 secondes se passe avec le bouton à l’écran, Échap, Entrée ou Espace. Le prologue animé présente Walter, Félix et Winston. Le bouton « Jour 1 · Au jardin ! » lance la partie immédiatement. Avec une sauvegarde, « Suite » reprend directement la partie et « Revoir l’intro » rejoue la scène sans perdre la progression.
 
 Chaque journée dure **25 secondes**. Les chats recouvrent leurs crottes de terre. Repère le sommet qui dépasse et ramasse-les avant que Winston les déterre pour les manger. Chaque trou dans la pelouse coûte un cœur à Walter. Le coupable gratte pendant 0,72 seconde et laisse un trou jusqu’au soir, sauf si Walter le répare. Ces trous ne bloquent pas les déplacements. En New Game+, l’autre teckel continue sa course. Dans les six dernières secondes, les chiens accélèrent de 32 %. Après une défaite, tu peux dépenser tes gains et retenter le même jour. En haut, le panneau indique le jour et la météo, le réveil compte les secondes et la cagnotte affiche le solde disponible en boutique. Le bilan compte uniquement les trous encore visibles. Le cercle autour du canard indique la recharge du PouikPouik.
 

@@ -1,4 +1,4 @@
-# Comment fonctionne Drop It, Winston!
+# Comment fonctionne Lawn & Disorder — Le Trou de Trop
 
 [Retour au guide du jeu](../README.md)
 
@@ -11,6 +11,7 @@ Le point d’entrée de développement est [src/index.html](../src/index.html). 
 | [model.ts](../src/model.ts) | Types des personnages, cibles, bonus et réglages de test |
 | [game.ts](../src/game.ts) | Boucle de jeu, transitions, entrées, boutique, événements sonores et coordination des systèmes |
 | [rules.ts](../src/rules.ts) | Difficulté, météo, prix et plafonds des améliorations |
+| [credits.ts](../src/credits.ts) | Cartons du générique, gros plan de Winston et musique originale synchronisée avec Web Audio |
 | [prout.ts](../src/prout.ts) | Cinq variantes sonores synthétisées en mémoire avec Web Audio, sans modifier les tirages de la partie |
 | [motion.ts](../src/motion.ts) | Distances, limites du jardin, mouvement de Walter et adhérence |
 | [cats.ts](../src/cats.ts) et [dogs.ts](../src/dogs.ts) | Trajectoires et comportements des chats, mouches, choix des cibles par les chiens |

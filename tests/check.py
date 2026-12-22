@@ -29,7 +29,9 @@ with sync_playwright() as pw:
     calendar = run('save();rewardDays')
     p.reload()
     assert run('rewardDays') == calendar
-    run("muted=true;$('#play').click();drawOpening(0);drawOpening(2.84);drawOpening(4)")
+    run("muted=true;$('#play').click();creditsStep(14);creditsStep(6)")
+    assert run("state==='credits' && !$('#skip').hidden")
+    run("creditsStep(2);drawOpening(0);drawOpening(2.84);drawOpening(4)")
     assert run("state==='opening' && home.hidden && !panel.hidden")
     run("$('#go').click();draw()")
     assert run("state==='run' && time===0 && !$('nav').hidden && panel.hidden")
@@ -254,7 +256,7 @@ with sync_playwright() as pw:
     phone.add_init_script('window.requestAnimationFrame = () => 0')
     phone.goto('http://game.test/index.html')
     mobile = phone.evaluate
-    mobile("muted=true;$('#play').click();drawOpening(3.6)")
+    mobile("muted=true;$('#play').click();$('#skip').click();drawOpening(3.6)")
     mobile("$('#go').click();plus=true;start();update(.01);draw()")
     for width,height in [(568,320),(667,375),(844,390),(915,412)]:
         phone.set_viewport_size({'width':width,'height':height})

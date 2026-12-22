@@ -3,12 +3,12 @@
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
-  /><title>Drop it, Winston!</title>
+  /><title>Lawn &amp; Disorder — Le Trou de Trop</title>
   <main>
     <canvas width="480" height="300"></canvas>
     <div id="home">
       <button id="debug">Debug · F2</button>
-      <h1>DROP IT,<span>WINSTON!</span></h1>
+      <h1>LAWN &amp;<span>DISORDER</span></h1><div id="subtitle">Le Trou de Trop</div>
       <button class="primary" id="play">
         <svg viewBox="0 0 12 12">
           <path
@@ -18,6 +18,7 @@
         >JOUER
       </button>
     </div>
+    <button id="skip" hidden>Passer le générique ▸</button>
     <nav>
       <div class="badge" id="score"></div>
       <button id="sound" aria-label="Couper le son"></button
@@ -128,7 +129,7 @@ svg {
   pointer-events: none;
 }
 h1 {
-  font-size: 12cqw;
+  font-size: 10cqw;
   line-height: 0.75;
   margin: 6.4cqw auto 0;
   transform: rotate(-4deg);
@@ -142,7 +143,7 @@ h1 {
 h1 span {
   display: block;
   color: #ffcf39;
-  font-size: 15.5cqw;
+  font-size: 13cqw;
   text-shadow:
     0 0.63cqw #ed7330,
     0 1.23cqw #392137,
@@ -159,6 +160,28 @@ h1 span {
   margin: auto;
   border-width: 0.43cqw;
   border-radius: 1cqw;
+}
+#subtitle {
+  display: inline-block;
+  position: relative;
+  transform: rotate(-4deg);
+  margin-top: 1.25cqw;
+  background: #822936;
+  color: #fff9dd;
+  font-size: 4.15cqw;
+  border: 0.44cqw solid #392137;
+  padding: 0.15cqw 2cqw 0.45cqw;
+  box-shadow: 0 0.55cqw #392137;
+}
+#skip {
+  position: absolute;
+  right: 2cqw;
+  bottom: 2cqw;
+  background: #23232e;
+  color: white;
+  font-size: clamp(14px, 2.7cqw, 26px);
+  min-height: 38px;
+  box-shadow: none;
 }
 #play {
   position: absolute;
@@ -802,6 +825,16 @@ main:has(#panel.shop:not([hidden])) #debugBar {
 }
 </style>
 <script>"use strict";
+function required(selector, root = document) {
+  const element = root.querySelector(selector);
+  if (!element) throw new Error(`Élément manquant ${selector}`);
+  return element;
+}
+function context2D(canvas2) {
+  const context = canvas2.getContext("2d");
+  if (!context) throw new Error("Canvas 2D indisponible");
+  return context;
+}
 const duration = 25;
 const items = [
   [
@@ -973,195 +1006,6 @@ function weather(n) {
 }
 function upgradePrice(i, rank) {
   return Math.ceil(items[i][2] * 1.65 ** rank);
-}
-const rewards = {
-  gold: ["Crotte dorée", "Vaut 10 crottes. Les chiens foncent dessus !"],
-  steak: [
-    "Entrecôte",
-    "Occupe les chiens pendant 5 secondes.",
-    [
-      "....XXXXX...",
-      "..XXwwwwwX..",
-      ".XwwrrrrrwX.",
-      "XwrrrwwrrwX.",
-      "XwrrwrrwrwX.",
-      "XwrrrwwrrrwX",
-      "XwwrrrwwrrwX",
-      ".XwwwwrrwwX.",
-      "..XXXXwwwX..",
-      "......XXX..."
-    ]
-  ],
-  coffee: [
-    "Café",
-    "Double la vitesse de Walter pendant 5 secondes.",
-    [
-      "..w..w..w...",
-      "...w..w..w..",
-      ".XXXXXXXX...",
-      ".XbbbbbbXXX.",
-      ".XwwwwwwXwX.",
-      ".XwwrrwwX.X.",
-      ".XwwrrwwXXX.",
-      "..XwwwwX....",
-      "XXXXXXXXXXX.",
-      ".XwwwwwwwX..",
-      "..XXXXXXX..."
-    ]
-  ],
-  magnet: [
-    "Aimant",
-    "Ramasse toutes les crottes présentes.",
-    [
-      "XXXX....XXXX",
-      "XwwX....XwwX",
-      "XXXX....XXXX",
-      "XrrX....XrrX",
-      "XrrX....XrrX",
-      "XrrX....XrrX",
-      "XrrX....XrrX",
-      ".XrrXXXXrrX.",
-      ".XrrrrrrrrX.",
-      "..XrrrrrrX..",
-      "...XXXXXX..."
-    ]
-  ],
-  seeds: [
-    "Sac de graines",
-    "Rebouche un trou et rend 1 cœur. En test, départ avec 1 trou.",
-    [
-      "..XXXXXXXX..",
-      "..XyyyyyyX..",
-      "...XaaaaX...",
-      "..XwwwwwwX..",
-      ".XwwwwwGGwX.",
-      ".XwGGwGGwwX.",
-      "XawwwwGwwwaX",
-      "XawwwGwwwwaX",
-      "XawwbbbwwwaX",
-      "XayyyyyyyyaX",
-      ".XaaaaaaaaX.",
-      "..XXXXXXXX.."
-    ]
-  ],
-  gem: [
-    "Diamant",
-    "Double les gains du jour en cas de victoire.",
-    [
-      "..XXXXXXXX..",
-      ".XwllwlllgX.",
-      "XwllwllwllgX",
-      "XllllllllllX",
-      ".XgglllgggX.",
-      "..XglllggX..",
-      "...XgllgX...",
-      "....XggX....",
-      ".....XX....."
-    ]
-  ]
-};
-function rewardCalendar(random = Math.random) {
-  const days = [];
-  let next = 0;
-  while (true) {
-    next += random() < 0.5 ? 2 : 3;
-    if (next > lastDay) return days;
-    days.push(next);
-  }
-}
-function debugCalendar(seed2, plus2) {
-  let value = seed2 + (plus2 ? 1e6 : 0);
-  return rewardCalendar(() => {
-    value = value * 16807 % 2147483647;
-    value = value * 16807 % 2147483647;
-    return value / 2147483647;
-  });
-}
-function required(selector, root = document) {
-  const element = root.querySelector(selector);
-  if (!element) throw new Error(`Élément manquant ${selector}`);
-  return element;
-}
-function context2D(canvas2) {
-  const context = canvas2.getContext("2d");
-  if (!context) throw new Error("Canvas 2D indisponible");
-  return context;
-}
-const field = (s) => required(s);
-function debugForm(config, dialog2, launch2, showEnding) {
-  const $2 = (s) => required(s);
-  const days = Array.from(
-    { length: lastDay },
-    (_, i) => '<option value="' + (i + 1) + '">' + (i + 1) + " · " + weather(i + 1).label + "</option>"
-  ).join("");
-  const fields = items.map(([name], i) => `<label>${name}<select id="rank${i}"></select></label>`).join("");
-  dialog2(
-    "Mode debug",
-    '<p>Tests isolés · Ta sauvegarde et ton record restent intacts.</p><div class="selects"><label>Campagne<select id="mode"><option value="0">Normale</option><option value="1">New Game+</option></select></label><label>Jour<select id="stage">' + days + '</select></label><label>Graine<input id="seed" type="number" min="1" max="999999"></label><label>Crottes ramassées<input id="stock" type="number" min="0" max="99999"></label></div><div class="ranks">' + fields + '</div><div class="bonusTest"><label>Bonus rare <select id="reward"><option value="auto">Automatique</option><option value="off">Désactivé</option></select></label><span id="effect"></span></div><div class="catTest"><label>Premier mouvement de Félix <select id="catMove"><option value="auto">Automatique</option><option value="fake">Feinte</option><option value="stealth">Cadeau furtif</option><option value="double">Double service</option><option value="sprint">Sprint de soulagement</option></select></label></div><div class="presets"><button id="empty">À zéro</button><button id="maxed">Au maximum</button><button id="randomize">Nouvelle graine</button></div><p>R pour rejouer · F2 pour régler · Même graine, mêmes tirages</p><button id="exitDebug">Accueil</button><button id="seeEnd">Voir la fin</button>',
-    "Tester le jour",
-    () => launch2(configure())
-  );
-  field("#catMove").value = config.catMove || "auto";
-  const selector = required("#reward");
-  for (const [key, [name]] of Object.entries(rewards))
-    selector.add(new Option(name, key));
-  selector.value = config.reward || "auto";
-  const refreshBonus = () => {
-    $2("#effect").textContent = rewards[selector.value]?.[1] || (selector.value === "off" ? "Aucun bonus rare." : "Jours " + debugCalendar(readSeed(), !!+field("#mode").value).join(", ") + ".");
-  };
-  field("#stage").value = String(config.day);
-  field("#mode").value = String(+config.plus);
-  field("#seed").value = String(config.seed);
-  field("#stock").value = String(config.bank);
-  refreshBonus();
-  selector.onchange = field("#seed").oninput = refreshBonus;
-  function ranks(values) {
-    items.forEach((item, i) => {
-      const max = item[3] + (+field("#mode").value ? extraRanks[i] : 0);
-      const select = field(`#rank${i}`);
-      select.innerHTML = Array.from(
-        { length: max + 1 },
-        (_, n) => `<option value="${n}">${n} / ${max}</option>`
-      ).join("");
-      select.value = String(Math.min(max, values[i]));
-    });
-  }
-  function readSeed() {
-    return Math.min(
-      999999,
-      Math.max(1, parseInt(field("#seed").value, 10) || 1)
-    );
-  }
-  function configure() {
-    return {
-      day: +field("#stage").value,
-      plus: !!+field("#mode").value,
-      seed: readSeed(),
-      catMove: field("#catMove").value,
-      reward: field("#reward").value,
-      bank: Math.min(
-        99999,
-        Math.max(0, parseInt(field("#stock").value, 10) || 0)
-      ),
-      levels: items.map((_, i) => +field(`#rank${i}`).value)
-    };
-  }
-  ranks(config.levels);
-  $2("#mode").onchange = () => {
-    ranks(configure().levels);
-    refreshBonus();
-  };
-  $2("#maxed").onclick = () => ranks(items.map(() => 99));
-  $2("#empty").onclick = () => ranks(items.map(() => 0));
-  $2("#randomize").onclick = () => {
-    field("#seed").value = String(1 + Math.floor(Math.random() * 999999));
-    refreshBonus();
-  };
-  $2("#exitDebug").onclick = () => location.replace(`${location.href.split(/[?#]/)[0]}?debug=0`);
-  $2("#seeEnd").onclick = () => {
-    launch2(configure());
-    showEnding();
-  };
 }
 const canvas = required("canvas");
 const c = context2D(canvas);
@@ -1768,6 +1612,293 @@ function drawCloseup(t, deadline2, blond, cool2) {
   }
   c.restore();
 }
+const cards = [
+  [
+    0,
+    [
+      "Dans le monde impitoyable",
+      "des concours de gazon,",
+      "les atteintes à la pelouse sont considérées",
+      "comme des crimes particulièrement odieux."
+    ]
+  ],
+  [
+    5.8,
+    [
+      "Depuis onze ans, Walter lutte",
+      "pour décrocher la prestigieuse",
+      "Pelouse d’or."
+    ]
+  ],
+  [10, ["Son principal adversaire mesure", "vingt centimètres au garrot."]],
+  [13.6, ["Et mange du caca."]],
+  [16.4, ["Voici son histoire."]]
+];
+const silenceAt = 18.6;
+const titleAt = 19.5;
+const creditsEnd = 22;
+function line(text, y, size, color = "#fffaf1") {
+  c.font = `${size}px J`;
+  c.fillStyle = color;
+  c.textAlign = "center";
+  c.fillText(text, 240, y, 432);
+}
+function suspect(t) {
+  const y = Math.round(134 + Math.sin(t * 4) * 2);
+  c.save();
+  c.beginPath();
+  c.rect(0, 0, 480, 191);
+  c.clip();
+  const light = c.createRadialGradient(239, 110, 4, 239, 110, 165);
+  light.addColorStop(0, "#ffd899");
+  light.addColorStop(0.64, "#945132");
+  light.addColorStop(1, "#07070b");
+  r(0, 0, 480, 191, light);
+  sprite(dog, 138, y + 129, 12);
+  const length = Math.round(32 + Math.sin(t * 9) * 5);
+  r(234, y - 3, 48, length + 9, "#090910");
+  r(246, y - 3, 24, length, "#ff6576");
+  r(256, y - 3, 4, 16, "#bf355a");
+  if (t > 14.45 && t < 14.59) r(234, y - 75, 36, 36, "#22222b");
+  c.restore();
+}
+function drawCredits(t) {
+  c.save();
+  r(0, 0, 480, 300, "#07070b");
+  if (t >= titleAt) {
+    line("LAWN &", 98, 63);
+    line("DISORDER", 166, 88, "#ffcb43");
+    r(91, 183, 298, 3, "#ce4535");
+    line("Le Trou de Trop", 224, 39);
+  } else if (t < silenceAt) {
+    const [start2, lines] = cards.filter(([at]) => at <= t).at(-1) ?? cards[0];
+    const portrait = start2 === 13.6;
+    if (portrait) suspect(t);
+    lines.forEach((text, i) => {
+      c.globalAlpha = Math.min(1, Math.max(0, (t - start2 - i * 0.27) * 3));
+      line(
+        text,
+        portrait ? 231 : 155 + (i - (lines.length - 1) / 2) * 31,
+        lines.length === 1 ? 35 : 25
+      );
+    });
+  }
+  c.restore();
+}
+function scoreCredits(ac2) {
+  const bus = ac2.createGain();
+  bus.connect(ac2.destination);
+  const tone = (at, hz, length, volume, hit = false) => {
+    const note = ac2.createOscillator(), level = ac2.createGain();
+    const start2 = ac2.currentTime + at;
+    note.type = hit ? "sine" : "triangle";
+    note.frequency.setValueAtTime(hz, start2);
+    if (hit) note.frequency.exponentialRampToValueAtTime(49, start2 + length);
+    level.gain.setValueAtTime(0, start2);
+    level.gain.linearRampToValueAtTime(volume, start2 + (hit ? 8e-3 : 0.28));
+    level.gain.exponentialRampToValueAtTime(1e-4, start2 + length);
+    note.connect(level).connect(bus);
+    note.start(start2);
+    note.stop(start2 + length);
+  };
+  for (const [at, root] of [
+    [0, 73.42],
+    [2.9, 65.41],
+    [5.8, 58.27],
+    [8, 55],
+    [10, 73.42],
+    [11.8, 82.41],
+    [16.4, 73.42]
+  ]) {
+    tone(at, root, 1.8, 0.075);
+    tone(at + 0.16, root * 2.4, 1.5, 0.026);
+    tone(at + 0.38, root * 3, 1.32, 0.022);
+  }
+  for (const at of [titleAt, titleAt + 0.38]) {
+    tone(at, 174, 0.65, 0.16, true);
+    tone(at, 390, 0.17, 0.045, true);
+  }
+  return () => bus.disconnect();
+}
+const rewards = {
+  gold: ["Crotte dorée", "Vaut 10 crottes. Les chiens foncent dessus !"],
+  steak: [
+    "Entrecôte",
+    "Occupe les chiens pendant 5 secondes.",
+    [
+      "....XXXXX...",
+      "..XXwwwwwX..",
+      ".XwwrrrrrwX.",
+      "XwrrrwwrrwX.",
+      "XwrrwrrwrwX.",
+      "XwrrrwwrrrwX",
+      "XwwrrrwwrrwX",
+      ".XwwwwrrwwX.",
+      "..XXXXwwwX..",
+      "......XXX..."
+    ]
+  ],
+  coffee: [
+    "Café",
+    "Double la vitesse de Walter pendant 5 secondes.",
+    [
+      "..w..w..w...",
+      "...w..w..w..",
+      ".XXXXXXXX...",
+      ".XbbbbbbXXX.",
+      ".XwwwwwwXwX.",
+      ".XwwrrwwX.X.",
+      ".XwwrrwwXXX.",
+      "..XwwwwX....",
+      "XXXXXXXXXXX.",
+      ".XwwwwwwwX..",
+      "..XXXXXXX..."
+    ]
+  ],
+  magnet: [
+    "Aimant",
+    "Ramasse toutes les crottes présentes.",
+    [
+      "XXXX....XXXX",
+      "XwwX....XwwX",
+      "XXXX....XXXX",
+      "XrrX....XrrX",
+      "XrrX....XrrX",
+      "XrrX....XrrX",
+      "XrrX....XrrX",
+      ".XrrXXXXrrX.",
+      ".XrrrrrrrrX.",
+      "..XrrrrrrX..",
+      "...XXXXXX..."
+    ]
+  ],
+  seeds: [
+    "Sac de graines",
+    "Rebouche un trou et rend 1 cœur. En test, départ avec 1 trou.",
+    [
+      "..XXXXXXXX..",
+      "..XyyyyyyX..",
+      "...XaaaaX...",
+      "..XwwwwwwX..",
+      ".XwwwwwGGwX.",
+      ".XwGGwGGwwX.",
+      "XawwwwGwwwaX",
+      "XawwwGwwwwaX",
+      "XawwbbbwwwaX",
+      "XayyyyyyyyaX",
+      ".XaaaaaaaaX.",
+      "..XXXXXXXX.."
+    ]
+  ],
+  gem: [
+    "Diamant",
+    "Double les gains du jour en cas de victoire.",
+    [
+      "..XXXXXXXX..",
+      ".XwllwlllgX.",
+      "XwllwllwllgX",
+      "XllllllllllX",
+      ".XgglllgggX.",
+      "..XglllggX..",
+      "...XgllgX...",
+      "....XggX....",
+      ".....XX....."
+    ]
+  ]
+};
+function rewardCalendar(random = Math.random) {
+  const days = [];
+  let next = 0;
+  while (true) {
+    next += random() < 0.5 ? 2 : 3;
+    if (next > lastDay) return days;
+    days.push(next);
+  }
+}
+function debugCalendar(seed2, plus2) {
+  let value = seed2 + (plus2 ? 1e6 : 0);
+  return rewardCalendar(() => {
+    value = value * 16807 % 2147483647;
+    value = value * 16807 % 2147483647;
+    return value / 2147483647;
+  });
+}
+const field = (s) => required(s);
+function debugForm(config, dialog2, launch2, showEnding) {
+  const $2 = (s) => required(s);
+  const days = Array.from(
+    { length: lastDay },
+    (_, i) => '<option value="' + (i + 1) + '">' + (i + 1) + " · " + weather(i + 1).label + "</option>"
+  ).join("");
+  const fields = items.map(([name], i) => `<label>${name}<select id="rank${i}"></select></label>`).join("");
+  dialog2(
+    "Mode debug",
+    '<p>Tests isolés · Ta sauvegarde et ton record restent intacts.</p><div class="selects"><label>Campagne<select id="mode"><option value="0">Normale</option><option value="1">New Game+</option></select></label><label>Jour<select id="stage">' + days + '</select></label><label>Graine<input id="seed" type="number" min="1" max="999999"></label><label>Crottes ramassées<input id="stock" type="number" min="0" max="99999"></label></div><div class="ranks">' + fields + '</div><div class="bonusTest"><label>Bonus rare <select id="reward"><option value="auto">Automatique</option><option value="off">Désactivé</option></select></label><span id="effect"></span></div><div class="catTest"><label>Premier mouvement de Félix <select id="catMove"><option value="auto">Automatique</option><option value="fake">Feinte</option><option value="stealth">Cadeau furtif</option><option value="double">Double service</option><option value="sprint">Sprint de soulagement</option></select></label></div><div class="presets"><button id="empty">À zéro</button><button id="maxed">Au maximum</button><button id="randomize">Nouvelle graine</button></div><p>R pour rejouer · F2 pour régler · Même graine, mêmes tirages</p><button id="exitDebug">Accueil</button><button id="seeEnd">Voir la fin</button>',
+    "Tester le jour",
+    () => launch2(configure())
+  );
+  field("#catMove").value = config.catMove || "auto";
+  const selector = required("#reward");
+  for (const [key, [name]] of Object.entries(rewards))
+    selector.add(new Option(name, key));
+  selector.value = config.reward || "auto";
+  const refreshBonus = () => {
+    $2("#effect").textContent = rewards[selector.value]?.[1] || (selector.value === "off" ? "Aucun bonus rare." : "Jours " + debugCalendar(readSeed(), !!+field("#mode").value).join(", ") + ".");
+  };
+  field("#stage").value = String(config.day);
+  field("#mode").value = String(+config.plus);
+  field("#seed").value = String(config.seed);
+  field("#stock").value = String(config.bank);
+  refreshBonus();
+  selector.onchange = field("#seed").oninput = refreshBonus;
+  function ranks(values) {
+    items.forEach((item, i) => {
+      const max = item[3] + (+field("#mode").value ? extraRanks[i] : 0);
+      const select = field(`#rank${i}`);
+      select.innerHTML = Array.from(
+        { length: max + 1 },
+        (_, n) => `<option value="${n}">${n} / ${max}</option>`
+      ).join("");
+      select.value = String(Math.min(max, values[i]));
+    });
+  }
+  function readSeed() {
+    return Math.min(
+      999999,
+      Math.max(1, parseInt(field("#seed").value, 10) || 1)
+    );
+  }
+  function configure() {
+    return {
+      day: +field("#stage").value,
+      plus: !!+field("#mode").value,
+      seed: readSeed(),
+      catMove: field("#catMove").value,
+      reward: field("#reward").value,
+      bank: Math.min(
+        99999,
+        Math.max(0, parseInt(field("#stock").value, 10) || 0)
+      ),
+      levels: items.map((_, i) => +field(`#rank${i}`).value)
+    };
+  }
+  ranks(config.levels);
+  $2("#mode").onchange = () => {
+    ranks(configure().levels);
+    refreshBonus();
+  };
+  $2("#maxed").onclick = () => ranks(items.map(() => 99));
+  $2("#empty").onclick = () => ranks(items.map(() => 0));
+  $2("#randomize").onclick = () => {
+    field("#seed").value = String(1 + Math.floor(Math.random() * 999999));
+    refreshBonus();
+  };
+  $2("#exitDebug").onclick = () => location.replace(`${location.href.split(/[?#]/)[0]}?debug=0`);
+  $2("#seeEnd").onclick = () => {
+    launch2(configure());
+    showEnding();
+  };
+}
 const scratchTime = 0.72;
 function digging(h, t) {
   return h.dugAt !== void 0 && t - h.dugAt < scratchTime;
@@ -1961,8 +2092,8 @@ function drawBag(bag2, time2) {
   if (!bag2) return;
   const x = bag2.x, y = bag2.y - 19 + Math.round(Math.sin(time2 * 7) * 2);
   oval(x, bag2.y, 15, 3, "#24443866");
-  for (const [row, line] of bagSprite.entries()) {
-    for (const [column, key] of [...line].entries()) {
+  for (const [row, line2] of bagSprite.entries()) {
+    for (const [column, key] of [...line2].entries()) {
       if (bagColors[key])
         r(x - 17 + column * 2, y - 18 + row * 2, 2, 2, bagColors[key]);
     }
@@ -2117,11 +2248,11 @@ class Dialogue {
   current = null;
   next = null;
   index = 0;
-  show(line, time2) {
+  show(line2, time2) {
     this.current = {
-      voice: line.voice,
-      text: line.text,
-      end: time2 + (line.voice === "Walter" ? 3.6 : 3),
+      voice: line2.voice,
+      text: line2.text,
+      end: time2 + (line2.voice === "Walter" ? 3.6 : 3),
       docked: false
     };
   }
@@ -2833,8 +2964,40 @@ function intro() {
     hasSave ? shop : start
   );
 }
+let creditsTime = 0;
+let musicStart = 0;
+let stopScore;
+function beginCredits() {
+  state = "credits";
+  creditsTime = 0;
+  home.hidden = $("nav").hidden = true;
+  $("#skip").hidden = false;
+  if (!muted && window.AudioContext) {
+    ac ??= new AudioContext();
+    void ac.resume();
+    musicStart = ac.currentTime;
+    stopScore = scoreCredits(ac);
+  }
+  drawCredits(0);
+}
+function stopCredits() {
+  stopScore?.();
+  stopScore = void 0;
+  $("#skip").hidden = true;
+}
+function creditsStep(dt) {
+  const before = creditsTime;
+  creditsTime = stopScore && ac.state === "running" ? Math.max(before, ac.currentTime - musicStart) : before + dt;
+  if (before < silenceAt + 0.34 && creditsTime >= silenceAt + 0.34 && creditsTime < silenceAt + 0.65)
+    prout();
+  if (creditsTime >= creditsEnd) opening();
+  else drawCredits(creditsTime);
+}
+$("#skip").onclick = opening;
 let openingTime = 0;
 function opening() {
+  stopCredits();
+  openingTime = 0;
   state = "opening";
   if (!muted && window.AudioContext) ac ??= new AudioContext();
   home.hidden = $("nav").hidden = true;
@@ -2893,10 +3056,10 @@ if (hasSave) {
   const replay = document.createElement("button");
   replay.id = "prologue";
   replay.textContent = "Revoir l’intro";
-  replay.onclick = opening;
+  replay.onclick = beginCredits;
   home.append(replay);
 }
-$("#play").onclick = hasSave ? () => shop() : opening;
+$("#play").onclick = hasSave ? () => shop() : beginCredits;
 $("#help").onclick = () => {
   if (state === "menu") intro();
   else if (state === "run") {
@@ -3400,6 +3563,11 @@ window.onkeydown = (e) => {
     if (state !== "config") debugMenu();
     return;
   }
+  if (state === "credits" && ["Escape", " ", "Enter"].includes(e.key)) {
+    e.preventDefault();
+    opening();
+    return;
+  }
   if (state === "config") return;
   if (testing && e.key.toLowerCase() === "r" && !e.ctrlKey && !e.metaKey) {
     e.preventDefault();
@@ -3652,24 +3820,24 @@ function draw(extra = 0) {
     limit: holeLimit()
   });
   let caption = time < until ? msg : "";
-  const line = dialogue.current;
-  if (line) {
-    const mechanical = line.voice === "Robot";
+  const line2 = dialogue.current;
+  if (line2) {
+    const mechanical = line2.voice === "Robot";
     const speaker = mechanical ? robot : w;
-    if (speaker && !line.docked) {
+    if (speaker && !line2.docked) {
       const protectedObjects = [...piles, ...bones];
       for (const item of [bag, rare, lure, goal])
         if (item) protectedObjects.push(item);
-      line.docked = !drawSpeech(
-        line.text,
+      line2.docked = !drawSpeech(
+        line2.text,
         speaker,
         actors,
         protectedObjects,
         mechanical
       );
     }
-    if (line.docked && time >= alertUntil)
-      caption = mechanical ? `Robot · ${line.text}` : `« ${line.text} »`;
+    if (line2.docked && time >= alertUntil)
+      caption = mechanical ? `Robot · ${line2.text}` : `« ${line2.text} »`;
   }
   if (story.textContent !== caption) story.textContent = caption;
 }
@@ -3681,6 +3849,7 @@ function roll() {
   return rngState / 2147483647;
 }
 function debugMenu() {
+  stopCredits();
   state = "config";
   $("main").classList.remove("playing");
   keys = {};
@@ -3727,7 +3896,8 @@ let last = 0;
 function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1e3);
   last = t;
-  if (state === "opening") {
+  if (state === "credits") creditsStep(dt);
+  else if (state === "opening") {
     if (openingTime < 0.6 && openingTime + dt >= 0.6) prout();
     openingTime += dt;
     drawOpening(openingTime);

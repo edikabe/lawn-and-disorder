@@ -1,3 +1,4 @@
+import { creditsEnd, drawCredits, scoreCredits, silenceAt } from './credits'
 import { debugForm } from './debug'
 import {
   coverPile,
@@ -133,6 +134,7 @@ sound.onclick = () => {
 // Les écrans partagent la progression. start() réinitialise les acteurs à chaque tentative.
 let state:
   | 'menu'
+  | 'credits'
   | 'opening'
   | 'run'
   | 'shop'
@@ -395,8 +397,48 @@ function intro() {
   )
 }
 // Le prologue utilise sa propre horloge et ne lance pas la première journée.
+let creditsTime = 0
+let musicStart = 0
+let stopScore: (() => void) | undefined
+function beginCredits() {
+  state = 'credits'
+  creditsTime = 0
+  home.hidden = $('nav').hidden = true
+  $('#skip').hidden = false
+  if (!muted && window.AudioContext) {
+    ac ??= new AudioContext()
+    void ac.resume()
+    musicStart = ac.currentTime
+    stopScore = scoreCredits(ac)
+  }
+  drawCredits(0)
+}
+function stopCredits() {
+  stopScore?.()
+  stopScore = undefined
+  $('#skip').hidden = true
+}
+function creditsStep(dt: number) {
+  const before = creditsTime
+  // Rester synchronisé avec les accents même si le rendu ralentit.
+  creditsTime =
+    stopScore && ac.state === 'running'
+      ? Math.max(before, ac.currentTime - musicStart)
+      : before + dt
+  if (
+    before < silenceAt + 0.34 &&
+    creditsTime >= silenceAt + 0.34 &&
+    creditsTime < silenceAt + 0.65
+  )
+    prout()
+  if (creditsTime >= creditsEnd) opening()
+  else drawCredits(creditsTime)
+}
+$('#skip').onclick = opening
 let openingTime = 0
 function opening() {
+  stopCredits()
+  openingTime = 0
   state = 'opening'
   if (!muted && window.AudioContext) ac ??= new AudioContext()
   home.hidden = $('nav').hidden = true
@@ -461,10 +503,10 @@ if (hasSave) {
   const replay = document.createElement('button')
   replay.id = 'prologue'
   replay.textContent = 'Revoir l’intro'
-  replay.onclick = opening
+  replay.onclick = beginCredits
   home.append(replay)
 }
-$('#play').onclick = hasSave ? () => shop() : opening
+$('#play').onclick = hasSave ? () => shop() : beginCredits
 $('#help').onclick = () => {
   if (state === 'menu') intro()
   else if (state === 'run') {
@@ -1117,6 +1159,11 @@ window.onkeydown = (e) => {
     if (state !== 'config') debugMenu()
     return
   }
+  if (state === 'credits' && ['Escape', ' ', 'Enter'].includes(e.key)) {
+    e.preventDefault()
+    opening()
+    return
+  }
   if (state === 'config') return
   if (testing && e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey) {
     e.preventDefault()
@@ -1445,6 +1492,7 @@ function roll() {
   return rngState / 2147483647
 }
 function debugMenu() {
+  stopCredits()
   state = 'config'
   $('main').classList.remove('playing')
   keys = {}
@@ -1501,7 +1549,8 @@ let last = 0
 function frame(t: number) {
   const dt = Math.min(0.05, (t - last) / 1000)
   last = t
-  if (state === 'opening') {
+  if (state === 'credits') creditsStep(dt)
+  else if (state === 'opening') {
     if (openingTime < 0.6 && openingTime + dt >= 0.6) prout()
     openingTime += dt
     drawOpening(openingTime)
