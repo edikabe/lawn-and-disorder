@@ -23,9 +23,9 @@
       <button id="sound" aria-label="Couper le son"></button
       ><button id="help" aria-label="Règles du jeu">?</button>
     </nav>
-    <button id="throw" hidden>Lancer</button>
-    <div id="story" hidden></div>
-    <button hidden id="toy">PouikPouik !</button>
+    <button id="throw" hidden aria-label="Lancer un os"><svg viewBox="0 0 18 12" aria-hidden="true"><path fill="#fffbed" stroke="#342036" stroke-width="1.5" d="M5 4H13C14 -1 19 2 16 6C19 10 14 13 13 8H5C4 13 -1 10 2 6C-1 2 4 -1 5 4Z"/></svg><span id="ammo"></span><kbd>B</kbd></button>
+    <div id="story" role="status" hidden></div>
+    <button hidden id="toy"><span id="charge"><svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#ffdd32" d="M3 3h6v2h1v4h3V7h2v6h-2v2H4v-2H2V9h2V8H2V4h1z"/><path fill="#ff8426" d="M0 6h4v2H0zM6 10h6v2H6z"/><path fill="#342036" d="M5 4h2v2H5z"/><path fill="white" d="M4 3h3v1H4z"/></svg></span><span id="toyLabel">PouikPouik</span><kbd>Espace</kbd></button>
     <div id="debugBar" hidden>
       <button id="retry">R · Rejouer</button
       ><button id="configure">F2 · Debug</button>
@@ -200,9 +200,15 @@ article .primary {
 }
 #story {
   position: absolute;
-  bottom: 1.6cqw;
-  left: 2cqw;
-  font-size: 2.7cqw;
+  left: 30cqw;
+  width: 44cqw;
+  height: 6.25cqw;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  pointer-events: none;
+  font-size: 2.65cqw;
   color: white;
   text-shadow: 0.17cqw 0.2cqw #272238;
 }
@@ -323,15 +329,12 @@ i {
 #throw {
   position: absolute;
   bottom: 1.4cqw;
-  right: 28cqw;
+  right: 26cqw;
   background: #ffe69c;
-}
-#throw:disabled {
-  background: #d4cbad;
 }
 main.ng #story {
   font-size: 2.3cqw;
-  max-width: 51cqw;
+  width: 30cqw;
 }
 #panel.finale {
   align-items: end;
@@ -374,9 +377,6 @@ main.ng .badge {
   display: flex;
   gap: 0.8cqw;
   z-index: 3;
-}
-main:has(#panel.shop:not([hidden])) #debugBar {
-  top: 0.4cqw;
 }
 .config article {
   width: 85%;
@@ -499,6 +499,169 @@ main:has(#panel.shop:not([hidden])) #debugBar {
 }
 .config .bonusTest select {
   color: #35243a;
+}
+
+/* Le compteur reste disponible aux lecteurs d'écran pendant le rendu Canvas. */
+.playing #score {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.playing nav {
+  justify-content: flex-end;
+  pointer-events: none;
+}
+.playing #debugBar {
+  top: 8cqw;
+}
+#toy,
+#throw {
+  bottom: 0.65cqw;
+  height: 5.2cqw;
+  padding: 0.15cqw 0.65cqw;
+  gap: 0.6cqw;
+  font-size: 2.8cqw;
+}
+#toy {
+  width: 23cqw;
+}
+#throw {
+  width: 13cqw;
+}
+#toy:disabled {
+  background: #d6d3c4;
+  box-shadow: inset 0 -0.3cqw #b6aaa4;
+}
+#charge {
+  display: grid;
+  place-items: center;
+  width: 4.2cqw;
+  height: 4.2cqw;
+  border-radius: 50%;
+  background: conic-gradient(#31e8ce var(--ready, 1turn), #664f65 0);
+}
+#charge svg {
+  border-radius: 50%;
+  background: #342036;
+  width: 3.4cqw;
+  height: 3.4cqw;
+}
+#throw svg {
+  width: 4cqw;
+  height: 4cqw;
+}
+kbd {
+  font:
+    2cqw J,
+    monospace;
+  background: #342036;
+  color: white;
+  padding: 0.1cqw 0.4cqw;
+  border-radius: 0.35cqw;
+}
+@media (pointer: coarse) {
+  kbd {
+    display: none;
+  }
+
+  .playing #toy,
+  .playing #throw {
+    min-height: 44px;
+  }
+  .playing nav button {
+    position: relative;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .playing nav {
+    right: 0.6cqw;
+    top: 0.7cqw;
+  }
+  .playing #debugBar {
+    top: max(8cqw, 49px);
+  }
+}
+@media (pointer: coarse) and (max-width: 680px) and (orientation: portrait) {
+  main.playing {
+    overflow: visible;
+  }
+  main.playing nav {
+    top: -52px;
+  }
+  .playing #toy,
+  .playing #throw {
+    bottom: -55px;
+    height: 46px;
+    font-size: 20px;
+    width: 45%;
+    gap: 6px;
+  }
+  .playing #throw {
+    right: 53%;
+  }
+  .playing #charge {
+    width: 35px;
+    height: 35px;
+  }
+  .playing #charge svg,
+  .playing #throw svg {
+    width: 29px;
+    height: 29px;
+  }
+  main.playing #story {
+    width: 68cqw;
+    font-size: 3.3cqw;
+  }
+}
+#throw:disabled {
+  background: #d4cbad;
+}
+main:has(#panel.shop:not([hidden])) #debugBar {
+  top: 0.4cqw;
+}
+
+/* Quand le téléphone offre des marges latérales, les pouces restent hors de la pelouse. */
+@media (pointer: coarse) and (min-aspect-ratio: 2 / 1) and (min-height: 280px),
+  (pointer: coarse) and (orientation: landscape) and (max-width: 600px) {
+  main.playing {
+    width: min(160dvh, 100vw - 106px);
+    overflow: visible;
+  }
+  main.playing nav {
+    left: auto;
+    right: -50px;
+    flex-direction: column;
+    gap: 6px;
+  }
+  main.playing #toy,
+  main.playing #throw {
+    width: 48px;
+    height: 53px;
+    flex-direction: column;
+    gap: 1px;
+    font-size: 12px;
+    bottom: 2px;
+    right: -51px;
+  }
+  main.playing #throw {
+    right: auto;
+    left: -51px;
+  }
+  main.playing #charge {
+    width: 28px;
+    height: 28px;
+  }
+  main.playing #charge svg,
+  main.playing #throw svg {
+    width: 24px;
+    height: 24px;
+  }
+  main.playing #story {
+    width: 67cqw;
+    font-size: 3cqw;
+  }
 }
 </style>
 <script>"use strict";
@@ -1604,14 +1767,201 @@ function drawReward(rare2, time2, coffeeUntil2, steakUntil2, doublePay2) {
     r(x - 17, y + 10, 34, 5, ink);
     r(x - 16, y + 11, 32 * (rare2.expires - time2) / 4, 3, "#ffec43");
   }
-  const label = rare2 ? rewards[rare2.kind][0] + (gold ? " +10" : "") : time2 < coffeeUntil2 ? `Vitesse ×2 · ${Math.ceil(coffeeUntil2 - time2)} s` : time2 < steakUntil2 ? `Entrecôte · ${Math.ceil(steakUntil2 - time2)} s` : doublePay2 ? "×2 si victoire" : "";
-  if (!label) return;
+  const label2 = rare2 ? rewards[rare2.kind][0] + (gold ? " +10" : "") : time2 < coffeeUntil2 ? `Vitesse ×2 · ${Math.ceil(coffeeUntil2 - time2)} s` : time2 < steakUntil2 ? `Entrecôte · ${Math.ceil(steakUntil2 - time2)} s` : doublePay2 ? "×2 si victoire" : "";
+  if (!label2) return;
   c.save();
   c.font = "14px J";
-  r(11, 35, Math.ceil(c.measureText(label).width) + 14, 17, "#54265b");
+  r(11, 35, Math.ceil(c.measureText(label2).width) + 14, 17, "#54265b");
   c.fillStyle = "#ffed76";
-  c.fillText(label, 18, 47);
+  c.fillText(label2, 18, 47);
   c.restore();
+}
+function bubblePosition(walter, width, actors, objects) {
+  const x = Math.max(5, Math.min(475 - width, Math.round(walter.x - width / 2)));
+  const y = Math.round(walter.y) - 87;
+  if (y < 56) return null;
+  const intersects = (p, halfWidth, height) => p.x + halfWidth >= x && p.x - halfWidth <= x + width && p.y + 14 >= y && p.y - height <= y + 27;
+  if (actors.some((a) => a !== walter && intersects(a, 43, 65)) || objects.some((p) => intersects(p, 26, 52)))
+    return null;
+  return { x, y };
+}
+const paper = "#fff6d8";
+const heart = [
+  ".XX.XX.",
+  "XrrXrrX",
+  "XwrrrrX",
+  "XrrrrrX",
+  ".XrrrX.",
+  "..XrX..",
+  "...X..."
+];
+function pixels(rows, x, y, scale, palette = colors) {
+  for (const [i, row] of rows.entries())
+    for (const [j, key] of [...row].entries()) {
+      const color = palette[key];
+      if (color) r(x + j * scale, y + i * scale, scale, scale, color);
+    }
+}
+function plate(x, y, width, h, fill) {
+  r(x + 2, y, width - 4, h + 1, ink);
+  r(x, y + 2, width, h - 3, ink);
+  r(x + 2, y + 2, width - 4, h - 4, fill);
+  r(x + 2, y + h - 5, width - 4, 3, "#893f292e");
+}
+function label(text, x, y, size, color = ink, max = 150) {
+  c.fillStyle = color;
+  c.font = `${size}px J`;
+  c.fillText(text, x, y, max);
+}
+function forecastIcon(type, t) {
+  const rain = type === 2 || type === 3;
+  if (!rain) {
+    const sun = type === 4 ? "#ff6439" : "#ffd431";
+    for (let i = 0; i < 8; i++) {
+      const a = t * 0.65 + i * Math.PI / 4;
+      r(20 + 10 * Math.cos(a), 17 + 10 * Math.sin(a), 3, 3, sun);
+    }
+    oval(21, 18, 8, 8, ink);
+    oval(21, 18, 6, 6, sun);
+    if (type === 4 || type === 1)
+      oval(24, 16, 5, 5, type === 4 ? ink : "#575384");
+    return;
+  }
+  for (const offset of [1, 0]) {
+    const color = offset ? ink : "#def3ff";
+    oval(21, 14, 7 + offset, 6 + offset, color);
+    r(11 - offset, 14 - offset, 20 + 2 * offset, 5 + 2 * offset, color);
+  }
+  for (let i = 0; i < 4; i++)
+    r(13 + i * 5, 20 + (Math.floor(t * 14) + i * 2) % 5, 2, 4, "#80eaff");
+  if (type === 3) pixels(["..yy", ".yy.", "yyyy", ".yy.", ".y.."], 17, 14, 2);
+}
+function clock(t) {
+  const left = duration - t, urgent = left <= 6;
+  const color = urgent ? "#ff5448" : left <= 10 ? "#ffb22b" : "#44d995";
+  const x = 240 + (urgent ? Math.round(Math.sin(t * 35)) : 0);
+  for (const side of [-1, 1]) {
+    oval(x + 14 * side, 7, 7, 5, ink);
+    oval(x + 14 * side, 7, 5, 3, "#ff9944");
+  }
+  oval(x, 21, 19, 19, ink);
+  oval(x, 21, 13, 13, paper);
+  c.beginPath();
+  c.strokeStyle = color;
+  c.lineWidth = 3;
+  c.arc(
+    x,
+    21,
+    16,
+    -Math.PI / 2,
+    -Math.PI / 2 + Math.PI * 2 * Math.max(0, left / duration)
+  );
+  c.stroke();
+  c.textAlign = "center";
+  label(
+    String(Math.max(0, Math.ceil(left))),
+    x,
+    27,
+    21,
+    urgent ? "#b32529" : ink
+  );
+  c.textAlign = "left";
+}
+function nerves(limit, lost2) {
+  const lives = limit - lost2;
+  const angry = lives <= 1;
+  const face = man.slice(0, 12);
+  face[9] = angry ? ".....XshhXXXXXhX..." : lost2 ? ".....XshhhXXXhX..." : ".....XshhXhhhXhX...";
+  if (!lost2) face[10] = "....XXssssXXXsXX...";
+  pixels(face, 2, 272, 2, {
+    ...colors,
+    h: angry ? "#ff6852" : lost2 ? "#ff996a" : colors.h
+  });
+  if (angry) {
+    r(16, 282, 5, 2, ink);
+    r(20, 284, 3, 2, ink);
+    r(28, 282, 5, 2, ink);
+    r(26, 284, 3, 2, ink);
+  }
+  for (let i = 0; i < limit; i++)
+    pixels(
+      heart,
+      42 + 16 * i,
+      278,
+      2,
+      i < lives ? { ...colors, r: "#ff4559" } : { ...colors, r: "#647584", w: "#647584" }
+    );
+}
+let previousBank = 0, gain = 0, gainAt = -1;
+function resetHud(bank2) {
+  previousBank = bank2;
+  gainAt = -1;
+}
+function drawHud({
+  time: time2,
+  day: day2,
+  sky: sky2,
+  plus: plus2,
+  found: found2,
+  quota: quota2,
+  bank: bank2,
+  lost: lost2,
+  limit
+}) {
+  c.save();
+  for (const x of [18, 94]) r(x, 27, 6, 8, "#76402a");
+  plate(6, 4, 109, 27, "#c57339");
+  r(9, 7, 103, 2, "#ffbf63");
+  r(9, 25, 103, 1, "#874029");
+  r(36, 9, 75, 15, "#703922");
+  oval(21, 18, 14, 14, ink);
+  oval(21, 18, 12, 12, sky2.type === 0 ? "#64cbff" : "#575384");
+  forecastIcon(sky2.type, time2);
+  label(`${(plus2 ? "NG+ " : "Jour ") + day2}/12`, 41, 22, 17, paper, 65);
+  if (plus2) {
+    plate(120, 6, 66, 23, paper);
+    label(`Os ${found2}/${quota2}`, 127, 22, 16, found2 >= quota2 ? "#146443" : ink);
+  }
+  clock(time2);
+  if (bank2 > previousBank) {
+    gain = bank2 - previousBank;
+    gainAt = time2;
+  }
+  previousBank = bank2;
+  const progress = (time2 - gainAt) / 0.68;
+  const bounce = progress < 1 ? Math.round(Math.sin(progress * Math.PI) * 3) : 0;
+  plate(314, 6 - bounce, 87, 25, "#ffdf76");
+  pixels(poo, 320, 7 - bounce, 2);
+  label(String(bank2), 348, 24 - bounce, 20, ink, 47);
+  if (progress < 1) {
+    c.textAlign = "right";
+    label(`+${gain}`, 308, 25 - 7 * progress, 19, "#55253a");
+  }
+  nerves(limit, lost2);
+  c.restore();
+}
+let docked = false;
+function beginSpeech() {
+  docked = false;
+}
+function drawSpeech(text, w2, actors, objects) {
+  if (docked) return false;
+  c.save();
+  c.font = "15px J";
+  const width = Math.min(190, Math.ceil(c.measureText(text).width) + 16);
+  const box = bubblePosition(w2, width, actors, objects);
+  if (box) {
+    const { x, y } = box;
+    plate(x, y, width, 21, paper);
+    const tip = Math.round(w2.x);
+    for (let i = 0; i < 6; i++) {
+      r(tip - 6 + i, y + 19 + i, 13 - i * 2, 2, ink);
+      if (i < 4) r(tip - 4 + i, y + 18 + i, 9 - i * 2, 2, paper);
+    }
+    label(text, x + 8, y + 15, 15, ink, width - 16);
+  } else docked = true;
+  c.restore();
+  return !docked;
 }
 const integer = (value) => typeof value === "number" && Number.isSafeInteger(value);
 function readCampaign(raw, fallbackCalendar) {
@@ -1820,11 +2170,11 @@ let state = "menu";
 let w, d, cats, goal, piles;
 let time = 0, cool = 0, freeze = 0, lost = 0, until = 0, msg = "";
 let keys = {}, action;
-function dialog(title2, html, label, fn) {
+function dialog(title2, html, label2, fn) {
   panel.hidden = false;
   $("h2").textContent = title2;
   $("section").innerHTML = html;
-  $("#go").textContent = label;
+  $("#go").textContent = label2;
   action = fn;
   keys = {};
 }
@@ -1863,7 +2213,7 @@ function fetchBone() {
     end: time + 1.85
   };
   beep(510, 1160, 0.25);
-  say("Walter : « Va chercher ! »");
+  speak("Va chercher !");
 }
 throwBtn.onclick = fetchBone;
 function missions() {
@@ -1883,17 +2233,18 @@ function missions() {
     found++;
     ammo++;
     beep(820, 1640);
-    say("Os d’or ! Lance-le avec B");
+    say("Os d’or ! À toi de lancer !");
     return false;
   });
   if (lure && lure.end <= time) lure = null;
   throwBtn.disabled = !ammo || !!lure || !!freeze;
-  throwBtn.textContent = `Lancer (B) × ${ammo}`;
+  $("#ammo").textContent = `× ${ammo}`;
 }
 let epilogue = false;
 function ending() {
   epilogue = false;
   state = "ending";
+  $("main").classList.remove("playing");
   home.hidden = true;
   throwBtn.hidden = story.hidden = toy.hidden = $("nav").hidden = true;
   panel.classList.remove("shop");
@@ -2033,6 +2384,12 @@ $("#help").onclick = () => {
     );
   }
 };
+let speech = "", speechEnd = 0;
+function speak(text) {
+  speech = text;
+  speechEnd = time + 1.65;
+  beginSpeech();
+}
 function say(s) {
   msg = s;
   until = time + 2.25;
@@ -2111,7 +2468,7 @@ function distractions() {
     bonus += 4;
     bank += 4;
     beep(820, 1850, 0.32);
-    say("Walter : « Quatre de plus ! »");
+    speak("Quatre de plus !");
   }
 }
 function moveWalter(x, y, dt) {
@@ -2247,6 +2604,9 @@ function start() {
   panel.classList.remove("shop");
   beep(440, 1e3);
   state = "run";
+  $("main").classList.add("playing");
+  speechEnd = until = 0;
+  resetHud(bank);
   home.hidden = true;
   story.hidden = toy.hidden = false;
   $("#help").textContent = "II";
@@ -2295,9 +2655,11 @@ function start() {
       stats
     );
   });
-  say(
-    plus && day === 1 ? "Biscuit est en pension !" : sky.apocalypse ? "Walter : « Qui a allumé le barbecue ? »" : sky.rain ? `${sky.label} · Attention, ça glisse !` : `Jour ${day} · ${intros[(day - 1) % intros.length]}`
-  );
+  if (sky.apocalypse) speak("Qui a allumé le barbecue ?");
+  else
+    say(
+      plus && day === 1 ? "Biscuit est en pension !" : sky.rain ? `${sky.label} · Attention, ça glisse !` : `Jour ${day} · ${intros[(day - 1) % intros.length]}`
+    );
 }
 function shop() {
   if (finished) {
@@ -2306,6 +2668,8 @@ function shop() {
   }
   throwBtn.hidden = true;
   state = "shop";
+  $("main").classList.remove("playing");
+  story.hidden = toy.hidden = true;
   if (!home.hidden) {
     score.textContent = `Jour ${cleared ? day - 1 : day} · Record ${best}`;
   } else {
@@ -2383,14 +2747,14 @@ function threaten(p) {
   $("nav").hidden = story.hidden = true;
   toy.hidden = cool > 0;
   toy.disabled = false;
-  toy.textContent = "PouikPouik ! [Espace]";
+  setToy(0);
   beep(165, 46, 0.65);
 }
 function backToGarden() {
   throwBtn.hidden = !plus;
   $("nav").hidden = story.hidden = toy.hidden = false;
   toy.disabled = cool > 0;
-  toy.textContent = cool ? `PouikPouik dans ${Math.ceil(cool)} s` : "PouikPouik ! [Espace]";
+  setToy(cool);
   state = "run";
 }
 function movieStep(dt) {
@@ -2501,6 +2865,16 @@ window.onblur = () => {
   if (state === "drama") closeup.paused = true;
   if (state === "run") $("#help").click();
 };
+function setToy(seconds) {
+  const label2 = seconds > 0 ? `${Math.ceil(seconds)} s` : "PouikPouik";
+  const caption = $("#toyLabel");
+  if (caption.textContent !== label2) caption.textContent = label2;
+  toy.style.setProperty(
+    "--ready",
+    `${Math.max(0, 1 - seconds / (8 - levels[2]))}turn`
+  );
+  toy.ariaLabel = seconds > 0 ? `PouikPouik dans ${label2}` : "PouikPouik !";
+}
 function update(dt) {
   time += dt;
   cool = Math.max(0, cool - dt);
@@ -2512,6 +2886,13 @@ function update(dt) {
   missions();
   updateCats(dt);
   updateReward();
+  if (time >= speechEnd && time >= until) {
+    if (time >= 3 && time - dt < 3)
+      speak(
+        sky.apocalypse ? "Le jury arrive quand ?" : "J’ai fermé la chatière…"
+      );
+    if (time >= 12 && time - dt < 12) speak("Félix, on avait dit quoi ?");
+  }
   if (time >= duration - 6 && time - dt < duration - 6) {
     beep(370, 900);
     say(plus ? "Les deux au sprint !" : "Winston passe au sprint !");
@@ -2547,8 +2928,7 @@ function update(dt) {
       collectPile(p);
       if (!p.kind) beep(660, 1220);
       piles.splice(piles.indexOf(p), 1);
-      if (!p.kind && earned % 5 === 0)
-        say("Walter : « Félix, tu manges QUOI ? »");
+      if (!p.kind && earned % 5 === 0) speak("Félix, tu manges QUOI ?");
     } else if (!p.forgotten && !freeze && !lure && time >= p.ready && dogDistance(p) < 14) {
       culprit = pack.reduce((a, b) => dist(a, p) <= dist(b, p) ? a : b);
       if (lost === biteLimit() - 1) {
@@ -2559,15 +2939,14 @@ function update(dt) {
       lost++;
       piles.splice(piles.indexOf(p), 1);
       beep(220, 45, 0.35);
-      say(
-        plus ? `${culprit.name} a craqué !` : lost === 1 ? "Walter : « Oh non, pas de bisous ! »" : "Walter : « WINSTON !!! »"
+      speak(
+        plus ? `${culprit.name}, NON !` : lost === 1 ? "Oh non, pas de bisous !" : "WINSTON !!!"
       );
       if (lost >= biteLimit()) break;
     }
   }
   score.textContent = (plus ? "NG+ " : "Jour ") + day + "/12 · " + (plus ? `Os ${found}/${quota()}` : sky.label) + "   •   Crottes ramassées " + bank + "   •   Avalées " + lost + "/" + biteLimit() + "   •   " + Math.max(0, Math.ceil(duration - time)) + " s";
-  story.textContent = time < until ? msg : sky.apocalypse ? time < 10 ? "Fin du monde. Le jury est en route." : time < 19 ? "Félix reste très régulier." : "Dernier sprint avant la fin du monde !" : time < 10 ? "Walter : « J’ai bien fermé la chatière… »" : time < 19 ? "Félix remet le couvert…" : "Sprint final !";
-  toy.textContent = cool ? `PouikPouik dans ${Math.ceil(cool)} s` : "PouikPouik ! [Espace]";
+  setToy(Math.max(cool, steakUntil - time));
   toy.disabled = !!cool || time < steakUntil;
   if (lost >= biteLimit() || time >= duration)
     end(lost < biteLimit() && (!plus || found >= quota()));
@@ -2654,6 +3033,26 @@ function draw() {
       c.fillText("♥", h.x - 4, h.y - 46);
     }
   }
+  drawHud({
+    time,
+    day,
+    sky,
+    plus,
+    found,
+    quota: quota(),
+    bank,
+    lost,
+    limit: biteLimit()
+  });
+  let caption = time < until ? msg : "";
+  if (time < speechEnd) {
+    const protectedObjects = [...piles, ...bones];
+    for (const item of [coin, rare, lure, goal])
+      if (item) protectedObjects.push(item);
+    if (!drawSpeech(speech, w, actors, protectedObjects) && !caption)
+      caption = `« ${speech} »`;
+  }
+  if (story.textContent !== caption) story.textContent = caption;
 }
 const params = new URLSearchParams(location.search);
 let testing = false, trial = null, rngState = 1, accum = 0;
@@ -2664,6 +3063,7 @@ function roll() {
 }
 function debugMenu() {
   state = "config";
+  $("main").classList.remove("playing");
   keys = {};
   $("#debugBar").hidden = true;
   $("nav").hidden = home.hidden = story.hidden = toy.hidden = throwBtn.hidden = true;

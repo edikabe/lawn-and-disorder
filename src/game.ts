@@ -9,6 +9,7 @@ import {
   landscape,
   rainfall,
 } from './effects'
+import { beginSpeech, drawHud, drawSpeech, resetHud } from './hud'
 import { readCampaign } from './save'
 import './style.css'
 import { debugCalendar, rewardCalendar, rewards } from './bonuses'
@@ -177,7 +178,7 @@ function fetchBone() {
     end: time + 1.85,
   }
   beep(510, 1160, 0.25)
-  say('Walter : « Va chercher ! »')
+  speak('Va chercher !')
 }
 throwBtn.onclick = fetchBone
 function missions() {
@@ -197,17 +198,18 @@ function missions() {
     found++
     ammo++
     beep(820, 1640)
-    say('Os d’or ! Lance-le avec B')
+    say('Os d’or ! À toi de lancer !')
     return false
   })
   if (lure && lure.end <= time) lure = null
   throwBtn.disabled = !ammo || !!lure || !!freeze
-  throwBtn.textContent = `Lancer (B) × ${ammo}`
+  $('#ammo').textContent = `× ${ammo}`
 }
 let epilogue = false
 function ending() {
   epilogue = false
   state = 'ending'
+  $('main').classList.remove('playing')
   home.hidden = true
   throwBtn.hidden = story.hidden = toy.hidden = $('nav').hidden = true
   panel.classList.remove('shop')
@@ -362,6 +364,13 @@ $('#help').onclick = () => {
     )
   }
 }
+let speech = '',
+  speechEnd = 0
+function speak(text: string) {
+  speech = text
+  speechEnd = time + 1.65
+  beginSpeech()
+}
 function say(s: string) {
   msg = s
   until = time + 2.25
@@ -448,7 +457,7 @@ function distractions() {
     bonus += 4
     bank += 4
     beep(820, 1850, 0.32)
-    say('Walter : « Quatre de plus ! »')
+    speak('Quatre de plus !')
   }
 }
 // Seule la simulation écrit les positions. Le rendu lit les mêmes acteurs.
@@ -608,6 +617,9 @@ function start() {
   panel.classList.remove('shop')
   beep(440, 1000)
   state = 'run'
+  $('main').classList.add('playing')
+  speechEnd = until = 0
+  resetHud(bank)
   home.hidden = true
   story.hidden = toy.hidden = false
   $('#help').textContent = 'II'
@@ -662,15 +674,15 @@ function start() {
       stats,
     )
   })
-  say(
-    plus && day === 1
-      ? 'Biscuit est en pension !'
-      : sky.apocalypse
-        ? 'Walter : « Qui a allumé le barbecue ? »'
+  if (sky.apocalypse) speak('Qui a allumé le barbecue ?')
+  else
+    say(
+      plus && day === 1
+        ? 'Biscuit est en pension !'
         : sky.rain
           ? `${sky.label} · Attention, ça glisse !`
           : `Jour ${day} · ${intros[(day - 1) % intros.length]}`,
-  )
+    )
 }
 function shop() {
   if (finished) {
@@ -679,6 +691,8 @@ function shop() {
   }
   throwBtn.hidden = true
   state = 'shop'
+  $('main').classList.remove('playing')
+  story.hidden = toy.hidden = true
   if (!home.hidden) {
     score.textContent = `Jour ${cleared ? day - 1 : day} · Record ${best}`
   } else {
@@ -833,22 +847,21 @@ let closeup: { elapsed: number; p: Pile; beat: number; paused: boolean }
 const deadline = 2.15
 function threaten(p: Pile) {
   state = 'drama'
+
   throwBtn.hidden = true
   closeup = { elapsed: 0, p, beat: 0, paused: false }
   keys = {}
   $('nav').hidden = story.hidden = true
   toy.hidden = cool > 0
   toy.disabled = false
-  toy.textContent = 'PouikPouik ! [Espace]'
+  setToy(0)
   beep(165, 46, 0.65)
 }
 function backToGarden() {
   throwBtn.hidden = !plus
   $('nav').hidden = story.hidden = toy.hidden = false
   toy.disabled = cool > 0
-  toy.textContent = cool
-    ? `PouikPouik dans ${Math.ceil(cool)} s`
-    : 'PouikPouik ! [Espace]'
+  setToy(cool)
   state = 'run'
 }
 function movieStep(dt: number) {
@@ -966,6 +979,16 @@ window.onblur = () => {
   if (state === 'drama') closeup.paused = true
   if (state === 'run') $('#help').click()
 }
+function setToy(seconds: number) {
+  const label = seconds > 0 ? `${Math.ceil(seconds)} s` : 'PouikPouik'
+  const caption = $('#toyLabel')
+  if (caption.textContent !== label) caption.textContent = label
+  toy.style.setProperty(
+    '--ready',
+    `${Math.max(0, 1 - seconds / (8 - levels[2]))}turn`,
+  )
+  toy.ariaLabel = seconds > 0 ? `PouikPouik dans ${label}` : 'PouikPouik !'
+}
 // L'ordre compte en cas de contact simultané. On dépose les crottes avant
 // le passage du robot, puis Walter peut ramasser avant la morsure.
 function update(dt: number) {
@@ -985,6 +1008,14 @@ function update(dt: number) {
   missions()
   updateCats(dt)
   updateReward()
+  // Une courte réplique entre deux actions, jamais pendant le sprint.
+  if (time >= speechEnd && time >= until) {
+    if (time >= 3 && time - dt < 3)
+      speak(
+        sky.apocalypse ? 'Le jury arrive quand ?' : 'J’ai fermé la chatière…',
+      )
+    if (time >= 12 && time - dt < 12) speak('Félix, on avait dit quoi ?')
+  }
   if (time >= duration - 6 && time - dt < duration - 6) {
     beep(370, 900)
     say(plus ? 'Les deux au sprint !' : 'Winston passe au sprint !')
@@ -1030,8 +1061,7 @@ function update(dt: number) {
       collectPile(p)
       if (!p.kind) beep(660, 1220)
       piles.splice(piles.indexOf(p), 1)
-      if (!p.kind && earned % 5 === 0)
-        say('Walter : « Félix, tu manges QUOI ? »')
+      if (!p.kind && earned % 5 === 0) speak('Félix, tu manges QUOI ?')
     } else if (
       !p.forgotten &&
       !freeze &&
@@ -1048,12 +1078,12 @@ function update(dt: number) {
       lost++
       piles.splice(piles.indexOf(p), 1)
       beep(220, 45, 0.35)
-      say(
+      speak(
         plus
-          ? `${culprit.name} a craqué !`
+          ? `${culprit.name}, NON !`
           : lost === 1
-            ? 'Walter : « Oh non, pas de bisous ! »'
-            : 'Walter : « WINSTON !!! »',
+            ? 'Oh non, pas de bisous !'
+            : 'WINSTON !!!',
       )
       if (lost >= biteLimit()) break
     }
@@ -1072,23 +1102,7 @@ function update(dt: number) {
     '   •   ' +
     Math.max(0, Math.ceil(duration - time)) +
     ' s'
-  story.textContent =
-    time < until
-      ? msg
-      : sky.apocalypse
-        ? time < 10
-          ? 'Fin du monde. Le jury est en route.'
-          : time < 19
-            ? 'Félix reste très régulier.'
-            : 'Dernier sprint avant la fin du monde !'
-        : time < 10
-          ? 'Walter : « J’ai bien fermé la chatière… »'
-          : time < 19
-            ? 'Félix remet le couvert…'
-            : 'Sprint final !'
-  toy.textContent = cool
-    ? `PouikPouik dans ${Math.ceil(cool)} s`
-    : 'PouikPouik ! [Espace]'
+  setToy(Math.max(cool, steakUntil - time))
   toy.disabled = !!cool || time < steakUntil
   if (lost >= biteLimit() || time >= duration)
     end(lost < biteLimit() && (!plus || found >= quota()))
@@ -1177,6 +1191,26 @@ function draw() {
       c.fillText('♥', h.x - 4, h.y - 46)
     }
   }
+  drawHud({
+    time,
+    day,
+    sky,
+    plus,
+    found,
+    quota: quota(),
+    bank,
+    lost,
+    limit: biteLimit(),
+  })
+  let caption = time < until ? msg : ''
+  if (time < speechEnd) {
+    const protectedObjects: Point[] = [...piles, ...bones]
+    for (const item of [coin, rare, lure, goal])
+      if (item) protectedObjects.push(item)
+    if (!drawSpeech(speech, w, actors, protectedObjects) && !caption)
+      caption = `« ${speech} »`
+  }
+  if (story.textContent !== caption) story.textContent = caption
 }
 const params = new URLSearchParams(location.search)
 let testing = false,
@@ -1190,6 +1224,7 @@ function roll() {
 }
 function debugMenu() {
   state = 'config'
+  $('main').classList.remove('playing')
   keys = {}
   $('#debugBar').hidden = true
   $('nav').hidden =

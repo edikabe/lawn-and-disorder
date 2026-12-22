@@ -160,9 +160,15 @@ article .primary {
 }
 #story {
   position: absolute;
-  bottom: 1.6cqw;
-  left: 2cqw;
-  font-size: 2.7cqw;
+  left: 30cqw;
+  width: 44cqw;
+  height: 6.25cqw;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  pointer-events: none;
+  font-size: 2.65cqw;
   color: white;
   text-shadow: 0.17cqw 0.2cqw #272238;
 }
@@ -283,15 +289,12 @@ i {
 #throw {
   position: absolute;
   bottom: 1.4cqw;
-  right: 28cqw;
+  right: 26cqw;
   background: #ffe69c;
-}
-#throw:disabled {
-  background: #d4cbad;
 }
 main.ng #story {
   font-size: 2.3cqw;
-  max-width: 51cqw;
+  width: 30cqw;
 }
 #panel.finale {
   align-items: end;
@@ -334,9 +337,6 @@ main.ng .badge {
   display: flex;
   gap: 0.8cqw;
   z-index: 3;
-}
-main:has(#panel.shop:not([hidden])) #debugBar {
-  top: 0.4cqw;
 }
 .config article {
   width: 85%;
@@ -459,4 +459,167 @@ main:has(#panel.shop:not([hidden])) #debugBar {
 }
 .config .bonusTest select {
   color: #35243a;
+}
+
+/* Le compteur reste disponible aux lecteurs d'écran pendant le rendu Canvas. */
+.playing #score {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.playing nav {
+  justify-content: flex-end;
+  pointer-events: none;
+}
+.playing #debugBar {
+  top: 8cqw;
+}
+#toy,
+#throw {
+  bottom: 0.65cqw;
+  height: 5.2cqw;
+  padding: 0.15cqw 0.65cqw;
+  gap: 0.6cqw;
+  font-size: 2.8cqw;
+}
+#toy {
+  width: 23cqw;
+}
+#throw {
+  width: 13cqw;
+}
+#toy:disabled {
+  background: #d6d3c4;
+  box-shadow: inset 0 -0.3cqw #b6aaa4;
+}
+#charge {
+  display: grid;
+  place-items: center;
+  width: 4.2cqw;
+  height: 4.2cqw;
+  border-radius: 50%;
+  background: conic-gradient(#31e8ce var(--ready, 1turn), #664f65 0);
+}
+#charge svg {
+  border-radius: 50%;
+  background: #342036;
+  width: 3.4cqw;
+  height: 3.4cqw;
+}
+#throw svg {
+  width: 4cqw;
+  height: 4cqw;
+}
+kbd {
+  font:
+    2cqw J,
+    monospace;
+  background: #342036;
+  color: white;
+  padding: 0.1cqw 0.4cqw;
+  border-radius: 0.35cqw;
+}
+@media (pointer: coarse) {
+  kbd {
+    display: none;
+  }
+
+  .playing #toy,
+  .playing #throw {
+    min-height: 44px;
+  }
+  .playing nav button {
+    position: relative;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .playing nav {
+    right: 0.6cqw;
+    top: 0.7cqw;
+  }
+  .playing #debugBar {
+    top: max(8cqw, 49px);
+  }
+}
+@media (pointer: coarse) and (max-width: 680px) and (orientation: portrait) {
+  main.playing {
+    overflow: visible;
+  }
+  main.playing nav {
+    top: -52px;
+  }
+  .playing #toy,
+  .playing #throw {
+    bottom: -55px;
+    height: 46px;
+    font-size: 20px;
+    width: 45%;
+    gap: 6px;
+  }
+  .playing #throw {
+    right: 53%;
+  }
+  .playing #charge {
+    width: 35px;
+    height: 35px;
+  }
+  .playing #charge svg,
+  .playing #throw svg {
+    width: 29px;
+    height: 29px;
+  }
+  main.playing #story {
+    width: 68cqw;
+    font-size: 3.3cqw;
+  }
+}
+#throw:disabled {
+  background: #d4cbad;
+}
+main:has(#panel.shop:not([hidden])) #debugBar {
+  top: 0.4cqw;
+}
+
+/* Quand le téléphone offre des marges latérales, les pouces restent hors de la pelouse. */
+@media (pointer: coarse) and (min-aspect-ratio: 2 / 1) and (min-height: 280px),
+  (pointer: coarse) and (orientation: landscape) and (max-width: 600px) {
+  main.playing {
+    width: min(160dvh, 100vw - 106px);
+    overflow: visible;
+  }
+  main.playing nav {
+    left: auto;
+    right: -50px;
+    flex-direction: column;
+    gap: 6px;
+  }
+  main.playing #toy,
+  main.playing #throw {
+    width: 48px;
+    height: 53px;
+    flex-direction: column;
+    gap: 1px;
+    font-size: 12px;
+    bottom: 2px;
+    right: -51px;
+  }
+  main.playing #throw {
+    right: auto;
+    left: -51px;
+  }
+  main.playing #charge {
+    width: 28px;
+    height: 28px;
+  }
+  main.playing #charge svg,
+  main.playing #throw svg {
+    width: 24px;
+    height: 24px;
+  }
+  main.playing #story {
+    width: 67cqw;
+    font-size: 3cqw;
+  }
 }

@@ -16,6 +16,7 @@ Le point d’entrée de développement est [src/index.html](../src/index.html). 
 | [robot.ts](../src/robot.ts) | Patrouille, interception, recharge et collecte au contact |
 | [bonuses.ts](../src/bonuses.ts) | Catalogue et calendrier des bonus |
 | [render.ts](../src/render.ts) et [effects.ts](../src/effects.ts) | Sprites, décors, cinématique, météo et objets animés |
+| [hud.ts](../src/hud.ts) et [speech.ts](../src/speech.ts) | Dessin des indicateurs, placement des bulles et repli en bordure de terrain |
 | [debug.ts](../src/debug.ts) | Formulaire de test et prévisualisation du calendrier |
 | [save.ts](../src/save.ts) | Validation et migration des données lues dans le navigateur |
 | [vite.config.ts](../vite.config.ts) | Configuration Vite et fabrication des deux pages hors ligne |

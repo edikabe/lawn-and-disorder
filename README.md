@@ -4,11 +4,13 @@ Walter a douze jours pour gagner la Pelouse d’or. Winston a repéré le buffet
 
 Ouvrir [index.html](index.html) dans un navigateur. Le jeu fonctionne hors ligne. La progression se conserve dans le stockage local du navigateur. Déplacer le fichier ou changer de navigateur peut changer le stockage utilisé.
 
-![Au jour 4, le robot turquoise patrouille sous Moka pendant que Winston surveille Félix](docs/jardin.png)
+![Walter interpelle Félix au crépuscule pendant que le robot turquoise patrouille](docs/jardin.png)
 
 ## Jouer
 
-Chaque journée dure **25 secondes**. Passe sur les crottes avant Winston. Dans les six dernières secondes, les chiens accélèrent de 32 %. Après une défaite, tu peux dépenser tes gains et retenter le même jour. Le compteur « Crottes ramassées » indique le solde disponible en boutique.
+Chaque journée dure **25 secondes**. Passe sur les crottes avant Winston. Dans les six dernières secondes, les chiens accélèrent de 32 %. Après une défaite, tu peux dépenser tes gains et retenter le même jour. En haut, le panneau indique le jour et la météo, le réveil compte les secondes et la cagnotte affiche le solde disponible en boutique. Chaque cœur rouge représente une bouchée avant la défaite. Le cercle autour du canard indique la recharge du PouikPouik.
+
+Walter parle pendant de courts instants. Si un personnage ou un objet risque d’être caché, le bandeau inférieur prend le relais. Les alertes de jeu y sont prioritaires. Sur téléphone, essaie le mode paysage pour agrandir le jardin.
 
 - Clic ou toucher pour déplacer Walter. Les flèches et ZQSD fonctionnent aussi.
 - Espace pour attirer le regard des chiens pendant deux secondes. Ils oublient les crottes ciblées, qui ne dégagent plus de vapeur. Walter peut toujours les ramasser. Si le jouet est chargé, on peut encore intervenir pendant le gros plan de la dernière bouchée.
