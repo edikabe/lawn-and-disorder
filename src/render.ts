@@ -503,24 +503,59 @@ function bone(x: number, y: number) {
   }
   r(x - 10, y - 2, 18, 2, '#fff7b4')
 }
+function loveHeart(x: number, y: number, scale: number) {
+  const rows = [
+    '.XX..XX.',
+    'XrrXXrrX',
+    'XwrrrrrX',
+    'XrrrrrrX',
+    '.XrrrrX.',
+    '..XrrX..',
+    '...XX...',
+  ]
+  if (!scale) return
+  rows.forEach((row, i) => {
+    for (const [j, pixel] of [...row].entries()) {
+      if (pixel !== '.')
+        r(
+          x + (j - 4) * scale,
+          y + (i - 3) * scale,
+          scale + 1,
+          scale + 1,
+          pixel === 'X' ? '#671137' : pixel === 'w' ? 'white' : '#ff254f',
+        )
+    }
+  })
+}
 function drawCloseup(
   t: number,
   deadline: number,
   blond: boolean,
   cool: number,
+  variant: 'classic' | 'sniff' | 'love' = 'classic',
 ) {
   const clamp = (v: number) => Math.min(1, Math.max(0, v))
   const slow = clamp(t / deadline),
     snap = clamp((t - deadline) / 0.17)
-  const open = clamp((t - 0.18) / 1.8) * (1 - snap)
+  // Les deux inspirations et le coup de langue finissent avant la morsure.
+  const pulse = (center: number, width: number) =>
+    Math.sin(Math.PI * clamp((t - center + width) / (2 * width))) ** 2
+  const sniff = variant === 'sniff' ? pulse(0.48, 0.36) + pulse(1.13, 0.32) : 0
+  const love = variant === 'love'
+  const lick = love ? pulse(0.94, 0.64) : 0
+  const open =
+    (variant === 'classic'
+      ? clamp((t - 0.18) / 1.8)
+      : clamp((t - 1.35) / 0.65)) *
+    (1 - snap)
   const black = '#100e19',
     fur = blond ? '#dc8033' : '#232330',
     tan = blond ? '#ffda91' : '#da7c3d'
   c.save()
   const bg = c.createRadialGradient(356, 181, 4, 356, 181, 365)
   bg.addColorStop(0, '#fff6a4')
-  bg.addColorStop(0.4, '#ffb32f')
-  bg.addColorStop(0.74, '#e1432f')
+  bg.addColorStop(0.4, love ? '#ff97ad' : '#ffb32f')
+  bg.addColorStop(0.74, love ? '#bc346e' : '#e1432f')
   bg.addColorStop(1, '#651a3f')
   r(0, 0, 480, 300, bg)
   c.translate(360, 183)
@@ -535,6 +570,16 @@ function drawCloseup(
     c.fill()
   }
   c.translate(-360, -183)
+  if (love && !snap) {
+    for (let i = 0; i < 5; i++) {
+      const phase = (t * 0.68 + i * 0.4) % 1
+      loveHeart(
+        248 + 47 * i + 8 * Math.sin(phase * 6 + i),
+        136 - 126 * phase,
+        Math.round(4 * Math.sin(phase * Math.PI)),
+      )
+    }
+  }
   const z = 0.81 + 0.19 * Math.sqrt(slow)
   c.translate(295, 165)
   c.scale(z, z)
@@ -559,7 +604,7 @@ function drawCloseup(
     for (let i = -1; i <= 1; i++)
       for (let j = 0; j < 10; j++)
         r(
-          px + i * 15 + 4 * Math.sin(j * 0.7 + t * 6 + i),
+          px - sniff * j * 6 + i * 15 + 4 * Math.sin(j * 0.7 + t * 6 + i),
           py - 68 - j * 3,
           3,
           4,
@@ -575,6 +620,10 @@ function drawCloseup(
   }
   c.save()
   c.translate(-53 + slow * 68 + 88 * snap, slow * 10 + 42 * snap)
+  // Pivot à la base du cou pour rapprocher la truffe de la vapeur.
+  c.translate(112 + 25 * sniff, 136)
+  c.rotate(0.23 * sniff - 0.12 * lick)
+  c.translate(-112, -136)
   // Neck, collar and tag
   r(-190, 118, 323, 175, black)
   r(-190, 126, 316, 167, fur)
@@ -617,12 +666,45 @@ function drawCloseup(
   r(271, 83, 21, 6, '#534e63')
   for (const x of [206, 220, 234]) r(x, 115 + (x % 3) * 3, 4, 4, '#794137')
   for (let i = 0; i < 5; i++) r(246 + i, 143 + i * 3, 12 - i * 2, 3, '#fff6d8')
-  // One huge eye fixed on the prize
-  oval(176, 70, 29, 34, black)
-  oval(176, 70, 23, 28, '#fff3d4')
-  oval(185, 78, 13 + Math.floor(slow * 4), 18, black)
-  r(181, 66, 8, 8, 'white')
-  r(192, 82, 4, 4, 'white')
+  if (lick > 0.02) {
+    // La langue contourne le museau puis revient dans la gueule.
+    c.lineCap = 'round'
+    for (const [width, color] of [
+      [22, black],
+      [15, '#fc5c76'],
+      [4, '#ffb1b8'],
+    ] as const) {
+      c.beginPath()
+      c.moveTo(252, 149)
+      c.quadraticCurveTo(
+        282 + 46 * lick,
+        157 + 14 * lick,
+        278 + 26 * lick,
+        149 - 55 * lick,
+      )
+      c.lineWidth = width
+      c.strokeStyle = color
+      c.stroke()
+    }
+  }
+  if (sniff > 0.45) {
+    for (let i = -4; i <= 4; i++) {
+      const y = 78 - i * i * 0.7
+      r(173 + i * 5, y - 4, 8, 12, black)
+      r(174 + i * 5, y - 2, 6, 5, tan)
+    }
+  } else {
+    // One huge eye fixed on the prize
+    oval(176, 70, 29, 34, black)
+    oval(176, 70, 23, 28, '#fff3d4')
+    if (love && !snap)
+      loveHeart(178, 69, 5 + Math.round(0.95 * Math.sin(14 * t)))
+    else {
+      oval(185, 78, 13 + Math.floor(slow * 4), 18, black)
+      r(181, 66, 8, 8, 'white')
+      r(192, 82, 4, 4, 'white')
+    }
+  }
   r(146, 28 - 7 * open, 34, 10, tan)
   r(140, 32 - 7 * open, 12, 8, tan)
   // Ears and drool
@@ -631,7 +713,7 @@ function drawCloseup(
   oval(62 + swing, 108, 52, 80, blond ? '#9e4929' : '#191924')
   r(29 + swing, 68, 9, 66, blond ? '#e99141' : '#383847')
   r(38 + swing, 54, 10, 21, blond ? '#e99141' : '#383847')
-  if (t > 0.72 && !snap) {
+  if (t > (variant === 'classic' ? 0.72 : 1.56) && !snap) {
     const drop = (t - 0.72) % 0.68
     r(269, 144, 4, 7 + drop * 18, '#c7ffff')
     oval(271, Math.round(151 + drop * drop * 150), 4, 6, '#affaff')

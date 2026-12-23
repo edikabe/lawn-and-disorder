@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44">
+  <defs>
+    <path id="arrow" d="M5 5 L36 23 H23 L30 36 L23 39 L16 26 L7 35 Z"/>
+  </defs>
+  <g stroke-linejoin="round" fill="#ffdf24">
+    <use href="#arrow" stroke="white" stroke-width="9"/>
+    <use href="#arrow" stroke="#24132e" stroke-width="5"/>
+  </g>
+  <path fill="#fff9cd" d="M8 10 L24 20 H18 L11 16 L11 26 L9 28 Z"/>
+</svg>

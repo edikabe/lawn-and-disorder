@@ -39,6 +39,8 @@ with sync_playwright() as pw:
     p.keyboard.press('Escape')
     assert run("state==='menu' && levels[0]===1 && bank===30")
     run("$('#play').click();$('#go').click();update(.04);squeak();draw()")
+    cursor = "getComputedStyle(document.querySelector('main > canvas')).cursor"
+    assert run(cursor).startswith("url(")
     snapshot = run("JSON.stringify([w,pack,cats,time,cool,freeze,bank])")
     p.keyboard.press('Escape')
     assert run("state==='pause' && home.hidden")
@@ -95,7 +97,7 @@ with sync_playwright() as pw:
     assert run('state') == 'config'
     run("""muted=true;$('#mode').value=1;$('#mode').onchange()
     $('#stage').value=7;$('#maxed').click();$('#go').click()""")
-    assert run('[day,pack.length,levels]') == [7, 2, [7, 7, 5, 5, 4, 3, 4, 3]]
+    assert run('[day,pack.length,levels]') == [7, 2, [7, 7, 5, 5, 4, 3, 4, 3, 1]]
     assert run("$('#effect').textContent.includes(rewardDays.join(', '))")
     assert run("Number.isFinite(spawnTime)===rewardDays.includes(day)")
     replay = '()=>{for(let i=0;i<80;i++)update(1/60);draw();return [rngState,cats,pack]}'
@@ -110,6 +112,7 @@ with sync_playwright() as pw:
     run("""holes.push({x:100,y:150,born:-2,direction:1},{x:280,y:200,born:-2,direction:1});freeze=cool=0;piles=[{...pos(guest.x,guest.y),ready:0}]
     update(.01);cinema(1.7)""")
     assert run("state==='drama' && culprit===guest")
+    first_reaction = run("closeup.variant")
     p.keyboard.press('Space')
     assert run("state==='run' && freeze===2 && holes.length===2")
     run('for(let i=0;i<43;i++)update(.05)')
@@ -132,7 +135,25 @@ with sync_playwright() as pw:
     assert run("state==='run' && holes.length===3 && digging(d,time)")
     run('for(let i=0;i<16 && state==="run";i++)update(.05)')
     assert run("state==='drama' && holes.length===3")
-    run('movieStep(3)')
+    assert run("closeup.variant") != first_reaction
+    # Stay in close-up through the gulp, then cut to the lawn only once.
+    assert run("""() => {
+        const original = c.fillText
+        const frames = []
+        let gulp = false
+        c.fillText = function(text, ...args) {
+            if (text === 'GLOUPS !') gulp = true
+            original.call(this, text, ...args)
+        }
+        try {
+            for (const step of [2.25, .45, .15, .15, .45]) {
+                gulp = false
+                movieStep(step)
+                frames.push(gulp)
+            }
+        } finally { c.fillText = original }
+        return frames
+    }""") == [True, True, False, False, False]
     assert run('toy.hidden')
     assert run("state==='drama' && holes.length===4")
     run('movieStep(1)')
@@ -239,6 +260,20 @@ with sync_playwright() as pw:
     assert run('!bag && bank===4 && earned===0 && bonus===4')
     run('time=bagAt;distractions();time=bag.expires;distractions()')
     assert run('!bag && bank===4')
+    # The magnet follows the shovel radius, including the NG+ bones.
+    run("""bank=65;shop();$('[data-i="1"]').click()""")
+    assert run("bank===60 && levels[1]===1")
+    run("""$('[data-i="8"]').click()""")
+    assert run("bank===0 && levels[8]===1 && cap(8)===1")
+    run("""levels[8]=0;scheduled='coffee';spawnReward()
+        const spot=pos(w.x+35,w.y)
+        Object.assign(rare,spot);bag={...spot,expires:time+3};bones=[spot]
+        placed=3;levels[1]=2;missions();distractions();updateReward()""")
+    assert run("!!bag && !!rare && bones.length===1")
+    run("levels[8]=1;levels[1]=1;missions();distractions();updateReward()")
+    assert run("!!bag && !!rare && bones.length===1")
+    run("placed=3;levels[1]=2;missions();distractions();updateReward()")
+    assert run("!bag && !rare && !bones.length && bank===4 && coffeeUntil>time && found===1")
     # Verify a shop purchase, robot dialogue fallback and both heartbeats.
     run("""launch({...trial,day:2,bank:10,plus:false});shop()
         document.querySelector('[data-i="6"]').click()""")
@@ -295,6 +330,9 @@ with sync_playwright() as pw:
     mobile = phone.evaluate
     mobile("muted=true;$('#play').click();$('#skip').click();drawOpening(3.6)")
     mobile("$('#go').click();plus=true;start();update(.01);draw()")
+    for size in [(390,844),(844,390),(820,1180),(1180,820)]:
+        phone.set_viewport_size(dict(zip(("width","height"),size)))
+        assert mobile(cursor) == "auto"
     for width,height in [(568,320),(667,375),(844,390),(915,412)]:
         phone.set_viewport_size({'width':width,'height':height})
         toy = phone.locator('#toy').bounding_box()

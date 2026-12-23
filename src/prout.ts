@@ -33,7 +33,7 @@ export function playProut(ac: AudioContext, quiet = false) {
   source.buffer = buffers[voice++ % buffers.length]
   const gain = ac.createGain()
   gain.gain.value =
-    (quiet ? 0.45 : 1) * (ac.currentTime - last < 0.3 ? 0.55 : 1)
+    0.5 * (quiet ? 0.45 : 1) * (ac.currentTime - last < 0.3 ? 0.55 : 1)
   last = ac.currentTime
   source.connect(gain).connect(ac.destination)
   source.start()

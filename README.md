@@ -12,12 +12,13 @@ Le générique de 22 secondes se passe avec le bouton à l’écran, Échap, Ent
 
 Chaque journée dure **25 secondes**. Les chats recouvrent leurs crottes de terre. Repère le sommet qui dépasse et ramasse-les avant que Digby les déterre pour les manger. Chaque trou dans la pelouse coûte un cœur à Walter. Le coupable gratte pendant 0,72 seconde et laisse un trou jusqu’au soir, sauf si Walter le répare. Ces trous ne bloquent pas les déplacements. En New Game+, l’autre teckel continue sa course. Dans les six dernières secondes, les chiens accélèrent de 32 %. Après une défaite, tu peux dépenser tes gains et retenter le même jour. En haut, le panneau indique le jour et la météo, le réveil compte les secondes et la cagnotte affiche le solde disponible en boutique. Le bilan compte uniquement les trous encore visibles. Le cercle autour du canard indique la recharge du PouikPouik.
 
-Chaque vrai dépôt s’accompagne d’un petit pet, plus discret quand le chat passe en douce. Les feintes restent silencieuses.
+Chaque vrai dépôt s’accompagne d’un petit pet, plus discret quand le chat passe en douce. Les feintes restent silencieuses. Le jeu réduit le volume des cinq extraits de 6 dB à la lecture, sans modifier les autres bruitages.
 
 Les répliques de Walter durent 3,6 secondes. L’Aspire-crottes commente sa prise de service et ses trouvailles dans des bulles turquoise de 3 secondes. Les personnages parlent chacun leur tour. Si un personnage ou un objet risque d’être caché, le bandeau inférieur prend le relais. Les alertes de jeu y sont prioritaires. Sur téléphone en paysage, guide Walter avec un doigt et appuie sur le PouikPouik avec le pouce droit. Le jouet se déclenche dès le contact.
 
-- Clic ou toucher pour déplacer Walter. Les flèches et ZQSD fonctionnent aussi.
+- Clic ou toucher pour déplacer Walter. Les flèches et ZQSD fonctionnent aussi. Sur le terrain, une grande flèche jaune à double contour indique la position de la souris. Elle apparaît uniquement si le pointeur principal est précis et permet le survol. Elle reste masquée en mode tactile.
 - Espace pour attirer le regard des chiens pendant deux secondes au départ. Un cœur rouge bat au-dessus de chaque teckel pendant le PouikPouik. Les chiens oublient les crottes ciblées, qui ne dégagent plus de vapeur. Walter peut toujours les ramasser. Si le jouet est chargé, le bouton apparaît en bas à droite du gros plan pendant les 2,15 secondes où le sauvetage est possible.
+- Quand un teckel s’apprête à creuser le trou de trop, le chrono se fige. Le jeu tire au hasard un des trois gros plans en excluant le précédent. Digby et Biscuit reniflent deux fois, se lèchent les babines avec des cœurs plein les yeux ou ouvrent grand la gueule. Si le sauvetage échoue, le gros plan se poursuit jusqu’au « GLOUPS ! ». Le jeu revient ensuite une seule fois au jardin pour montrer le dernier trou avant le bilan.
 - Échap ou le bouton pause pour reprendre ou revenir au menu principal. Seul l’accueil propose « Nouvelle partie ». « Continuer » reprend la manche en pause tant que la page reste ouverte. Après rechargement, la partie reprend au dernier jour sauvegardé. Une nouvelle partie demande confirmation et conserve le record.
 - Dans la boutique, « Retour au menu » ou Échap ferme l’écran sans lancer la journée. Les achats sont sauvegardés dès leur validation. En debug, le retour au menu quitte l’essai isolé.
 - En New Game+ (*Double peine*), le voisin confie Biscuit à Walter. Les deux chiens partagent la même limite de trous. Récupérer deux os sur trois, puis les trois au jour 12. B lance un os pour distraire les deux chiens. L’os compte toujours pour l’objectif.
@@ -45,7 +46,7 @@ Après deux secondes, les mouches signalent une crotte qui traîne. Les chiens l
 
 ## Boutique
 
-L’arbre de compétences comporte quatre branches, Course, Collecte, PouikPouik et Pelouse. Les achats sont indépendants. Les compétences à venir restent masquées jusqu’à leur jour de déblocage. Le New Game+ conserve les rangs et ouvre toutes les branches dès le premier jour.
+L’arbre de compétences comporte quatre branches, Course, Collecte, PouikPouik et Pelouse. La Pelle aimantée apparaît après l’achat du premier rang de Pelle XXL. Les compétences à venir restent masquées jusqu’à leur jour de déblocage. Le New Game+ conserve les rangs et ouvre toutes les branches dès le premier jour.
 
 Une crotte ordinaire vaut 1. Un petit sac turquoise déjà rempli et noué rapporte 4 et disparaît après 3 secondes. Digby, Biscuit et le robot le laissent tranquille. Chaque achat augmente le prix du rang suivant. Les plafonds indiquent les rangs disponibles en campagne normale puis en New Game+.
 
@@ -53,6 +54,7 @@ Une crotte ordinaire vaut 1. Un petit sac turquoise déjà rempli et noué rappo
 | --- | ---: | ---: | --- |
 | Baskets turbo | 6 | 5 / 7 | +20 % de la vitesse de base par rang |
 | Pelle XXL | 5 | 5 / 7 | +10 pixels de portée par rang, à partir de 19 |
+| Pelle aimantée | 60 | 1 / 1 | Les sacs, bonus et os d’or se ramassent dans le rayon de la Pelle XXL |
 | Super PouikPouik | 8 | 4 / 5 | −1 seconde par rang sur les 6 secondes d’attente après le réveil |
 | Aspire-crottes | 18 | 4 / 5 | Un robot qui se recharge en 7 secondes au rang 1, puis 1 seconde de moins par rang |
 | Crampons | 9 | 3 / 4 | Dès le jour 3, réduisent la glissade, la suppriment au rang 3 et ajoutent 15 % de vitesse sur sol mouillé au rang 4 |
@@ -100,7 +102,7 @@ Lancer `npm run dev:debug` ou ouvrir [debug.html](debug.html). Seuls ces lanceme
 - « Premier mouvement de Félix » force une seule action. Pour bien la voir, choisis le jour 1 et désactive les bonus. Pour observer le robot, essaie le jour 4 avec Aspire-crottes au rang 1.
 - R relance le test avec ses paramètres de départ.
 - F2 revient aux réglages. « Accueil » recharge le jeu normal.
-- La graine fixe la suite de nombres aléatoires. Le comportement des chats dépend aussi des déplacements du joueur.
+- La graine fixe les tirages de la simulation. Les variantes du gros plan sont tirées indépendamment et peuvent changer quand tu relances le même essai. Le comportement des chats dépend aussi des déplacements du joueur.
 
 Pour présélectionner le jour 7 en New Game+, ouvrir `debug.html?day=7&plus=1` depuis un serveur local.
 

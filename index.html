@@ -81,6 +81,13 @@ canvas {
   image-rendering: pixelated;
   display: block;
 }
+@media (hover: hover) and (pointer: fine) {
+  .playing > canvas {
+    cursor:
+      url("data:image/svg+xml,%3csvg%20xmlns='http://www.w3.org/2000/svg'%20width='44'%20height='44'%20viewBox='0%200%2044%2044'%3e%3cdefs%3e%3cpath%20id='arrow'%20d='M5%205%20L36%2023%20H23%20L30%2036%20L23%2039%20L16%2026%20L7%2035%20Z'/%3e%3c/defs%3e%3cg%20stroke-linejoin='round'%20fill='%23ffdf24'%3e%3cuse%20href='%23arrow'%20stroke='white'%20stroke-width='9'/%3e%3cuse%20href='%23arrow'%20stroke='%2324132e'%20stroke-width='5'/%3e%3c/g%3e%3cpath%20fill='%23fff9cd'%20d='M8%2010%20L24%2020%20H18%20L11%2016%20L11%2026%20L9%2028%20Z'/%3e%3c/svg%3e") 4 4,
+      crosshair;
+  }
+}
 button,
 .badge {
   font:
@@ -929,6 +936,28 @@ main.playing #toy.rescue #charge svg {
 main.playing #toy.rescue kbd {
   font-size: 2.7cqw;
 }
+/* Trois cartes dans la branche Collecte après le premier achat de pelle. */
+.branch:has([data-i="8"]) .item {
+  height: 8cqw;
+  margin-top: 0.6cqw;
+  font-size: 2.1cqw;
+}
+.branch:has([data-i="8"]) .item canvas {
+  width: 3.5cqw;
+}
+.branch:has([data-i="8"]) .item small {
+  top: 0.2cqw;
+  left: 4.5cqw;
+}
+.branch:has([data-i="8"]) .item em {
+  margin: 0;
+  min-height: 0;
+  font-size: 1.8cqw;
+}
+.branch:has([data-i="8"]) .item b {
+  top: 0.1cqw;
+  font-size: 1.9cqw;
+}
 </style>
 <script>"use strict";
 const version = "0.9.0-beta.1";
@@ -1074,12 +1103,29 @@ const items = [
       ".XboooobX.",
       "XXXXXXXXXX"
     ]
+  ],
+  [
+    "Pelle aimantée",
+    "Sacs, bonus et os à portée",
+    60,
+    1,
+    [
+      "XXXX..XXXX",
+      "XwwX..XwwX",
+      "XwwX..XwwX",
+      "XrrX..XrrX",
+      "XrrX..XrrX",
+      "XrrXXXXrrX",
+      ".XrrrrrrX.",
+      "..XrrrrX..",
+      "...XXXX..."
+    ]
   ]
 ];
-const extraRanks = [2, 2, 1, 1, 1, 1, 1, 1];
+const extraRanks = [2, 2, 1, 1, 1, 1, 1, 1, 0];
 const branches = [
   { name: "Course", skills: [0, 4] },
-  { name: "Collecte", skills: [1, 3] },
+  { name: "Collecte", skills: [1, 8, 3] },
   { name: "PouikPouik", skills: [2, 6] },
   { name: "Pelouse", skills: [5, 7] }
 ];
@@ -1576,16 +1622,44 @@ function bone(x, y) {
   }
   r(x - 10, y - 2, 18, 2, "#fff7b4");
 }
-function drawCloseup(t, deadline2, blond, cool2) {
+function loveHeart(x, y, scale) {
+  const rows = [
+    ".XX..XX.",
+    "XrrXXrrX",
+    "XwrrrrrX",
+    "XrrrrrrX",
+    ".XrrrrX.",
+    "..XrrX..",
+    "...XX..."
+  ];
+  if (!scale) return;
+  rows.forEach((row, i) => {
+    for (const [j, pixel] of [...row].entries()) {
+      if (pixel !== ".")
+        r(
+          x + (j - 4) * scale,
+          y + (i - 3) * scale,
+          scale + 1,
+          scale + 1,
+          pixel === "X" ? "#671137" : pixel === "w" ? "white" : "#ff254f"
+        );
+    }
+  });
+}
+function drawCloseup(t, deadline2, blond, cool2, variant = "classic") {
   const clamp = (v) => Math.min(1, Math.max(0, v));
   const slow = clamp(t / deadline2), snap = clamp((t - deadline2) / 0.17);
-  const open = clamp((t - 0.18) / 1.8) * (1 - snap);
+  const pulse = (center, width) => Math.sin(Math.PI * clamp((t - center + width) / (2 * width))) ** 2;
+  const sniff = variant === "sniff" ? pulse(0.48, 0.36) + pulse(1.13, 0.32) : 0;
+  const love = variant === "love";
+  const lick = love ? pulse(0.94, 0.64) : 0;
+  const open = (variant === "classic" ? clamp((t - 0.18) / 1.8) : clamp((t - 1.35) / 0.65)) * (1 - snap);
   const black = "#100e19", fur = blond ? "#dc8033" : "#232330", tan = blond ? "#ffda91" : "#da7c3d";
   c.save();
   const bg = c.createRadialGradient(356, 181, 4, 356, 181, 365);
   bg.addColorStop(0, "#fff6a4");
-  bg.addColorStop(0.4, "#ffb32f");
-  bg.addColorStop(0.74, "#e1432f");
+  bg.addColorStop(0.4, love ? "#ff97ad" : "#ffb32f");
+  bg.addColorStop(0.74, love ? "#bc346e" : "#e1432f");
   bg.addColorStop(1, "#651a3f");
   r(0, 0, 480, 300, bg);
   c.translate(360, 183);
@@ -1600,6 +1674,16 @@ function drawCloseup(t, deadline2, blond, cool2) {
     c.fill();
   }
   c.translate(-360, -183);
+  if (love && !snap) {
+    for (let i = 0; i < 5; i++) {
+      const phase = (t * 0.68 + i * 0.4) % 1;
+      loveHeart(
+        248 + 47 * i + 8 * Math.sin(phase * 6 + i),
+        136 - 126 * phase,
+        Math.round(4 * Math.sin(phase * Math.PI))
+      );
+    }
+  }
   const z = 0.81 + 0.19 * Math.sqrt(slow);
   c.translate(295, 165);
   c.scale(z, z);
@@ -1623,7 +1707,7 @@ function drawCloseup(t, deadline2, blond, cool2) {
     for (let i = -1; i <= 1; i++)
       for (let j = 0; j < 10; j++)
         r(
-          px + i * 15 + 4 * Math.sin(j * 0.7 + t * 6 + i),
+          px - sniff * j * 6 + i * 15 + 4 * Math.sin(j * 0.7 + t * 6 + i),
           py - 68 - j * 3,
           3,
           4,
@@ -1638,6 +1722,9 @@ function drawCloseup(t, deadline2, blond, cool2) {
   }
   c.save();
   c.translate(-53 + slow * 68 + 88 * snap, slow * 10 + 42 * snap);
+  c.translate(112 + 25 * sniff, 136);
+  c.rotate(0.23 * sniff - 0.12 * lick);
+  c.translate(-112, -136);
   r(-190, 118, 323, 175, black);
   r(-190, 126, 316, 167, fur);
   r(-170, 192, 300, 42, black);
@@ -1677,11 +1764,43 @@ function drawCloseup(t, deadline2, blond, cool2) {
   r(271, 83, 21, 6, "#534e63");
   for (const x of [206, 220, 234]) r(x, 115 + x % 3 * 3, 4, 4, "#794137");
   for (let i = 0; i < 5; i++) r(246 + i, 143 + i * 3, 12 - i * 2, 3, "#fff6d8");
-  oval(176, 70, 29, 34, black);
-  oval(176, 70, 23, 28, "#fff3d4");
-  oval(185, 78, 13 + Math.floor(slow * 4), 18, black);
-  r(181, 66, 8, 8, "white");
-  r(192, 82, 4, 4, "white");
+  if (lick > 0.02) {
+    c.lineCap = "round";
+    for (const [width, color] of [
+      [22, black],
+      [15, "#fc5c76"],
+      [4, "#ffb1b8"]
+    ]) {
+      c.beginPath();
+      c.moveTo(252, 149);
+      c.quadraticCurveTo(
+        282 + 46 * lick,
+        157 + 14 * lick,
+        278 + 26 * lick,
+        149 - 55 * lick
+      );
+      c.lineWidth = width;
+      c.strokeStyle = color;
+      c.stroke();
+    }
+  }
+  if (sniff > 0.45) {
+    for (let i = -4; i <= 4; i++) {
+      const y = 78 - i * i * 0.7;
+      r(173 + i * 5, y - 4, 8, 12, black);
+      r(174 + i * 5, y - 2, 6, 5, tan);
+    }
+  } else {
+    oval(176, 70, 29, 34, black);
+    oval(176, 70, 23, 28, "#fff3d4");
+    if (love && !snap)
+      loveHeart(178, 69, 5 + Math.round(0.95 * Math.sin(14 * t)));
+    else {
+      oval(185, 78, 13 + Math.floor(slow * 4), 18, black);
+      r(181, 66, 8, 8, "white");
+      r(192, 82, 4, 4, "white");
+    }
+  }
   r(146, 28 - 7 * open, 34, 10, tan);
   r(140, 32 - 7 * open, 12, 8, tan);
   const swing = Math.round(5 * Math.sin(t * 5) - 12 * snap);
@@ -1689,7 +1808,7 @@ function drawCloseup(t, deadline2, blond, cool2) {
   oval(62 + swing, 108, 52, 80, blond ? "#9e4929" : "#191924");
   r(29 + swing, 68, 9, 66, blond ? "#e99141" : "#383847");
   r(38 + swing, 54, 10, 21, blond ? "#e99141" : "#383847");
-  if (t > 0.72 && !snap) {
+  if (t > (variant === "classic" ? 0.72 : 1.56) && !snap) {
     const drop = (t - 0.72) % 0.68;
     r(269, 144, 4, 7 + drop * 18, "#c7ffff");
     oval(271, Math.round(151 + drop * drop * 150), 4, 6, "#affaff");
@@ -1738,7 +1857,7 @@ const cards = [
     ]
   ],
   [10, ["Son principal adversaire mesure", "vingt centimètres au garrot."]],
-  [13.6, ["Et mange du caca."]],
+  [13.6, ["Et raffole des crottes de chat."]],
   [16.4, ["Voici son histoire."]]
 ];
 const silenceAt = 18.6;
@@ -2609,7 +2728,7 @@ function playProut(ac2, quiet = false) {
   const source = ac2.createBufferSource();
   source.buffer = buffers[voice++ % buffers.length];
   const gain2 = ac2.createGain();
-  gain2.gain.value = (quiet ? 0.45 : 1) * (ac2.currentTime - last$1 < 0.3 ? 0.55 : 1);
+  gain2.gain.value = 0.5 * (quiet ? 0.45 : 1) * (ac2.currentTime - last$1 < 0.3 ? 0.55 : 1);
   last$1 = ac2.currentTime;
   source.connect(gain2).connect(ac2.destination);
   source.start();
@@ -2891,6 +3010,12 @@ function fetchBone() {
   speak("Va chercher !");
 }
 throwBtn.onclick = fetchBone;
+function shovelRadius() {
+  return 19 + 10 * levels[1];
+}
+function objectRadius(base) {
+  return levels[8] && levels[1] ? shovelRadius() : base;
+}
 function missions() {
   if (!plus) return;
   if (placed < 3 && time >= [1, 8, 15][placed]) {
@@ -2904,7 +3029,7 @@ function missions() {
     beep(540, 950);
   }
   bones = bones.filter((o) => {
-    if (dist(w, o) > 25) return true;
+    if (dist(w, o) > objectRadius(25)) return true;
     found++;
     ammo++;
     beep(820, 1640);
@@ -3301,7 +3426,7 @@ function distractions() {
     say("Sac déjà plein ! +4", true);
   }
   if (bag && time >= bag.expires) bag = null;
-  if (bag && dist(w, bag) < 23) {
+  if (bag && dist(w, bag) < objectRadius(23)) {
     bag = null;
     alertUntil = until = 0;
     bonus += 4;
@@ -3317,7 +3442,7 @@ function price(i) {
   return upgradePrice(i, levels[i]);
 }
 function cinema(t) {
-  drawCloseup(t, deadline, !!guest && culprit === guest, cool);
+  drawCloseup(t, deadline, !!guest && culprit === guest, cool, closeup.variant);
 }
 function hasFlies(p) {
   return attractsFlies(p, time);
@@ -3407,7 +3532,7 @@ function updateReward() {
     rare = null;
     return;
   }
-  if (rare.kind === "gold" || dist(w, rare) > 24) return;
+  if (rare.kind === "gold" || dist(w, rare) > objectRadius(24)) return;
   if (scheduled === "off") return;
   const kind = rare.kind;
   rare = null;
@@ -3527,7 +3652,7 @@ function shop() {
   panel.classList.add("shop");
   const damage = holes.length;
   const heading = plus && !cleared && holes.length < holeLimit() && time >= duration && found < quota() ? "Il manque des os !" : cleared || earned || damage ? cleared ? `Jour ${day - 1} réussi !` : "Le trou de trop !" : plus ? plusTitle : "Chez Walter";
-  const available = (i) => plus || day >= (i === 4 ? 3 : i === 7 ? gardeningDay : 1);
+  const available = (i) => i === 8 ? levels[1] > 0 : plus || day >= (i === 4 ? 3 : i === 7 ? gardeningDay : 1);
   function card(i) {
     let [name, desc, , max] = items[i];
     max = cap(i);
@@ -3600,13 +3725,22 @@ function end(win) {
   beep(win ? 400 : 250, win ? 1200 : 55, 0.55);
   shop();
 }
+const reactions = ["sniff", "love", "classic"];
 let closeup;
 const deadline = 2.15;
+const gulpDuration = 0.64;
 function threaten(p) {
   state = "drama";
   toy.classList.add("rescue");
   throwBtn.hidden = true;
-  closeup = { elapsed: 0, p, beat: 0, paused: false };
+  const choices = reactions.filter((variant) => variant !== closeup?.variant);
+  closeup = {
+    variant: choices[Math.floor(Math.random() * choices.length)],
+    elapsed: 0,
+    p,
+    beat: 0,
+    paused: false
+  };
   keys = {};
   $("nav").hidden = story.hidden = true;
   toy.hidden = cool > 0;
@@ -3640,9 +3774,8 @@ function movieStep(dt) {
   }
   if (t >= deadline) {
     const elapsed = t - deadline;
-    if (elapsed < 0.48) draw(elapsed);
-    else if (elapsed < 1.12) cinema(t - 0.48);
-    else draw(elapsed);
+    if (elapsed < gulpDuration) cinema(t);
+    else draw(elapsed - gulpDuration);
     if (elapsed < 1.78) return;
     backToGarden();
     end(false);
@@ -3817,7 +3950,7 @@ function update(dt) {
     d.y = Math.max(98, Math.min(259, d.y - dir * gap));
   }
   for (const p of [...piles]) {
-    if (dist(w, p) < 19 + 10 * levels[1]) {
+    if (dist(w, p) < shovelRadius()) {
       collectPile(p);
       if (!p.kind) beep(660, 1220, 0.09, 0.055);
       piles.splice(piles.indexOf(p), 1);
@@ -3863,7 +3996,7 @@ function draw(extra = 0) {
   }
   if (levels[1]) {
     c.beginPath();
-    c.arc(w.x, w.y, 19 + 10 * levels[1], 0, Math.PI * 2);
+    c.arc(w.x, w.y, shovelRadius(), 0, Math.PI * 2);
     c.strokeStyle = "#ffffceaa";
     c.stroke();
   }
@@ -3899,7 +4032,7 @@ function draw(extra = 0) {
       a === guest ? biscuitCoat : kitty?.palette,
       sky.apocalypse
     );
-    if ("snack" in a && a.snack)
+    if ("snack" in a && a.snack && !(state === "drama" && a === culprit))
       unearth(a.snack, a, a.f, age, 2, a.snack.kind === "gold");
     if (kitty?.sprinting) {
       for (let j = 0; j < 3; j++)

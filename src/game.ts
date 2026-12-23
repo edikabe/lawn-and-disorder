@@ -231,6 +231,13 @@ function fetchBone() {
   speak('Va chercher !')
 }
 throwBtn.onclick = fetchBone
+function shovelRadius() {
+  return 19 + 10 * levels[1]
+}
+// Les objets gardent leur portée habituelle sans la Pelle aimantée.
+function objectRadius(base: number) {
+  return levels[8] && levels[1] ? shovelRadius() : base
+}
 function missions() {
   if (!plus) return
   if (placed < 3 && time >= [1, 8, 15][placed]) {
@@ -244,7 +251,7 @@ function missions() {
     beep(540, 950)
   }
   bones = bones.filter((o) => {
-    if (dist(w, o) > 25) return true
+    if (dist(w, o) > objectRadius(25)) return true
     found++
     ammo++
     beep(820, 1640)
@@ -684,7 +691,7 @@ function distractions() {
     say('Sac déjà plein ! +4', true)
   }
   if (bag && time >= bag.expires) bag = null
-  if (bag && dist(w, bag) < 23) {
+  if (bag && dist(w, bag) < objectRadius(23)) {
     bag = null
     alertUntil = until = 0
     bonus += 4
@@ -701,7 +708,7 @@ function price(i: number) {
   return upgradePrice(i, levels[i])
 }
 function cinema(t: number) {
-  drawCloseup(t, deadline, !!guest && culprit === guest, cool)
+  drawCloseup(t, deadline, !!guest && culprit === guest, cool, closeup.variant)
 }
 function hasFlies(p: Pile) {
   return attractsFlies(p, time)
@@ -813,7 +820,7 @@ function updateReward() {
     rare = null
     return
   }
-  if (rare.kind === 'gold' || dist(w, rare) > 24) return
+  if (rare.kind === 'gold' || dist(w, rare) > objectRadius(24)) return
   if (scheduled === 'off') return
   const kind = rare.kind
   rare = null
@@ -958,7 +965,9 @@ function shop() {
           ? plusTitle
           : 'Chez Walter'
   const available = (i: number) =>
-    plus || day >= (i === 4 ? 3 : i === 7 ? gardeningDay : 1)
+    i === 8
+      ? levels[1] > 0
+      : plus || day >= (i === 4 ? 3 : i === 7 ? gardeningDay : 1)
   function card(i: number) {
     let [name, desc, , max] = items[i]
     max = cap(i)
@@ -1105,14 +1114,31 @@ function end(win: boolean) {
   shop()
 }
 // The garden clock stops at the final bite. Only a charged toy can interrupt it.
-let closeup: { elapsed: number; p: Pile; beat: number; paused: boolean }
+// Le tirage visuel ne consomme pas la séquence de simulation du mode debug.
+const reactions = ['sniff', 'love', 'classic'] as const
+
+let closeup: {
+  variant: (typeof reactions)[number]
+  elapsed: number
+  p: Pile
+  beat: number
+  paused: boolean
+}
 const deadline = 2.15
+const gulpDuration = 0.64
 function threaten(p: Pile) {
   state = 'drama'
   toy.classList.add('rescue')
 
   throwBtn.hidden = true
-  closeup = { elapsed: 0, p, beat: 0, paused: false }
+  const choices = reactions.filter((variant) => variant !== closeup?.variant)
+  closeup = {
+    variant: choices[Math.floor(Math.random() * choices.length)],
+    elapsed: 0,
+    p,
+    beat: 0,
+    paused: false,
+  }
   keys = {}
   $('nav').hidden = story.hidden = true
   toy.hidden = cool > 0
@@ -1147,9 +1173,8 @@ function movieStep(dt: number) {
   if (t >= deadline) {
     // Le gros plan précède le premier coup de patte. Le chrono reste arrêté.
     const elapsed = t - deadline
-    if (elapsed < 0.48) draw(elapsed)
-    else if (elapsed < 1.12) cinema(t - 0.48)
-    else draw(elapsed)
+    if (elapsed < gulpDuration) cinema(t)
+    else draw(elapsed - gulpDuration)
     if (elapsed < 1.78) return
     backToGarden()
     end(false)
@@ -1353,7 +1378,7 @@ function update(dt: number) {
     d.y = Math.max(98, Math.min(259, d.y - dir * gap))
   }
   for (const p of [...piles]) {
-    if (dist(w, p) < 19 + 10 * levels[1]) {
+    if (dist(w, p) < shovelRadius()) {
       collectPile(p)
       if (!p.kind) beep(660, 1220, 0.09, 0.055)
       piles.splice(piles.indexOf(p), 1)
@@ -1418,7 +1443,7 @@ function draw(extra = 0) {
   }
   if (levels[1]) {
     c.beginPath()
-    c.arc(w.x, w.y, 19 + 10 * levels[1], 0, Math.PI * 2)
+    c.arc(w.x, w.y, shovelRadius(), 0, Math.PI * 2)
     c.strokeStyle = '#ffffceaa'
     c.stroke()
   }
@@ -1456,7 +1481,8 @@ function draw(extra = 0) {
       a === guest ? biscuitCoat : kitty?.palette,
       sky.apocalypse,
     )
-    if ('snack' in a && a.snack)
+    // La dernière crotte a déjà été avalée en gros plan.
+    if ('snack' in a && a.snack && !(state === 'drama' && a === culprit))
       unearth(a.snack, a, a.f, age, 2, a.snack.kind === 'gold')
     if (kitty?.sprinting) {
       for (let j = 0; j < 3; j++)
