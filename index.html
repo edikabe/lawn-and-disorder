@@ -11,6 +11,7 @@
   <main>
     <canvas width="480" height="300"></canvas>
     <div id="home">
+      <span class="version"></span>
       <button id="debug" hidden>Debug · F2</button>
       <h1>LAWN &amp;<span>DISORDER</span></h1><div id="subtitle">Le Trou de Trop</div>
       <button id="prologue" hidden>Revoir l’intro</button>
@@ -44,6 +45,7 @@
         <h2></h2>
         <section></section>
         <button id="go" class="primary"></button>
+        <span class="version"></span>
       </article>
     </div>
   </main>
@@ -226,6 +228,7 @@ h1 span {
   pointer-events: auto;
 }
 article {
+  position: relative;
   width: 64%;
   padding: 2.3cqw 3cqw 3cqw;
   border: 0.5cqw solid;
@@ -430,6 +433,34 @@ main.ng .badge {
   font-size: 2.35cqw;
 }
 
+.version {
+  position: absolute;
+  pointer-events: none;
+  white-space: nowrap;
+}
+article .version {
+  right: 1cqw;
+  bottom: 0.6cqw;
+  font-size: 1.8cqw;
+  color: #704751;
+}
+.config .version {
+  top: 0.6cqw;
+  bottom: auto;
+}
+#home .version {
+  bottom: 1cqw;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 2cqw;
+  color: #fff8df;
+  background: #392137;
+  padding: 0 1cqw;
+  border-radius: 0.5cqw;
+}
+main:has(#panel:not([hidden])) #home .version {
+  display: none;
+}
 #prologue {
   position: absolute;
   bottom: 2cqw;
@@ -744,7 +775,6 @@ main:has(#panel.shop:not([hidden])) #debugBar {
 
 /* Chaque branche défile indépendamment si son catalogue grandit. */
 .shop article {
-  position: relative;
   width: 92%;
   padding: 0.55cqw 2cqw 1cqw;
 }
@@ -901,6 +931,7 @@ main.playing #toy.rescue kbd {
 }
 </style>
 <script>"use strict";
+const version = "0.9.0-beta.1";
 function required(selector, root = document) {
   const element = root.querySelector(selector);
   if (!element) throw new Error(`Élément manquant ${selector}`);
@@ -3963,6 +3994,10 @@ function draw(extra = 0) {
   }
   if (story.textContent !== caption) story.textContent = caption;
 }
+for (const label2 of document.querySelectorAll(".version")) {
+  label2.textContent = `v${version}`;
+}
+document.title += ` · v${version}`;
 const debugEnabled = document.documentElement.hasAttribute("data-debug");
 const params = new URLSearchParams(location.search);
 let testing = false, trial = null, rngState = 1, accum = 0;

@@ -1,3 +1,4 @@
+import { version } from '../package.json'
 import { creditsEnd, drawCredits, scoreCredits, silenceAt } from './credits'
 import { debugForm } from './debug'
 import {
@@ -1553,6 +1554,10 @@ function draw(extra = 0) {
   }
   if (story.textContent !== caption) story.textContent = caption
 }
+for (const label of document.querySelectorAll('.version')) {
+  label.textContent = `v${version}`
+}
+document.title += ` · v${version}`
 const debugEnabled = import.meta.env.DEV
   ? import.meta.env.MODE === 'debug'
   : document.documentElement.hasAttribute('data-debug')
