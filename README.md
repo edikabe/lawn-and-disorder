@@ -2,7 +2,7 @@
 
 Walter a douze jours pour gagner la Pelouse d’or. Digby a repéré le buffet.
 
-**[Télécharger la bêta v0.9.0-beta.1](https://github.com/edikabe/lawn-and-disorder/releases/download/v0.9.0-beta.1/index.html)** · [Jouer en ligne sur GitHub Pages](https://edikabe.github.io/lawn-and-disorder/) (pas encore activé)
+**[Télécharger la bêta v0.9.0-beta.1](https://github.com/edikabe/lawn-and-disorder/releases/download/v0.9.0-beta.1/index.html)** · [Jouer en ligne sur GitHub Pages](https://edikabe.github.io/lawn-and-disorder/)
 
 Ouvrir le fichier `index.html` téléchargé dans un navigateur. Le jeu fonctionne hors ligne. La progression se conserve dans le stockage local du navigateur. Déplacer le fichier ou changer de navigateur peut changer le stockage utilisé.
 
