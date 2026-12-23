@@ -24,6 +24,10 @@ with sync_playwright() as pw:
     run = p.evaluate
     p.goto('http://game.test/index.html')
     assert run('state') == 'menu'
+    p.goto('http://game.test/index.html?debug=1')
+    assert p.locator('#debug').is_hidden()
+    p.keyboard.press('F2')
+    assert run('state') == 'menu'
     # Pause keeps the live simulation. Closing the shop leaves the campaign intact.
     run("muted=true;day=3;bank=36;best=19;save()")
     p.reload()

@@ -11,6 +11,10 @@ alias = ["start", "run"]
 description = "Démarrer le serveur de développement Vite"
 run = "npm run dev --"
 
+[tasks."dev:debug"]
+description = "Démarrer Vite et ouvrir le jeu en mode debug"
+run = "npm run dev:debug --"
+
 [tasks.build]
 description = "Vérifier les types et générer index.html et debug.html"
 run = "npm run build"

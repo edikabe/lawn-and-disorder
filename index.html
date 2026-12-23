@@ -11,7 +11,7 @@
   <main>
     <canvas width="480" height="300"></canvas>
     <div id="home">
-      <button id="debug">Debug · F2</button>
+      <button id="debug" hidden>Debug · F2</button>
       <h1>LAWN &amp;<span>DISORDER</span></h1><div id="subtitle">Le Trou de Trop</div>
       <button id="prologue" hidden>Revoir l’intro</button>
       <div id="choices">
@@ -3674,7 +3674,7 @@ canvas.onpointermove = (e) => {
   if (e.buttons) aim(e);
 };
 window.onkeydown = (e) => {
-  if (e.key === "F2") {
+  if (debugEnabled && e.key === "F2") {
     e.preventDefault();
     if (state !== "config") debugMenu();
     return;
@@ -3963,6 +3963,7 @@ function draw(extra = 0) {
   }
   if (story.textContent !== caption) story.textContent = caption;
 }
+const debugEnabled = document.documentElement.hasAttribute("data-debug");
 const params = new URLSearchParams(location.search);
 let testing = false, trial = null, rngState = 1, accum = 0;
 function roll() {
@@ -3971,6 +3972,7 @@ function roll() {
   return rngState / 2147483647;
 }
 function debugMenu() {
+  if (!debugEnabled) return;
   toy.classList.remove("rescue");
   stopCredits();
   state = "config";
@@ -4011,10 +4013,12 @@ function launch(settings) {
   $("nav").hidden = false;
   start();
 }
-$("#debug").onclick = $("#configure").onclick = debugMenu;
-$("#retry").onclick = () => trial && launch(trial);
-if (params.get("debug") === "1" || params.get("debug") !== "0" && document.documentElement.hasAttribute("data-debug"))
-  debugMenu();
+if (debugEnabled) {
+  $("#debug").hidden = false;
+  $("#debug").onclick = $("#configure").onclick = debugMenu;
+  $("#retry").onclick = () => trial && launch(trial);
+}
+if (debugEnabled && params.get("debug") !== "0") debugMenu();
 else mainMenu();
 let last = 0;
 function frame(t) {

@@ -1220,7 +1220,7 @@ canvas.onpointermove = (e) => {
   if (e.buttons) aim(e)
 }
 window.onkeydown = (e) => {
-  if (e.key === 'F2') {
+  if (debugEnabled && e.key === 'F2') {
     e.preventDefault()
     if (state !== 'config') debugMenu()
     return
@@ -1553,6 +1553,9 @@ function draw(extra = 0) {
   }
   if (story.textContent !== caption) story.textContent = caption
 }
+const debugEnabled = import.meta.env.DEV
+  ? import.meta.env.MODE === 'debug'
+  : document.documentElement.hasAttribute('data-debug')
 const params = new URLSearchParams(location.search)
 let testing = false,
   trial: Trial | null = null,
@@ -1564,6 +1567,7 @@ function roll() {
   return rngState / 2147483647
 }
 function debugMenu() {
+  if (!debugEnabled) return
   toy.classList.remove('rescue')
   stopCredits()
   state = 'config'
@@ -1609,14 +1613,12 @@ function launch(settings: Trial) {
   $('nav').hidden = false
   start()
 }
-$('#debug').onclick = $('#configure').onclick = debugMenu
-$('#retry').onclick = () => trial && launch(trial)
-if (
-  params.get('debug') === '1' ||
-  (params.get('debug') !== '0' &&
-    document.documentElement.hasAttribute('data-debug'))
-)
-  debugMenu()
+if (debugEnabled) {
+  $('#debug').hidden = false
+  $('#debug').onclick = $('#configure').onclick = debugMenu
+  $('#retry').onclick = () => trial && launch(trial)
+}
+if (debugEnabled && params.get('debug') !== '0') debugMenu()
 else mainMenu()
 
 let last = 0

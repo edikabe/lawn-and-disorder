@@ -94,7 +94,7 @@ Termine la finale du New Game+ avec les trois os et sans atteindre la limite de 
 
 ## Tester l’équilibrage
 
-Ouvrir [debug.html](debug.html), cliquer sur Debug à l’accueil ou presser F2. Le mode debug ne modifie ni la progression ni le record. Choisir la campagne, le jour, le nombre de crottes ramassées, les rangs et la graine. Le bouton « Voir la fin » ouvre directement le dénouement de la campagne sélectionnée.
+Lancer `npm run dev:debug` ou ouvrir [debug.html](debug.html). Seuls ces lancements donnent accès au bouton Debug à l’accueil et au raccourci F2. En mode normal, même `?debug=1` reste sans effet. Le mode debug ne modifie ni la progression ni le record. Choisir la campagne, le jour, le nombre de crottes ramassées, les rangs et la graine. Le bouton « Voir la fin » ouvre directement le dénouement de la campagne sélectionnée.
 
 - En mode automatique, le calendrier des bonus dépend de la graine et de la campagne. Le sélecteur Bonus rare permet de désactiver les bonus ou d’en forcer un après deux secondes. Pour le sac de graines, la manche de test commence avec un trou et un cœur en moins.
 - « Premier mouvement de Félix » force une seule action. Pour bien la voir, choisis le jour 1 et désactive les bonus. Pour observer le robot, essaie le jour 4 avec Aspire-crottes au rang 1.
@@ -102,7 +102,7 @@ Ouvrir [debug.html](debug.html), cliquer sur Debug à l’accueil ou presser F2.
 - F2 revient aux réglages. « Accueil » recharge le jeu normal.
 - La graine fixe la suite de nombres aléatoires. Le comportement des chats dépend aussi des déplacements du joueur.
 
-Pour présélectionner le jour 7 en New Game+, ouvrir `index.html?debug=1&day=7&plus=1` depuis un serveur local.
+Pour présélectionner le jour 7 en New Game+, ouvrir `debug.html?day=7&plus=1` depuis un serveur local.
 
 ## Stack technique
 
@@ -121,7 +121,7 @@ mise run setup
 mise run dev
 ```
 
-Ouvre l’adresse affichée par Vite. Pour tester la journée 7 en New Game+, ajoute `?debug=1&day=7&plus=1` à cette adresse. Le serveur lit les sources dans `src/`. Le stockage local dépend de l’adresse utilisée.
+Ouvre l’adresse affichée par Vite. Pour tester la journée 7 en New Game+, lance `mise run dev:debug` et ajoute `?day=7&plus=1` à l’adresse ouverte. Le serveur lit les sources dans `src/`. Le stockage local dépend de l’adresse utilisée.
 
 Pour lister les tâches, utilise `mise tasks`. Tu peux aussi exécuter directement les commandes npm avec Node.js 22.12 ou 24.
 
@@ -129,6 +129,7 @@ Pour lister les tâches, utilise `mise tasks`. Tu peux aussi exécuter directeme
 | --- | --- | --- |
 | `mise run setup` | `npm ci` | Installe les dépendances à partir de `package-lock.json` |
 | `mise run dev` | `npm run dev` | Lance Vite. Les alias `mise run start` et `npm start` fonctionnent aussi |
+| `mise run dev:debug` | `npm run dev:debug` | Lance Vite et ouvre le menu debug dans le navigateur |
 | `mise run typecheck` | `npm run typecheck` | Vérifie les types TypeScript |
 | `mise run build` | `npm run build` | Vérifie les types et régénère `index.html` et `debug.html` à la racine |
 | `mise run test` | `npm test` | Lance les tests Vitest une fois |
