@@ -2,7 +2,7 @@
 
 Walter a douze jours pour gagner la Pelouse d’or. Digby a repéré le buffet.
 
-**[Télécharger la bêta v0.9.0-beta.1](https://github.com/edikabe/lawn-and-disorder/releases/download/v0.9.0-beta.1/index.html)** · [Jouer en ligne sur GitHub Pages](https://edikabe.github.io/lawn-and-disorder/)
+**[Télécharger la bêta v0.10.0-beta.1](https://github.com/edikabe/lawn-and-disorder/releases/download/v0.10.0-beta.1/index.html)** · [Jouer en ligne sur GitHub Pages](https://edikabe.github.io/lawn-and-disorder/)
 
 Ouvrir le fichier `index.html` téléchargé dans un navigateur. Le jeu fonctionne hors ligne. La progression se conserve dans le stockage local du navigateur. Déplacer le fichier ou changer de navigateur peut changer le stockage utilisé.
 
@@ -14,13 +14,15 @@ Dans « Nouvelle partie », donne un nom à ton teckel avant le générique (12 
 
 Le générique de 22 secondes se passe avec le bouton à l’écran, Échap, Entrée ou Espace. Le prologue animé présente Walter, Félix et Digby. Le bouton « Jour 1 · Au jardin ! » lance la partie immédiatement. Avec une sauvegarde, « Continuer » ouvre la boutique du jour sauvegardé et « Revoir l’intro » rejoue la scène sans perdre la progression.
 
+Après une victoire, « Jour X fini ! » affiche les trous restants et les gains du jour, bonus compris. La boutique ou le podium s’ouvre après 1,8 seconde. Pour passer directement à la suite, clique, touche l’écran ou appuie sur Entrée, Espace, Échap ou ✕.
+
 Chaque journée dure **25 secondes**. Les chats recouvrent leurs crottes de terre. Repère le sommet qui dépasse et ramasse-les avant que Digby les déterre pour les manger. Chaque trou dans la pelouse coûte un cœur à Walter. Le coupable gratte pendant 0,72 seconde et laisse un trou jusqu’au soir, sauf si Walter le répare. Ces trous ne bloquent pas les déplacements. En New Game+, l’autre teckel continue sa course. Dans les six dernières secondes, les chiens accélèrent de 32 %. Après une défaite, tu peux dépenser tes gains et retenter le même jour. En haut, le panneau indique le jour et la météo, le réveil compte les secondes et la cagnotte affiche le solde disponible en boutique. Le bilan compte uniquement les trous encore visibles. Le cercle autour du canard indique la recharge du PouikPouik.
 
 Chaque vrai dépôt s’accompagne d’un petit pet, plus discret quand le chat passe en douce. Les feintes restent silencieuses. Le jeu réduit le volume des cinq extraits de 6 dB à la lecture, sans modifier les autres bruitages.
 
 Les répliques de Walter durent 3,6 secondes. L’Aspire-crottes commente sa prise de service et ses trouvailles dans des bulles turquoise de 3 secondes. Les personnages parlent chacun leur tour. Si un personnage ou un objet risque d’être caché, le bandeau inférieur prend le relais. Les alertes de jeu y sont prioritaires. Sur téléphone en paysage, guide Walter avec un doigt et appuie sur le PouikPouik avec le pouce droit. Le jouet se déclenche dès le contact.
 
-- Clic ou toucher pour déplacer Walter. Les flèches et ZQSD fonctionnent aussi. Sur le terrain, une grande flèche jaune à double contour indique la position de la souris. Elle apparaît uniquement si le pointeur principal est précis et permet le survol. Elle reste masquée en mode tactile.
+- Clic ou toucher pour déplacer Walter. Les flèches et ZQSD fonctionnent aussi. Sur le terrain, une grande flèche jaune à double contour indique la position de la souris. Elle apparaît uniquement si le pointeur principal est précis et permet le survol. Elle reste masquée en mode tactile ou tant qu’une manette standard est détectée.
 - **Maj** ou le bouton **Roulade** : Walter roule jusqu’à 120 pixels en 0,2 seconde et ramasse les crottes sur son trajet. Oriente-le avec les touches ou le stick, ou indique une destination en touchant la pelouse. Sans direction ni destination, il vise la crotte la plus proche ou roule devant lui si la pelouse est propre. La jauge se recharge en 6 secondes au départ.
 - Espace pour attirer le regard des chiens pendant deux secondes au départ. Un cœur rouge bat au-dessus de chaque teckel pendant le PouikPouik. Les chiens oublient les crottes ciblées, qui ne dégagent plus de vapeur. Walter peut toujours les ramasser. Si le jouet est chargé, le bouton apparaît en bas à droite du gros plan pendant les 2,15 secondes où le sauvetage est possible.
 - Quand un teckel s’apprête à creuser le trou de trop, le chrono se fige. Le jeu tire au hasard un des trois gros plans en excluant le précédent. Digby et Biscuit reniflent deux fois, se lèchent les babines avec des cœurs plein les yeux ou ouvrent grand la gueule. Si le sauvetage échoue, le gros plan se poursuit jusqu’au « GLOUPS ! ». Le jeu revient ensuite une seule fois au jardin pour montrer le dernier trou avant le bilan.

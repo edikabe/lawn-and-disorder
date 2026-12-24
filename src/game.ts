@@ -148,6 +148,7 @@ let state:
   | 'credits'
   | 'opening'
   | 'run'
+  | 'celebration'
   | 'shop'
   | 'drama'
   | 'ending'
@@ -1212,16 +1213,42 @@ function shop() {
     }
   })
 }
+const dayComplete = $('#dayComplete')
+let celebrationLeft = 0
+function finishCelebration() {
+  if (state !== 'celebration') return
+  dayComplete.hidden = true
+  shop()
+}
+$('#nextScreen').onclick = finishCelebration
+function celebrate(completedDay: number) {
+  state = 'celebration'
+  keys = {}
+  celebrationLeft = 1.8
+  $('#dayTitle').textContent = `Jour ${completedDay} fini !`
+  const gain = earned + bonus + extraPay
+  const result =
+    holes.length === 0
+      ? 'Pas un trou !'
+      : `${holes.length} ${holes.length === 1 ? 'trou' : 'trous'}`
+  $('#dayResult').textContent =
+    `${result} · +${gain} ${gain === 1 ? 'crotte' : 'crottes'}`
+  dayComplete.hidden = false
+}
 function end(win: boolean) {
+  const completedDay = day
   extraPay = win && doublePay ? earned + bonus : 0
   bank += extraPay
   cleared = win
   best = Math.max(earned, best)
+  // Figer le jardin à zéro avec le numéro du jour qui vient de finir.
+  if (win) draw()
   if (win && day === lastDay) finished = true
   else if (win) day++
   save()
   beep(win ? 400 : 250, win ? 1200 : 55, 0.55)
-  shop()
+  if (win) celebrate(completedDay)
+  else shop()
 }
 // The garden clock stops at the final bite. Only a charged toy can interrupt it.
 // Le tirage visuel ne consomme pas la séquence de simulation du mode debug.
@@ -1360,6 +1387,13 @@ window.onkeydown = (e) => {
   if (debugEnabled && e.key === 'F2') {
     e.preventDefault()
     if (state !== 'config') debugMenu()
+    return
+  }
+  if (state === 'celebration') {
+    if (['Escape', ' ', 'Enter'].includes(e.key)) {
+      e.preventDefault()
+      if (!e.repeat) finishCelebration()
+    }
     return
   }
   if (state === 'credits' && ['Escape', ' ', 'Enter'].includes(e.key)) {
@@ -1751,6 +1785,7 @@ function roll() {
 }
 function debugMenu() {
   if (!debugEnabled) return
+  dayComplete.hidden = true
   resumeShot.hidden = true
   toy.classList.remove('rescue')
   stopCredits()
@@ -1925,6 +1960,10 @@ function pollGamepad() {
     } else if (pad.squeak) squeak()
     return
   }
+  if (state === 'celebration') {
+    if (pad.accept) finishCelebration()
+    return
+  }
   if (state === 'credits') {
     if (pad.accept || pad.back || pad.pause) opening()
     return
@@ -1946,7 +1985,10 @@ function frame(t: number) {
   const dt = Math.min(0.05, (t - last) / 1000)
   last = t
   pollGamepad()
-  if (state === 'credits') creditsStep(dt)
+  if (state === 'celebration') {
+    celebrationLeft -= dt
+    if (celebrationLeft <= 0) finishCelebration()
+  } else if (state === 'credits') creditsStep(dt)
   else if (state === 'opening') {
     if (openingTime < 0.6 && openingTime + dt >= 0.6) prout()
     openingTime += dt

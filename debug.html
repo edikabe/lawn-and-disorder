@@ -43,6 +43,13 @@
       ><button id="configure">F2 · Debug</button>
     </div>
     <button id="resumeShot" hidden>Reprendre</button>
+    <div id="dayComplete" hidden>
+      <div role="status" aria-atomic="true">
+        <strong id="dayTitle"></strong>
+        <span id="dayResult"></span>
+      </div>
+      <button id="nextScreen" aria-label="Continuer"></button>
+    </div>
     <div id="panel" hidden>
       <article>
         <h2></h2>
@@ -1108,9 +1115,86 @@ html.pad-connected body,
 html.pad-connected #game * {
   cursor: none;
 }
+
+/* Le jardin reste figé derrière le carton de victoire. */
+main:has(#dayComplete:not([hidden])) > :not(canvas, #dayComplete) {
+  display: none;
+}
+#dayComplete {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse, #1a203240, #18152cbb);
+  text-align: center;
+}
+#dayComplete [role="status"] {
+  transform: rotate(-4deg);
+  animation: victory-pop 380ms ease-out;
+}
+#dayTitle {
+  display: block;
+  font-size: 15cqw;
+  font-weight: normal;
+  text-transform: uppercase;
+  line-height: 0.95;
+  color: #ffda44;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 1.3cqw #352038;
+  text-shadow:
+    0 0.55cqw #d47723,
+    0 1.25cqw #352038;
+}
+#dayResult {
+  display: inline-block;
+  margin-top: 1.6cqw;
+  padding: 0.5cqw 2.8cqw 0.8cqw;
+  background: #18634b;
+  border: 0.5cqw solid #352038;
+  box-shadow:
+    inset 0 0.35cqw #61c674,
+    0 0.5cqw #352038;
+  color: #fff9d8;
+  font-size: 4.5cqw;
+}
+#dayResult::before,
+#dayResult::after {
+  content: "";
+  display: inline-block;
+  width: 1.45cqw;
+  height: 1.45cqw;
+  margin: 0 1.3cqw 0.5cqw;
+  transform: rotate(45deg);
+  background: #ffda44;
+}
+#game #dayComplete #nextScreen {
+  position: absolute;
+  inset: 0;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  translate: none;
+}
+@keyframes victory-pop {
+  0% {
+    transform: scale(0.55) rotate(-12deg);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.09) rotate(-2deg);
+  }
+  100% {
+    transform: scale(1) rotate(-4deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #dayComplete [role="status"] {
+    animation: none;
+  }
+}
 </style>
 <script>"use strict";
-const version = "0.9.1-beta.1";
+const version = "0.10.0-beta.1";
 function required(selector, root = document) {
   const element = root.querySelector(selector);
   if (!element) throw new Error(`Élément manquant ${selector}`);
@@ -4218,16 +4302,37 @@ function shop() {
     };
   });
 }
+const dayComplete = $("#dayComplete");
+let celebrationLeft = 0;
+function finishCelebration() {
+  if (state !== "celebration") return;
+  dayComplete.hidden = true;
+  shop();
+}
+$("#nextScreen").onclick = finishCelebration;
+function celebrate(completedDay) {
+  state = "celebration";
+  keys = {};
+  celebrationLeft = 1.8;
+  $("#dayTitle").textContent = `Jour ${completedDay} fini !`;
+  const gain2 = earned + bonus + extraPay;
+  const result = holes.length === 0 ? "Pas un trou !" : `${holes.length} ${holes.length === 1 ? "trou" : "trous"}`;
+  $("#dayResult").textContent = `${result} · +${gain2} ${gain2 === 1 ? "crotte" : "crottes"}`;
+  dayComplete.hidden = false;
+}
 function end(win) {
+  const completedDay = day;
   extraPay = win && doublePay ? earned + bonus : 0;
   bank += extraPay;
   cleared = win;
   best = Math.max(earned, best);
+  if (win) draw();
   if (win && day === lastDay) finished = true;
   else if (win) day++;
   save();
   beep(win ? 400 : 250, win ? 1200 : 55, 0.55);
-  shop();
+  if (win) celebrate(completedDay);
+  else shop();
 }
 const reactions = ["sniff", "love", "classic"];
 let closeup;
@@ -4346,6 +4451,13 @@ window.onkeydown = (e) => {
   if (debugEnabled && e.key === "F2") {
     e.preventDefault();
     if (state !== "config") debugMenu();
+    return;
+  }
+  if (state === "celebration") {
+    if (["Escape", " ", "Enter"].includes(e.key)) {
+      e.preventDefault();
+      if (!e.repeat) finishCelebration();
+    }
     return;
   }
   if (state === "credits" && ["Escape", " ", "Enter"].includes(e.key)) {
@@ -4688,6 +4800,7 @@ function roll() {
 }
 function debugMenu() {
   if (!debugEnabled) return;
+  dayComplete.hidden = true;
   resumeShot.hidden = true;
   toy.classList.remove("rescue");
   stopCredits();
@@ -4844,6 +4957,10 @@ function pollGamepad() {
     } else if (pad.squeak) squeak();
     return;
   }
+  if (state === "celebration") {
+    if (pad.accept) finishCelebration();
+    return;
+  }
   if (state === "credits") {
     if (pad.accept || pad.back || pad.pause) opening();
     return;
@@ -4864,7 +4981,10 @@ function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1e3);
   last = t;
   pollGamepad();
-  if (state === "credits") creditsStep(dt);
+  if (state === "celebration") {
+    celebrationLeft -= dt;
+    if (celebrationLeft <= 0) finishCelebration();
+  } else if (state === "credits") creditsStep(dt);
   else if (state === "opening") {
     if (openingTime < 0.6 && openingTime + dt >= 0.6) prout();
     openingTime += dt;
