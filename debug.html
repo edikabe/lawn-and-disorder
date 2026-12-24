@@ -12,6 +12,7 @@
     <canvas width="480" height="300"></canvas>
     <div id="home">
       <span class="version"></span>
+      <span id="padHint" hidden></span>
       <button id="debug" hidden>Debug · F2</button>
       <h1>LAWN &amp;<span>DISORDER</span></h1><div id="subtitle">Le Trou de Trop</div>
       <button id="prologue" hidden>Revoir l’intro</button>
@@ -40,6 +41,7 @@
       <button id="retry">R · Rejouer</button
       ><button id="configure">F2 · Debug</button>
     </div>
+    <button id="resumeShot" hidden>Reprendre</button>
     <div id="panel" hidden>
       <article>
         <h2></h2>
@@ -953,6 +955,11 @@ main.playing #toy.rescue #charge svg {
   width: 5.35cqw;
   height: 5.35cqw;
 }
+.pad-mode kbd {
+  display: inline-block;
+  font-family: system-ui, sans-serif;
+  line-height: 1;
+}
 main.playing #toy.rescue kbd {
   font-size: 2.7cqw;
 }
@@ -977,6 +984,31 @@ main.playing #toy.rescue kbd {
 .branch:has([data-i="8"]) .item b {
   top: 0.1cqw;
   font-size: 1.9cqw;
+}
+
+#padHint,
+#resumeShot {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+#padHint {
+  top: 1cqw;
+  padding: 0.3cqw 1cqw;
+  border-radius: 0.5cqw;
+  background: #392137;
+  color: #fff8df;
+  font-size: 2cqw;
+}
+#resumeShot {
+  top: 42%;
+  z-index: 4;
+}
+button.pad-choice {
+  outline: 0.48cqw solid #fff;
+  outline-offset: 0.15cqw;
+  box-shadow: 0 0 0 1cqw #1560af;
 }
 </style>
 <script>"use strict";
@@ -2227,7 +2259,7 @@ function walk(a, b, s) {
   a.y = Math.max(98, Math.min(259, a.y + v * (b.y - a.y)));
 }
 function movePlayer(w2, goal2, x, y, dt, sky2, levels2, coffee) {
-  const speed = 164 * (coffee ? 2 : 1) * (1 + 0.2 * levels2[0]) * (sky2.rain && levels2[4] === 4 ? 1.15 : 1);
+  const speed = (x || y ? Math.min(1, Math.hypot(x, y)) : 1) * 164 * (coffee ? 2 : 1) * (1 + 0.2 * levels2[0]) * (sky2.rain && levels2[4] === 4 ? 1.15 : 1);
   if (x || y) goal2 = null;
   if (!sky2.rain || levels2[4] >= 3) {
     walk(w2, x || y ? pos(w2.x + x * 100, w2.y + y * 100) : goal2 || w2, speed * dt);
@@ -2437,6 +2469,107 @@ function drawReward(rare2, time2, coffeeUntil2, steakUntil2, doublePay2) {
   c.fillStyle = "#ffed76";
   c.fillText(label2, 18, 47);
   c.restore();
+}
+const profiles = {
+  dualsense: { layout: "sony", name: "DualSense" },
+  edge: { layout: "sony", name: "DualSense Edge" },
+  dualshock: { layout: "sony", name: "DualShock 4" },
+  sony: { layout: "sony", name: "PlayStation" },
+  xbox: { layout: "xbox", name: "Xbox" },
+  pro: { layout: "nintendo", name: "Switch Pro" },
+  nintendo: { layout: "nintendo", name: "Nintendo" },
+  joycon: { layout: "nintendo", name: "Joy-Con" },
+  standard: { layout: "standard", name: "Manette" }
+};
+function controllerProfile(id) {
+  if (/dual[ -]?sense.*edge|054c.*0df2/i.test(id)) return profiles.edge;
+  if (/dual[ -]?sense|054c.*0ce6|playstation 5|\bps5\b/i.test(id))
+    return profiles.dualsense;
+  if (/dual[ -]?shock ?4|054c.*(05c4|09cc)|playstation 4|\bps4\b/i.test(id))
+    return profiles.dualshock;
+  if (/054c|dual[ -]?shock|playstation|sony/i.test(id)) return profiles.sony;
+  if (/joy[ -]?con|057e.*200[67e]/i.test(id)) return profiles.joycon;
+  if (/switch pro|057e.*2009/i.test(id)) return profiles.pro;
+  if (/057e|nintendo/i.test(id)) return profiles.nintendo;
+  if (/045e|xbox|xinput|microsoft/i.test(id)) return profiles.xbox;
+  return profiles.standard;
+}
+function stick(x = 0, y = 0) {
+  const radius = Math.hypot(x, y);
+  const dead = 0.18;
+  if (radius <= dead) return { x: 0, y: 0 };
+  const scale = (Math.min(radius, 1) - dead) / ((1 - dead) * radius);
+  return { x: x * scale, y: y * scale };
+}
+function sample(pad) {
+  const down = (i) => pad.buttons[i]?.pressed ?? false;
+  const dx = Number(down(15)) - Number(down(14));
+  const dy = Number(down(13)) - Number(down(12));
+  const move = dx || dy ? stick(dx, dy) : stick(pad.axes[0], pad.axes[1]);
+  const buttons = pad.buttons.map((button2) => button2.pressed);
+  const active = buttons.some(Boolean) || !!(move.x || move.y);
+  return { pad, move, buttons, active };
+}
+function gamepadReader() {
+  let previous;
+  let profile = profiles.standard;
+  let navigating = false;
+  return (devices) => {
+    const candidates = devices.flatMap(
+      (pad) => pad?.connected && pad.mapping === "standard" ? [sample(pad)] : []
+    );
+    const current = candidates.find(
+      ({ pad }) => pad.index === previous?.pad.index && pad.id === previous.pad.id
+    );
+    if (previous && !current) {
+      previous = void 0;
+      navigating = false;
+      return { disconnected: true };
+    }
+    const next = current?.active ? current : candidates.find((pad) => pad.active) ?? current ?? candidates[0];
+    if (!next) return null;
+    if (current !== next) {
+      profile = controllerProfile(next.pad.id);
+      navigating = false;
+    }
+    const before = current === next ? previous?.buttons : void 0;
+    const { move, buttons } = next;
+    const tapped = (i) => !!buttons[i] && !before?.[i];
+    const axis = Math.abs(move.y) >= Math.abs(move.x) ? move.y : move.x;
+    const navigation = !navigating && Math.abs(axis) > 0.55 ? Math.sign(axis) : 0;
+    if (navigation) navigating = true;
+    if (Math.abs(axis) < 0.3) navigating = false;
+    previous = next;
+    return {
+      disconnected: false,
+      profile,
+      active: next.active,
+      changed: current !== next,
+      move,
+      navigation,
+      accept: tapped(0),
+      back: tapped(1),
+      bone: tapped(2),
+      pause: tapped(9)
+    };
+  };
+}
+function browserGamepads() {
+  try {
+    return navigator.getGamepads?.() ?? [];
+  } catch {
+    return [];
+  }
+}
+function padLabels(controller2) {
+  switch (controller2.layout) {
+    case "sony":
+      return { accept: "✕", back: "○", bone: "□", pause: "Options" };
+    case "nintendo":
+      return { accept: "B", back: "A", bone: "Y", pause: "+" };
+    default:
+      return { accept: "A", back: "B", bone: "X", pause: "Menu" };
+  }
 }
 const gardeningDay = 8;
 const repairSeconds = [0, 1.5, 1, 0.75];
@@ -2923,7 +3056,7 @@ function stepRobot(bot, piles2, rank, time2, dt) {
 }
 const $ = (s) => required(s);
 const button = (s) => required(s);
-const home = $("#home"), panel = $("#panel"), score = $("#score"), toy = button("#toy"), story = $("#story"), sound = $("#sound");
+const home = $("#home"), resumeShot = button("#resumeShot"), panel = $("#panel"), score = $("#score"), toy = button("#toy"), story = $("#story"), sound = $("#sound");
 let guest, pack = [], culprit;
 const dogDistance = (p) => Math.min(...pack.map((h) => dist(h, p)));
 let best = 0;
@@ -2967,8 +3100,10 @@ sound.onclick = () => {
 let state = "menu";
 let w, d, cats, goal, piles;
 let time = 0, cool = 0, freeze = 0, until = 0, msg = "";
+let choice = null;
 let keys = {}, action;
 function dialog(title2, html, label2, fn) {
+  highlight(null);
   panel.hidden = false;
   $("h2").textContent = title2;
   $("section").innerHTML = html;
@@ -2978,6 +3113,7 @@ function dialog(title2, html, label2, fn) {
   keys = {};
 }
 $("#go").onclick = () => {
+  highlight(null);
   panel.hidden = true;
   action();
 };
@@ -3146,7 +3282,7 @@ const plusTitle = "New Game+ · Double peine";
 function briefing() {
   dialog(
     plusTitle,
-    '<p>Le voisin part en vacances. « Tu peux garder Biscuit ? Il mange de tout. » Les trous des deux chiens se cumulent. Tu gardes tes achats et débloques de nouveaux rangs.</p><p>Récupère 2 os sur 3 par jour et les 3 en finale. B lance un os. Comme le PouikPouik, il distrait les deux chiens !</p><button id="back">Retour au podium</button>',
+    `<p>Le voisin part en vacances. « Tu peux garder Biscuit ? Il mange de tout. » Les trous des deux chiens se cumulent. Tu gardes tes achats et débloques de nouveaux rangs.</p><p>Récupère 2 os sur 3 par jour et les 3 en finale. ${controller ? padLabels(controller).bone : "B"} lance un os. Comme le PouikPouik, il distrait les deux chiens !</p><button id="back">Retour au podium</button>`,
     "Commencer le jour 1",
     () => {
       plus = true;
@@ -3196,6 +3332,7 @@ function canContinue() {
   return suspended || plus || finished || day > 1 || bank > 0 || levels.some(Boolean);
 }
 function mainMenu() {
+  highlight(null);
   state = "menu";
   panel.hidden = story.hidden = toy.hidden = throwBtn.hidden = $("#debugBar").hidden = true;
   panel.className = "";
@@ -3275,7 +3412,7 @@ function intro() {
   beep(330, 660);
   dialog(
     "12 jours pour un trophée",
-    `<p>Walter vise la Pelouse d’or. Les chats peuvent feinter ! Les mouches attirent les chiens vers les vieilles crottes.</p><p>Clique sur les crottes ou utilise les flèches pour les ramasser. Espace ou « PouikPouik ! » distrait ${dogName}.</p><p>Tiens 25 secondes. Au départ, Walter craque au troisième trou. Un sac de graines en rebouche un. Guette les bonus violets !</p>`,
+    `<p>Walter vise la Pelouse d’or. Les chats peuvent feinter ! Les mouches attirent les chiens vers les vieilles crottes.</p><p>${controller ? `Stick gauche ou croix pour ramasser. ${padLabels(controller).accept}` : "Clique sur les crottes ou utilise les flèches pour les ramasser. Espace"} ou « PouikPouik ! » distrait ${dogName}.</p><p>Tiens 25 secondes. Au départ, Walter craque au troisième trou. Un sac de graines en rebouche un. Guette les bonus violets !</p>`,
     "Retour au menu",
     mainMenu
   );
@@ -3320,7 +3457,7 @@ function opening() {
   panel.classList.add("finale");
   dialog(
     "Le barbecue de Walter",
-    `<p>Depuis 11 ans, Walter finit deuxième à la Pelouse d’or. Derrière le gazon en plastique du voisin. Dans 12 jours, le jury vient déjeuner ici !</p><p>Félix enterre ses crottes. ${dogName} en raffole ! Pour les manger, il arrache le gazon à coups de pattes. Au troisième trou, Walter craque.</p><p>Ramasse les crottes avant lui ou distrais-le avec le PouikPouik (Espace).</p>`,
+    `<p>Depuis 11 ans, Walter finit deuxième à la Pelouse d’or. Derrière le gazon en plastique du voisin. Dans 12 jours, le jury vient déjeuner ici !</p><p>Félix enterre ses crottes. ${dogName} en raffole ! Pour les manger, il arrache le gazon à coups de pattes. Au troisième trou, Walter craque.</p><p>Ramasse les crottes avant lui ou distrais-le avec le PouikPouik (${controller ? padLabels(controller).accept : "Espace"}).</p>`,
     canContinue() ? "Continuer la partie" : "Jour 1 · Au jardin !",
     () => {
       panel.classList.remove("finale");
@@ -3389,7 +3526,7 @@ function showPause() {
   state = "pause";
   dialog(
     "Pause pipi",
-    `<p>Jour ${day} · ${Math.ceil(duration - time)} s restantes · ${earned} ramassée${earned === 1 ? "" : "s"}</p><p>Touche la pelouse ou utilise les flèches ou ZQSD. Le PouikPouik (Espace) distrait les chiens pendant ${secondsLabel(squeakDuration(levels[6]))}. Recharge en ${secondsLabel(squeakCycle(levels))}.</p><p>Les crottes sans vapeur ne tentent plus les chiens.</p>`,
+    `<p>Jour ${day} · ${Math.ceil(duration - time)} s restantes · ${earned} ramassée${earned === 1 ? "" : "s"}</p><p>${controller ? `${controller.name} · Stick gauche ou croix · ${padLabels(controller).pause} : pause` : "Touche la pelouse ou utilise les flèches ou ZQSD."} Le PouikPouik (${controller ? padLabels(controller).accept : "Espace"}) distrait les chiens pendant ${secondsLabel(squeakDuration(levels[6]))}. Recharge en ${secondsLabel(squeakCycle(levels))}.</p><p>Les crottes sans vapeur ne tentent plus les chiens.</p>`,
     "Reprendre",
     () => state = "run"
   );
@@ -3439,7 +3576,7 @@ function forecast() {
   if (day === gardeningDay && !plus)
     return "Nouveau · Main verte dans la branche Pelouse !";
   if (plus)
-    return `${dogName} et Biscuit · ${quota()} os sur 3 · B pour les distraire`;
+    return `${dogName} et Biscuit · ${quota()} os sur 3 · ${controller ? padLabels(controller).bone : "B"} pour les distraire`;
   if (day === lastDay)
     return "Fin du monde dans 25 s. Le jury maintient le concours.";
   if (day === 3) return "Première pluie ! Les crampons sont disponibles.";
@@ -3915,6 +4052,11 @@ window.onkeydown = (e) => {
     return;
   }
   const a = e.key.toLowerCase();
+  if (state === "drama" && !resumeShot.hidden && ["enter", "escape", " "].includes(a)) {
+    e.preventDefault();
+    resumeShot.click();
+    return;
+  }
   if (state === "drama" && a === " ") {
     e.preventDefault();
     if (!e.repeat) squeak();
@@ -3938,7 +4080,7 @@ window.onkeydown = (e) => {
 };
 window.onkeyup = (e) => delete keys[e.key.toLowerCase()];
 window.onfocus = () => {
-  if (state === "drama") closeup.paused = false;
+  if (state === "drama" && resumeShot.hidden) closeup.paused = false;
 };
 window.onblur = () => {
   if (state === "drama") closeup.paused = true;
@@ -3960,7 +4102,8 @@ function update(dt) {
   const justWoke = freeze > 0 && freeze <= dt;
   freeze = Math.max(0, freeze - dt);
   const x = Number(Boolean(keys.arrowright || keys.d)) - Number(Boolean(keys.arrowleft || keys.q || keys.a)), y = Number(Boolean(keys.arrowdown || keys.s)) - Number(Boolean(keys.arrowup || keys.z || keys.w));
-  moveWalter(x, y, dt);
+  if (!x && !y && padMove) moveWalter(padMove.x, padMove.y, dt);
+  else moveWalter(x, y, dt);
   distractions();
   missions();
   updateCats(dt);
@@ -4201,6 +4344,7 @@ function roll() {
 }
 function debugMenu() {
   if (!debugEnabled) return;
+  resumeShot.hidden = true;
   toy.classList.remove("rescue");
   stopCredits();
   state = "config";
@@ -4248,10 +4392,115 @@ if (debugEnabled) {
 }
 if (debugEnabled && params.get("debug") !== "0") debugMenu();
 else mainMenu();
+const readPad = gamepadReader();
+let padMove = null;
+let controller = null;
+function highlight(next) {
+  if (next === choice) return;
+  choice?.classList.remove("pad-choice");
+  choice = next;
+  choice?.classList.add("pad-choice");
+  choice?.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+function inputDevice(next) {
+  if (next === controller) return;
+  controller = next;
+  const labels = next && padLabels(next);
+  $("main").classList.toggle("pad-mode", !!next);
+  $("#toy kbd").textContent = labels?.accept ?? "Espace";
+  $("#throw kbd").textContent = labels?.bone ?? "B";
+  $("#padHint").hidden = !labels;
+  if (labels && next)
+    $("#padHint").textContent = `${next.name} · ${labels.accept} Valider · ${labels.back} Retour`;
+  else highlight(null);
+}
+window.addEventListener("keydown", () => inputDevice(null));
+window.addEventListener("pointerdown", () => inputDevice(null), true);
+resumeShot.onclick = () => {
+  resumeShot.hidden = true;
+  if (state === "drama") closeup.paused = false;
+};
+function padMenu(step, accept) {
+  if (!choice?.isConnected || choice.disabled || !choice.getClientRects().length || step) {
+    const buttons = panel.hidden ? [
+      button("#play"),
+      button("#newGame"),
+      button("#prologue"),
+      button("#help"),
+      button("#sound")
+    ] : [
+      button("#go"),
+      ...panel.querySelectorAll("section button")
+    ];
+    const options = buttons.filter(
+      (el) => !el.disabled && el.getClientRects().length
+    );
+    if (!options.length) return highlight(null);
+    const index = choice ? options.indexOf(choice) : -1;
+    highlight(
+      options[(Math.max(0, index) + step + options.length) % options.length]
+    );
+  }
+  if (accept) {
+    const item = choice?.dataset.i;
+    choice?.click();
+    if (item && state === "shop") {
+      highlight(
+        panel.querySelector(`[data-i="${item}"]:enabled`)
+      );
+    }
+  }
+}
+function pollGamepad() {
+  padMove = null;
+  const pad = readPad(browserGamepads());
+  if (!pad) return;
+  if (pad.disconnected) {
+    const wasUsingPad = !!controller;
+    inputDevice(null);
+    if (wasUsingPad && state === "run") showPause();
+    if (wasUsingPad && state === "drama") {
+      closeup.paused = true;
+      resumeShot.hidden = false;
+    }
+    return;
+  }
+  if (document.hidden || !document.hasFocus()) return;
+  if (pad.active || pad.changed && state === "menu") inputDevice(pad.profile);
+  if (!controller) return;
+  if (state === "run") {
+    if (pad.pause) return showPause();
+    padMove = pad.move;
+    if (pad.accept) squeak();
+    else if (pad.bone) fetchBone();
+    return;
+  }
+  if (state === "drama") {
+    if (!resumeShot.hidden) {
+      if (pad.pause || pad.accept) resumeShot.click();
+    } else if (pad.accept) squeak();
+    return;
+  }
+  if (state === "credits") {
+    if (pad.accept || pad.back || pad.pause) opening();
+    return;
+  }
+  if (state === "pause" && (pad.pause || pad.back)) return button("#go").click();
+  if (pad.back) {
+    if (state === "menu" && !panel.hidden) mainMenu();
+    else if (state === "shop") returnToMenu();
+    else if (state === "ending")
+      panel.querySelector("#back")?.click();
+    return;
+  }
+  if (!choice || pad.navigation || pad.accept)
+    padMenu(pad.navigation, pad.accept);
+}
 let last = 0;
 function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1e3);
   last = t;
+  pollGamepad();
   if (state === "credits") creditsStep(dt);
   else if (state === "opening") {
     if (openingTime < 0.6 && openingTime + dt >= 0.6) prout();

@@ -902,6 +902,11 @@ main.playing #toy.rescue #charge svg {
   width: 5.35cqw;
   height: 5.35cqw;
 }
+.pad-mode kbd {
+  display: inline-block;
+  font-family: system-ui, sans-serif;
+  line-height: 1;
+}
 main.playing #toy.rescue kbd {
   font-size: 2.7cqw;
 }
@@ -926,4 +931,29 @@ main.playing #toy.rescue kbd {
 .branch:has([data-i="8"]) .item b {
   top: 0.1cqw;
   font-size: 1.9cqw;
+}
+
+#padHint,
+#resumeShot {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+#padHint {
+  top: 1cqw;
+  padding: 0.3cqw 1cqw;
+  border-radius: 0.5cqw;
+  background: #392137;
+  color: #fff8df;
+  font-size: 2cqw;
+}
+#resumeShot {
+  top: 42%;
+  z-index: 4;
+}
+button.pad-choice {
+  outline: 0.48cqw solid #fff;
+  outline-offset: 0.15cqw;
+  box-shadow: 0 0 0 1cqw #1560af;
 }

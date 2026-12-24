@@ -332,6 +332,42 @@ with sync_playwright() as pw:
     assert run("holes.length===1")
     run("scheduled='seeds';spawnReward();w.x=rare.x;w.y=rare.y;updateReward()")
     assert run("gardening.used && holes.length===0")
+    # DualSense simulated through the browser API, using the same mutable object.
+    run("localStorage.clear()")
+    p.goto('http://game.test/index.html')
+    p.bring_to_front()
+    run("""muted=true;
+        window.dual={index:0,id:'DualSense Wireless Controller',connected:true,
+          mapping:'standard',axes:[0,0],buttons:Array.from({length:17},()=>({pressed:false}))}
+        navigator.getGamepads=()=>[dual];window.tapPad=i=>{
+          dual.buttons[i].pressed=true;pollGamepad();pollGamepad();
+          dual.buttons[i].pressed=false;pollGamepad()}
+        pollGamepad()""")
+    assert run("$('#padHint').textContent.includes('DualSense') && $('#play').classList.contains('pad-choice')")
+    run('tapPad(0)')
+    assert run("state==='menu' && !panel.hidden")
+    run('tapPad(1);tapPad(0);tapPad(0)')
+    assert run("state==='credits'")
+    run('tapPad(0);tapPad(0)')
+    assert run("state==='run' && !freeze")
+    run('dual.axes[0]=1;pollGamepad();window.beforeWalk=w.x;update(.05);dual.axes[0]=0;pollGamepad()')
+    assert run('w.x>beforeWalk')
+    run('tapPad(0);tapPad(9)')
+    assert run("state==='pause' && freeze>0")
+    run('tapPad(9);dual.connected=false;pollGamepad()')
+    assert run("state==='pause' && $('#toy kbd').textContent==='Espace'")
+    run('dual.connected=true;tapPad(9);plus=true;start();ammo=1;tapPad(2)')
+    assert run('!!lure && !ammo')
+    run('cool=0;threaten({x:100,y:140});dual.connected=false;pollGamepad();movieStep(.1)')
+    assert run('closeup.paused && !resumeShot.hidden && closeup.elapsed===0')
+    run('dual.connected=true;tapPad(9);tapPad(0)')
+    assert run("state==='run' && freeze>0 && resumeShot.hidden")
+    run('bank=100;shop();pollGamepad();tapPad(13)')
+    assert run("choice.matches('.item')")
+    run('tapPad(0)')
+    assert run('levels.some(Boolean) && bank<100')
+    run('tapPad(1)')
+    assert run("state==='menu'")
     # A second thumb should trigger the toy without releasing Walter.
     phone = browser.new_page(has_touch=True, is_mobile=True, viewport={'width':844,'height':390})
     phone.on('pageerror', lambda error: errors.append(str(error)))

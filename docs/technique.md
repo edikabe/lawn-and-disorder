@@ -14,6 +14,7 @@ Le point d’entrée de développement est [src/index.html](../src/index.html). 
 | [credits.ts](../src/credits.ts) | Cartons du générique, gros plan de Digby et musique originale synchronisée avec Web Audio |
 | [prout.ts](../src/prout.ts) | Cinq extraits enregistrés, intégrés dans les pages autonomes et lus par Web Audio |
 | [motion.ts](../src/motion.ts) | Distances, limites du jardin, mouvement de Walter et adhérence |
+| [gamepad.ts](../src/gamepad.ts) | Lecture de la Gamepad API adaptée de Kiko : profils, zone morte radiale de 18 %, détection des pressions et navigation sans répétition |
 | [cats.ts](../src/cats.ts) et [dogs.ts](../src/dogs.ts) | Trajectoires et comportements des chats, mouches, choix des cibles par les chiens |
 | [dig.ts](../src/dig.ts) | Couverture des crottes, animation des teckels et projection des mottes |
 | [gardening.ts](../src/gardening.ts) | Jour de déblocage, durée et interruption du rebouchage manuel |

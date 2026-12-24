@@ -20,6 +20,12 @@ import {
   landscape,
   rainfall,
 } from './effects'
+import {
+  browserGamepads,
+  type Controller,
+  gamepadReader,
+  padLabels,
+} from './gamepad'
 import { Gardening, gardeningDay, repairSeconds } from './gardening'
 import { drawDogHeart, drawHud, drawRepair, drawSpeech, resetHud } from './hud'
 import { playProut } from './prout'
@@ -83,6 +89,7 @@ import {
 const $ = (s: string) => required<HTMLElement>(s)
 const button = (s: string) => required<HTMLButtonElement>(s)
 const home = $('#home'),
+  resumeShot = button('#resumeShot'),
   panel = $('#panel'),
   score = $('#score'),
   toy = button('#toy'),
@@ -154,9 +161,11 @@ let time = 0,
   freeze = 0,
   until = 0,
   msg = ''
+let choice: HTMLButtonElement | null = null
 let keys: Record<string, number> = {},
   action: () => void
 function dialog(title: string, html: string, label: string, fn: () => void) {
+  highlight(null)
   panel.hidden = false
   $('h2').textContent = title
   $('section').innerHTML = html
@@ -166,6 +175,7 @@ function dialog(title: string, html: string, label: string, fn: () => void) {
   keys = {}
 }
 $('#go').onclick = () => {
+  highlight(null)
   panel.hidden = true
   action()
 }
@@ -356,7 +366,7 @@ const plusTitle = 'New Game+ · Double peine'
 function briefing() {
   dialog(
     plusTitle,
-    '<p>Le voisin part en vacances. « Tu peux garder Biscuit ? Il mange de tout. » Les trous des deux chiens se cumulent. Tu gardes tes achats et débloques de nouveaux rangs.</p><p>Récupère 2 os sur 3 par jour et les 3 en finale. B lance un os. Comme le PouikPouik, il distrait les deux chiens !</p><button id="back">Retour au podium</button>',
+    `<p>Le voisin part en vacances. « Tu peux garder Biscuit ? Il mange de tout. » Les trous des deux chiens se cumulent. Tu gardes tes achats et débloques de nouveaux rangs.</p><p>Récupère 2 os sur 3 par jour et les 3 en finale. ${controller ? padLabels(controller).bone : 'B'} lance un os. Comme le PouikPouik, il distrait les deux chiens !</p><button id="back">Retour au podium</button>`,
     'Commencer le jour 1',
     () => {
       plus = true
@@ -411,6 +421,7 @@ function canContinue() {
   )
 }
 function mainMenu() {
+  highlight(null)
   state = 'menu'
   panel.hidden =
     story.hidden =
@@ -497,7 +508,7 @@ function intro() {
   beep(330, 660)
   dialog(
     '12 jours pour un trophée',
-    `<p>Walter vise la Pelouse d’or. Les chats peuvent feinter ! Les mouches attirent les chiens vers les vieilles crottes.</p><p>Clique sur les crottes ou utilise les flèches pour les ramasser. Espace ou « PouikPouik ! » distrait ${dogName}.</p><p>Tiens 25 secondes. Au départ, Walter craque au troisième trou. Un sac de graines en rebouche un. Guette les bonus violets !</p>`,
+    `<p>Walter vise la Pelouse d’or. Les chats peuvent feinter ! Les mouches attirent les chiens vers les vieilles crottes.</p><p>${controller ? `Stick gauche ou croix pour ramasser. ${padLabels(controller).accept}` : 'Clique sur les crottes ou utilise les flèches pour les ramasser. Espace'} ou « PouikPouik ! » distrait ${dogName}.</p><p>Tiens 25 secondes. Au départ, Walter craque au troisième trou. Un sac de graines en rebouche un. Guette les bonus violets !</p>`,
     'Retour au menu',
     mainMenu,
   )
@@ -551,7 +562,7 @@ function opening() {
   panel.classList.add('finale')
   dialog(
     'Le barbecue de Walter',
-    `<p>Depuis 11 ans, Walter finit deuxième à la Pelouse d’or. Derrière le gazon en plastique du voisin. Dans 12 jours, le jury vient déjeuner ici !</p><p>Félix enterre ses crottes. ${dogName} en raffole ! Pour les manger, il arrache le gazon à coups de pattes. Au troisième trou, Walter craque.</p><p>Ramasse les crottes avant lui ou distrais-le avec le PouikPouik (Espace).</p>`,
+    `<p>Depuis 11 ans, Walter finit deuxième à la Pelouse d’or. Derrière le gazon en plastique du voisin. Dans 12 jours, le jury vient déjeuner ici !</p><p>Félix enterre ses crottes. ${dogName} en raffole ! Pour les manger, il arrache le gazon à coups de pattes. Au troisième trou, Walter craque.</p><p>Ramasse les crottes avant lui ou distrais-le avec le PouikPouik (${controller ? padLabels(controller).accept : 'Espace'}).</p>`,
     canContinue() ? 'Continuer la partie' : 'Jour 1 · Au jardin !',
     () => {
       panel.classList.remove('finale')
@@ -628,7 +639,7 @@ function showPause() {
   state = 'pause'
   dialog(
     'Pause pipi',
-    `<p>Jour ${day} · ${Math.ceil(duration - time)} s restantes · ${earned} ramassée${earned === 1 ? '' : 's'}</p><p>Touche la pelouse ou utilise les flèches ou ZQSD. Le PouikPouik (Espace) distrait les chiens pendant ${secondsLabel(squeakDuration(levels[6]))}. Recharge en ${secondsLabel(squeakCycle(levels))}.</p><p>Les crottes sans vapeur ne tentent plus les chiens.</p>`,
+    `<p>Jour ${day} · ${Math.ceil(duration - time)} s restantes · ${earned} ramassée${earned === 1 ? '' : 's'}</p><p>${controller ? `${controller.name} · Stick gauche ou croix · ${padLabels(controller).pause} : pause` : 'Touche la pelouse ou utilise les flèches ou ZQSD.'} Le PouikPouik (${controller ? padLabels(controller).accept : 'Espace'}) distrait les chiens pendant ${secondsLabel(squeakDuration(levels[6]))}. Recharge en ${secondsLabel(squeakCycle(levels))}.</p><p>Les crottes sans vapeur ne tentent plus les chiens.</p>`,
     'Reprendre',
     () => (state = 'run'),
   )
@@ -679,7 +690,7 @@ function forecast() {
   if (day === gardeningDay && !plus)
     return 'Nouveau · Main verte dans la branche Pelouse !'
   if (plus)
-    return `${dogName} et Biscuit · ${quota()} os sur 3 · B pour les distraire`
+    return `${dogName} et Biscuit · ${quota()} os sur 3 · ${controller ? padLabels(controller).bone : 'B'} pour les distraire`
   if (day === lastDay)
     return 'Fin du monde dans 25 s. Le jury maintient le concours.'
   if (day === 3) return 'Première pluie ! Les crampons sont disponibles.'
@@ -1305,6 +1316,15 @@ window.onkeydown = (e) => {
     return
   }
   const a = e.key.toLowerCase()
+  if (
+    state === 'drama' &&
+    !resumeShot.hidden &&
+    ['enter', 'escape', ' '].includes(a)
+  ) {
+    e.preventDefault()
+    resumeShot.click()
+    return
+  }
   if (state === 'drama' && a === ' ') {
     e.preventDefault()
     if (!e.repeat) squeak()
@@ -1328,7 +1348,7 @@ window.onkeydown = (e) => {
 }
 window.onkeyup = (e) => delete keys[e.key.toLowerCase()]
 window.onfocus = () => {
-  if (state === 'drama') closeup.paused = false
+  if (state === 'drama' && resumeShot.hidden) closeup.paused = false
 }
 window.onblur = () => {
   if (state === 'drama') closeup.paused = true
@@ -1357,7 +1377,8 @@ function update(dt: number) {
     y =
       Number(Boolean(keys.arrowdown || keys.s)) -
       Number(Boolean(keys.arrowup || keys.z || keys.w))
-  moveWalter(x, y, dt)
+  if (!x && !y && padMove) moveWalter(padMove.x, padMove.y, dt)
+  else moveWalter(x, y, dt)
 
   distractions()
   missions()
@@ -1641,6 +1662,7 @@ function roll() {
 }
 function debugMenu() {
   if (!debugEnabled) return
+  resumeShot.hidden = true
   toy.classList.remove('rescue')
   stopCredits()
   state = 'config'
@@ -1694,10 +1716,125 @@ if (debugEnabled) {
 if (debugEnabled && params.get('debug') !== '0') debugMenu()
 else mainMenu()
 
+const readPad = gamepadReader()
+let padMove: Point | null = null
+let controller: Controller | null = null
+
+function highlight(next: HTMLButtonElement | null) {
+  if (next === choice) return
+  choice?.classList.remove('pad-choice')
+  choice = next
+  choice?.classList.add('pad-choice')
+  choice?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}
+function inputDevice(next: Controller | null) {
+  if (next === controller) return
+  controller = next
+  const labels = next && padLabels(next)
+  $('main').classList.toggle('pad-mode', !!next)
+  $('#toy kbd').textContent = labels?.accept ?? 'Espace'
+  $('#throw kbd').textContent = labels?.bone ?? 'B'
+  $('#padHint').hidden = !labels
+  if (labels && next)
+    $('#padHint').textContent =
+      `${next.name} · ${labels.accept} Valider · ${labels.back} Retour`
+  else highlight(null)
+}
+window.addEventListener('keydown', () => inputDevice(null))
+window.addEventListener('pointerdown', () => inputDevice(null), true)
+resumeShot.onclick = () => {
+  resumeShot.hidden = true
+  if (state === 'drama') closeup.paused = false
+}
+function padMenu(step: number, accept: boolean) {
+  if (
+    !choice?.isConnected ||
+    choice.disabled ||
+    !choice.getClientRects().length ||
+    step
+  ) {
+    const buttons = panel.hidden
+      ? [
+          button('#play'),
+          button('#newGame'),
+          button('#prologue'),
+          button('#help'),
+          button('#sound'),
+        ]
+      : [
+          button('#go'),
+          ...panel.querySelectorAll<HTMLButtonElement>('section button'),
+        ]
+    const options = buttons.filter(
+      (el) => !el.disabled && el.getClientRects().length,
+    )
+    if (!options.length) return highlight(null)
+    const index = choice ? options.indexOf(choice) : -1
+    highlight(
+      options[(Math.max(0, index) + step + options.length) % options.length],
+    )
+  }
+  if (accept) {
+    const item = choice?.dataset.i
+    choice?.click()
+    if (item && state === 'shop') {
+      highlight(
+        panel.querySelector<HTMLButtonElement>(`[data-i="${item}"]:enabled`),
+      )
+    }
+  }
+}
+function pollGamepad() {
+  padMove = null
+  const pad = readPad(browserGamepads())
+  if (!pad) return
+  if (pad.disconnected) {
+    const wasUsingPad = !!controller
+    inputDevice(null)
+    if (wasUsingPad && state === 'run') showPause()
+    if (wasUsingPad && state === 'drama') {
+      closeup.paused = true
+      resumeShot.hidden = false
+    }
+    return
+  }
+  if (document.hidden || !document.hasFocus()) return
+  if (pad.active || (pad.changed && state === 'menu')) inputDevice(pad.profile)
+  if (!controller) return
+  if (state === 'run') {
+    if (pad.pause) return showPause()
+    padMove = pad.move
+    if (pad.accept) squeak()
+    else if (pad.bone) fetchBone()
+    return
+  }
+  if (state === 'drama') {
+    if (!resumeShot.hidden) {
+      if (pad.pause || pad.accept) resumeShot.click()
+    } else if (pad.accept) squeak()
+    return
+  }
+  if (state === 'credits') {
+    if (pad.accept || pad.back || pad.pause) opening()
+    return
+  }
+  if (state === 'pause' && (pad.pause || pad.back)) return button('#go').click()
+  if (pad.back) {
+    if (state === 'menu' && !panel.hidden) mainMenu()
+    else if (state === 'shop') returnToMenu()
+    else if (state === 'ending')
+      panel.querySelector<HTMLButtonElement>('#back')?.click()
+    return
+  }
+  if (!choice || pad.navigation || pad.accept)
+    padMenu(pad.navigation, pad.accept)
+}
+
 let last = 0
 function frame(t: number) {
   const dt = Math.min(0.05, (t - last) / 1000)
   last = t
+  pollGamepad()
   if (state === 'credits') creditsStep(dt)
   else if (state === 'opening') {
     if (openingTime < 0.6 && openingTime + dt >= 0.6) prout()

@@ -27,6 +27,22 @@ Les répliques de Walter durent 3,6 secondes. L’Aspire-crottes commente sa pri
 - Dans la boutique, « Retour au menu » ou Échap ferme l’écran sans lancer la journée. Les achats sont sauvegardés dès leur validation. En debug, le retour au menu quitte l’essai isolé.
 - En New Game+ (*Double peine*), le voisin confie Biscuit à Walter. Les deux chiens partagent la même limite de trous. Récupérer deux os sur trois, puis les trois au jour 12. B lance un os pour distraire les deux chiens. L’os compte toujours pour l’objectif.
 
+### Jouer à la manette
+
+Connecte ta DualSense en USB ou Bluetooth, ouvre le jeu sur HTTPS ou `localhost`, puis appuie sur une touche de la manette. Son nom apparaît à l’accueil si le navigateur la reconnaît. Le clavier reste nécessaire pour saisir un nom personnalisé ; tu peux valider Digby directement à la manette.
+
+| DualSense | Action |
+| --- | --- |
+| Stick gauche | Déplacer Walter à vitesse progressive |
+| Croix directionnelle | Déplacer Walter à pleine vitesse |
+| Stick ou croix dans les menus | Sélection précédente ou suivante, y compris dans la boutique |
+| ✕ | Valider, passer le générique ou utiliser le PouikPouik, même en gros plan |
+| ○ | Annuler, quitter la boutique, reprendre après une pause ou passer le générique |
+| □ | Lancer un os en New Game+ |
+| Options | Mettre en pause ou reprendre une manche |
+
+Si la manette utilisée se déconnecte, le jeu suspend la manche ou le gros plan. Reconnecte-la et appuie sur Options, ou reprends avec le clavier ou la souris. Les autres manettes exposées par le navigateur en disposition standard utilisent les mêmes positions de boutons.
+
 ## Lire la pelouse
 
 Félix commence seul. Moka, le chat brun au collier rose, arrive au jour 2, Plume au jour 4 et Olive au jour 7. Chaque crotte vient d’un chat, y compris la dorée. Garde un œil sur ce que le chat laisse derrière lui.

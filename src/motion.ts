@@ -26,6 +26,7 @@ export function movePlayer(
   coffee: boolean,
 ) {
   const speed =
+    (x || y ? Math.min(1, Math.hypot(x, y)) : 1) *
     164 *
     (coffee ? 2 : 1) *
     (1 + 0.2 * levels[0]) *
