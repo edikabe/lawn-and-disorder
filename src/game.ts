@@ -20,14 +20,10 @@ import {
   landscape,
   rainfall,
 } from './effects'
-import {
-  browserGamepads,
-  type Controller,
-  gamepadReader,
-  padLabels,
-} from './gamepad'
+import { browserGamepads, type Controller, gamepadReader } from './gamepad'
 import { Gardening, gardeningDay, repairSeconds } from './gardening'
 import { drawDogHeart, drawHud, drawRepair, drawSpeech, resetHud } from './hud'
+import { padIcons } from './pad-icons'
 import { playProut } from './prout'
 import {
   defaultDogName,
@@ -35,7 +31,9 @@ import {
   parseDogName,
   readCampaign,
 } from './save'
+import { type Direction, shopNeighbor } from './shop-navigation'
 import { Dialogue } from './speech'
+import { pathDistance, Tumble, tumbleCycle, tumbleDuration } from './tumble'
 import './style.css'
 import { debugCalendar, rewardCalendar, rewards } from './bonuses'
 import { attractsFlies, chooseMove, planMove, planNext, stepCats } from './cats'
@@ -229,6 +227,36 @@ let plus = false,
   placed = 0,
   lure: (Point & { end: number }) | null = null
 const throwBtn = button('#throw')
+const tumbleBtn = button('#tumble')
+const tumbleText = $('#tumble span')
+let tumble = new Tumble()
+function refreshTumble() {
+  const wait = Math.ceil(tumble.cooldown)
+  const label = wait ? `${wait} s` : 'Roulade'
+  if (tumbleText.textContent !== label) {
+    tumbleText.textContent = label
+    tumbleBtn.ariaLabel = wait ? `Roulade dans ${label}` : 'Roulade'
+  }
+  tumbleBtn.disabled = !!wait
+  tumbleBtn.style.setProperty(
+    '--ready',
+    `${100 * (1 - tumble.cooldown / tumbleCycle(levels[9]))}%`,
+  )
+}
+function startTumble() {
+  if (state !== 'run') return
+  const direction = movement()
+  if (!tumble.begin(w, direction, goal, piles, levels[9])) return
+  if (direction.x || direction.y) goal = null
+  refreshTumble()
+}
+tumbleBtn.onclick = startTumble
+tumbleBtn.onpointerdown = (event) => {
+  if (event.pointerType === 'touch') {
+    event.preventDefault()
+    startTumble()
+  }
+}
 function quota() {
   return day === lastDay ? 3 : 2
 }
@@ -284,7 +312,12 @@ function ending() {
   state = 'ending'
   $('main').classList.remove('playing')
   home.hidden = true
-  throwBtn.hidden = story.hidden = toy.hidden = $('nav').hidden = true
+  tumbleBtn.hidden =
+    throwBtn.hidden =
+    story.hidden =
+    toy.hidden =
+    $('nav').hidden =
+      true
   panel.classList.remove('shop')
   panel.classList.add('finale')
   const copy = plus
@@ -366,7 +399,7 @@ const plusTitle = 'New Game+ · Double peine'
 function briefing() {
   dialog(
     plusTitle,
-    `<p>Le voisin part en vacances. « Tu peux garder Biscuit ? Il mange de tout. » Les trous des deux chiens se cumulent. Tu gardes tes achats et débloques de nouveaux rangs.</p><p>Récupère 2 os sur 3 par jour et les 3 en finale. ${controller ? padLabels(controller).bone : 'B'} lance un os. Comme le PouikPouik, il distrait les deux chiens !</p><button id="back">Retour au podium</button>`,
+    `<p>Le voisin part en vacances. « Tu peux garder Biscuit ? Il mange de tout. » Les trous des deux chiens se cumulent. Tu gardes tes achats et débloques de nouveaux rangs.</p><p>Récupère 2 os sur 3 par jour et les 3 en finale. ${controller ? padIcons(controller).bone : 'B'} lance un os. Comme le PouikPouik, il distrait les deux chiens !</p><button id="back">Retour au podium</button>`,
     'Commencer le jour 1',
     () => {
       plus = true
@@ -426,6 +459,7 @@ function mainMenu() {
   panel.hidden =
     story.hidden =
     toy.hidden =
+    tumbleBtn.hidden =
     throwBtn.hidden =
     $('#debugBar').hidden =
       true
@@ -508,7 +542,7 @@ function intro() {
   beep(330, 660)
   dialog(
     '12 jours pour un trophée',
-    `<p>Walter vise la Pelouse d’or. Les chats peuvent feinter ! Les mouches attirent les chiens vers les vieilles crottes.</p><p>${controller ? `Stick gauche ou croix pour ramasser. ${padLabels(controller).accept}` : 'Clique sur les crottes ou utilise les flèches pour les ramasser. Espace'} ou « PouikPouik ! » distrait ${dogName}.</p><p>Tiens 25 secondes. Au départ, Walter craque au troisième trou. Un sac de graines en rebouche un. Guette les bonus violets !</p>`,
+    `<p>Walter vise la Pelouse d’or. Les chats peuvent feinter ! Les mouches attirent les chiens vers les vieilles crottes.</p><p>${controller ? `Stick gauche ou croix pour ramasser. ${padIcons(controller).squeak}` : 'Clique sur les crottes ou utilise les flèches pour les ramasser. Espace'} ou « PouikPouik ! » distrait ${dogName}.</p><p>Tiens 25 secondes. Au départ, Walter craque au troisième trou. Un sac de graines en rebouche un. Guette les bonus violets !</p>`,
     'Retour au menu',
     mainMenu,
   )
@@ -562,7 +596,7 @@ function opening() {
   panel.classList.add('finale')
   dialog(
     'Le barbecue de Walter',
-    `<p>Depuis 11 ans, Walter finit deuxième à la Pelouse d’or. Derrière le gazon en plastique du voisin. Dans 12 jours, le jury vient déjeuner ici !</p><p>Félix enterre ses crottes. ${dogName} en raffole ! Pour les manger, il arrache le gazon à coups de pattes. Au troisième trou, Walter craque.</p><p>Ramasse les crottes avant lui ou distrais-le avec le PouikPouik (${controller ? padLabels(controller).accept : 'Espace'}).</p>`,
+    `<p>Depuis 11 ans, Walter finit deuxième à la Pelouse d’or. Derrière le gazon en plastique du voisin. Dans 12 jours, le jury vient déjeuner ici !</p><p>Félix enterre ses crottes. ${dogName} en raffole ! Pour les manger, il arrache le gazon à coups de pattes. Au troisième trou, Walter craque.</p><p>Ramasse les crottes avant lui ou distrais-le avec le PouikPouik (${controller ? padIcons(controller).squeak : 'Espace'}).</p>`,
     canContinue() ? 'Continuer la partie' : 'Jour 1 · Au jardin !',
     () => {
       panel.classList.remove('finale')
@@ -639,7 +673,7 @@ function showPause() {
   state = 'pause'
   dialog(
     'Pause pipi',
-    `<p>Jour ${day} · ${Math.ceil(duration - time)} s restantes · ${earned} ramassée${earned === 1 ? '' : 's'}</p><p>${controller ? `${controller.name} · Stick gauche ou croix · ${padLabels(controller).pause} : pause` : 'Touche la pelouse ou utilise les flèches ou ZQSD.'} Le PouikPouik (${controller ? padLabels(controller).accept : 'Espace'}) distrait les chiens pendant ${secondsLabel(squeakDuration(levels[6]))}. Recharge en ${secondsLabel(squeakCycle(levels))}.</p><p>Les crottes sans vapeur ne tentent plus les chiens.</p>`,
+    `<p>Jour ${day} · ${Math.ceil(duration - time)} s restantes · ${earned} ramassée${earned === 1 ? '' : 's'}</p><p>${controller ? `${controller.name} · Stick gauche ou croix · ${padIcons(controller).pause} : pause` : 'Touche la pelouse ou utilise les flèches ou ZQSD.'} Le PouikPouik (${controller ? padIcons(controller).squeak : 'Espace'}) distrait les chiens pendant ${secondsLabel(squeakDuration(levels[6]))}. Recharge en ${secondsLabel(squeakCycle(levels))}.</p><p>Roulade (${controller ? padIcons(controller).tumble : 'Maj'}) · recharge ${tumbleCycle(levels[9])} s. Les crottes sans vapeur ne tentent plus les chiens.</p>`,
     'Reprendre',
     () => (state = 'run'),
   )
@@ -690,7 +724,7 @@ function forecast() {
   if (day === gardeningDay && !plus)
     return 'Nouveau · Main verte dans la branche Pelouse !'
   if (plus)
-    return `${dogName} et Biscuit · ${quota()} os sur 3 · ${controller ? padLabels(controller).bone : 'B'} pour les distraire`
+    return `${dogName} et Biscuit · ${quota()} os sur 3 · ${controller ? padIcons(controller).bone : 'B'} pour les distraire`
   if (day === lastDay)
     return 'Fin du monde dans 25 s. Le jury maintient le concours.'
   if (day === 3) return 'Première pluie ! Les crampons sont disponibles.'
@@ -747,6 +781,15 @@ function distractions() {
   }
 }
 // Seule la simulation écrit les positions. Le rendu lit les mêmes acteurs.
+function movement() {
+  const x =
+      Number(Boolean(keys.arrowright || keys.d)) -
+      Number(Boolean(keys.arrowleft || keys.q || keys.a)),
+    y =
+      Number(Boolean(keys.arrowdown || keys.s)) -
+      Number(Boolean(keys.arrowup || keys.z || keys.w))
+  return !x && !y && padMove ? padMove : { x, y }
+}
 function moveWalter(x: number, y: number, dt: number) {
   goal = movePlayer(w, goal, x, y, dt, sky, levels, time < coffeeUntil)
 }
@@ -902,6 +945,7 @@ function enterGarden() {
   state = 'run'
   $('main').classList.add('playing')
   $('main').classList.toggle('ng', plus)
+  tumbleBtn.hidden = false
   throwBtn.hidden = !plus
   home.hidden = true
   story.hidden = toy.hidden = false
@@ -918,6 +962,8 @@ function start() {
   lure = null
   panel.classList.remove('shop')
   beep(440, 1000)
+  tumble = new Tumble()
+  refreshTumble()
   enterGarden()
   dialogue = new Dialogue(day)
   alertUntil = until = 0
@@ -994,7 +1040,7 @@ function shop() {
     ending()
     return
   }
-  throwBtn.hidden = true
+  tumbleBtn.hidden = throwBtn.hidden = true
   state = 'shop'
   $('main').classList.remove('playing')
   story.hidden = toy.hidden = true
@@ -1030,6 +1076,10 @@ function shop() {
       desc = full
         ? `Recharge en ${secondsLabel(squeakCycle(levels))}`
         : `Recharge ${secondsLabel(squeakCycle(levels))} → ${secondsLabel(squeakCycle(levels) - 1)}`
+    if (i === 9)
+      desc = full
+        ? `Recharge en ${tumbleCycle(lv)} s`
+        : `Recharge ${tumbleCycle(lv)} s → ${tumbleCycle(lv + 1)} s`
     if (i === 6)
       desc = full
         ? `Durée ${secondsLabel(squeakDuration(lv))}`
@@ -1147,11 +1197,18 @@ function shop() {
         bank < price(i)
       )
         return
+      const focused =
+        document.activeElement === btn && btn.matches(':focus-visible')
       bank -= price(i)
       levels[i]++
       save()
       beep(550, 1540, 0.22)
       shop()
+      if (focused)
+        (
+          panel.querySelector<HTMLButtonElement>(`[data-i="${i}"]:enabled`) ??
+          button('#go')
+        ).focus()
     }
   })
 }
@@ -1183,7 +1240,7 @@ function threaten(p: Pile) {
   state = 'drama'
   toy.classList.add('rescue')
 
-  throwBtn.hidden = true
+  tumbleBtn.hidden = throwBtn.hidden = true
   const choices = reactions.filter((variant) => variant !== closeup?.variant)
   closeup = {
     variant: choices[Math.floor(Math.random() * choices.length)],
@@ -1201,6 +1258,7 @@ function threaten(p: Pile) {
 }
 function backToGarden() {
   toy.classList.remove('rescue')
+  tumbleBtn.hidden = false
   throwBtn.hidden = !plus
   $('nav').hidden = story.hidden = toy.hidden = false
   toy.disabled = cool > 0
@@ -1310,6 +1368,26 @@ window.onkeydown = (e) => {
     return
   }
   if (state === 'config') return
+  if (state === 'shop') {
+    const arrows: Record<string, Direction> = {
+      ArrowLeft: 'left',
+      ArrowRight: 'right',
+      ArrowUp: 'up',
+      ArrowDown: 'down',
+    }
+    const direction = arrows[e.key]
+    if (direction) {
+      e.preventDefault()
+      const next = shopNeighbor(
+        panel,
+        choice ?? document.activeElement,
+        direction,
+      )
+      inputDevice(null)
+      next.focus()
+      return
+    }
+  }
   if (testing && e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey) {
     e.preventDefault()
     trial && launch(trial)
@@ -1342,6 +1420,7 @@ window.onkeydown = (e) => {
   }
   if (state !== 'run') return
   if (a === ' ' || a.startsWith('arrow')) e.preventDefault()
+  if (a === 'shift' && !e.repeat) startTumble()
   if (a === 'b' && !e.repeat) fetchBone()
   if (a === ' ' && !e.repeat) squeak()
   keys[a] = 1
@@ -1371,14 +1450,12 @@ function update(dt: number) {
   cool = Math.max(0, cool - dt)
   const justWoke = freeze > 0 && freeze <= dt
   freeze = Math.max(0, freeze - dt)
-  const x =
-      Number(Boolean(keys.arrowright || keys.d)) -
-      Number(Boolean(keys.arrowleft || keys.q || keys.a)),
-    y =
-      Number(Boolean(keys.arrowdown || keys.s)) -
-      Number(Boolean(keys.arrowup || keys.z || keys.w))
-  if (!x && !y && padMove) moveWalter(padMove.x, padMove.y, dt)
-  else moveWalter(x, y, dt)
+  const before = tumble.active ? { x: w.x, y: w.y } : null
+  if (!tumble.step(w, dt)) {
+    const { x, y } = movement()
+    moveWalter(x, y, dt)
+  }
+  if (tumbleBtn.disabled) refreshTumble()
 
   distractions()
   missions()
@@ -1441,7 +1518,7 @@ function update(dt: number) {
     d.y = Math.max(98, Math.min(259, d.y - dir * gap))
   }
   for (const p of [...piles]) {
-    if (dist(w, p) < shovelRadius()) {
+    if ((before ? pathDistance(before, w, p) : dist(w, p)) < shovelRadius()) {
       collectPile(p)
       if (!p.kind) beep(660, 1220, 0.09, 0.055)
       piles.splice(piles.indexOf(p), 1)
@@ -1527,6 +1604,18 @@ function draw(extra = 0) {
   for (const a of actors.sort((a, b) => a.y - b.y)) {
     if ('charge' in a) {
       drawRobot(a, time, levels[3], piles)
+      continue
+    }
+    if (a === w && tumble.active) {
+      const phase = tumble.elapsed / tumbleDuration
+      const lift = Math.sin(phase * Math.PI)
+      oval(w.x, w.y, 19, 3, sky.apocalypse ? '#743b34' : '#568e38')
+      c.save()
+      c.translate(w.x, w.y - 27 - 6 * lift)
+      c.rotate(w.f * phase * Math.PI * 2)
+      c.scale(1, 1 - 0.32 * lift)
+      sprite(man, 0, 27, 2.5, w.f, 0, colors, sky.apocalypse, false)
+      c.restore()
       continue
     }
     const kitty = 'palette' in a ? a : null
@@ -1673,6 +1762,7 @@ function debugMenu() {
     home.hidden =
     story.hidden =
     toy.hidden =
+    tumbleBtn.hidden =
     throwBtn.hidden =
       true
   panel.className = 'config'
@@ -1730,13 +1820,14 @@ function highlight(next: HTMLButtonElement | null) {
 function inputDevice(next: Controller | null) {
   if (next === controller) return
   controller = next
-  const labels = next && padLabels(next)
+  const labels = next && padIcons(next)
   $('main').classList.toggle('pad-mode', !!next)
-  $('#toy kbd').textContent = labels?.accept ?? 'Espace'
-  $('#throw kbd').textContent = labels?.bone ?? 'B'
+  $('#toy kbd').innerHTML = labels?.squeak ?? 'Espace'
+  $('#tumble kbd').innerHTML = labels?.tumble ?? 'Maj'
+  $('#throw kbd').innerHTML = labels?.bone ?? 'B'
   $('#padHint').hidden = !labels
   if (labels && next)
-    $('#padHint').textContent =
+    $('#padHint').innerHTML =
       `${next.name} · ${labels.accept} Valider · ${labels.back} Retour`
   else highlight(null)
 }
@@ -1746,8 +1837,19 @@ resumeShot.onclick = () => {
   resumeShot.hidden = true
   if (state === 'drama') closeup.paused = false
 }
-function padMenu(step: number, accept: boolean) {
-  if (
+function padMenu(direction: Direction | null, accept: boolean) {
+  const step =
+    direction === null ? 0 : direction === 'up' || direction === 'left' ? -1 : 1
+  if (state === 'shop' && direction) {
+    const next = shopNeighbor(
+      panel,
+      choice ?? document.activeElement,
+      direction,
+    )
+    if (document.activeElement instanceof HTMLButtonElement)
+      document.activeElement.blur()
+    highlight(next)
+  } else if (
     !choice?.isConnected ||
     choice.disabled ||
     !choice.getClientRects().length ||
@@ -1786,7 +1888,15 @@ function padMenu(step: number, accept: boolean) {
 }
 function pollGamepad() {
   padMove = null
-  const pad = readPad(browserGamepads())
+  const devices = browserGamepads()
+  // La saisie au clavier (nom du chien, etc.) ne débranche pas la manette.
+  document.documentElement.classList.toggle(
+    'pad-connected',
+    devices.some(
+      (device) => device?.connected && device.mapping === 'standard',
+    ),
+  )
+  const pad = readPad(devices)
   if (!pad) return
   if (pad.disconnected) {
     const wasUsingPad = !!controller
@@ -1804,14 +1914,15 @@ function pollGamepad() {
   if (state === 'run') {
     if (pad.pause) return showPause()
     padMove = pad.move
-    if (pad.accept) squeak()
+    if (pad.tumble) startTumble()
+    if (pad.squeak) squeak()
     else if (pad.bone) fetchBone()
     return
   }
   if (state === 'drama') {
     if (!resumeShot.hidden) {
       if (pad.pause || pad.accept) resumeShot.click()
-    } else if (pad.accept) squeak()
+    } else if (pad.squeak) squeak()
     return
   }
   if (state === 'credits') {

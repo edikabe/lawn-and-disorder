@@ -444,10 +444,12 @@ function sprite(
   bob = 0,
   palette: Palette = pic === dog || pic === kick ? coat : colors,
   night = false,
+  showShadow = true,
 ) {
   const w = Math.max(...pic.map((l) => l.length))
   const shadow = night ? '#743b34' : '#568e38'
-  oval(x, y, Math.round(w * z * 0.46), Math.ceil(z * 1.35), shadow)
+  if (showShadow)
+    oval(x, y, Math.round(w * z * 0.46), Math.ceil(z * 1.35), shadow)
   pic.forEach((l, i) => {
     ;[...l].forEach((a, j) => {
       if (palette[a])

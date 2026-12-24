@@ -148,10 +148,27 @@ export const items: [string, string, number, number, string[]][] = [
       '...XXXX...',
     ],
   ],
+  [
+    'Roulade express',
+    'Recharge de la roulade −1 s',
+    8,
+    3,
+    [
+      '...XXXX...',
+      '.XXyyyyXX.',
+      '.XyyXXyyX.',
+      'XyyX..XyyX',
+      'XyyX..XyyX',
+      'XyyX.XXyyX',
+      '.XyyXyyyX.',
+      'XXyyyyXX..',
+      'yyXXXX....',
+    ],
+  ],
 ]
-export const extraRanks = [2, 2, 1, 1, 1, 1, 1, 1, 0]
+export const extraRanks = [2, 2, 1, 1, 1, 1, 1, 1, 0, 1]
 export const branches = [
-  { name: 'Course', skills: [0, 4] },
+  { name: 'Course', skills: [0, 9, 4] },
   { name: 'Collecte', skills: [1, 8, 3] },
   { name: 'PouikPouik', skills: [2, 6] },
   { name: 'Pelouse', skills: [5, 7] },

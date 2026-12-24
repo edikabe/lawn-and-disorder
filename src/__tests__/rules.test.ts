@@ -33,19 +33,21 @@ it('espace les bonus et reproduit le calendrier de test', () => {
 
 import { readCampaign } from '../save'
 
-it('conserve les achats des versions à quatre à sept améliorations', () => {
+it('conserve les achats des versions à quatre à neuf améliorations', () => {
   for (const levels of [
     [2, 1, 2, 1],
     [2, 1, 2, 1, 0],
     [2, 1, 2, 1, 0, 0],
     [2, 1, 2, 1, 0, 0, 0],
+    [2, 1, 2, 1, 0, 0, 0, 0],
+    [2, 1, 2, 1, 0, 0, 0, 0, 0],
   ]) {
     const raw = JSON.stringify({ day: 7, bank: 31, levels })
     expect(readCampaign(raw, [2, 5])).toMatchObject({
       dogName: 'Digby',
       day: 7,
       bank: 31,
-      levels: [2, 1, 2, 1, 0, 0, 0, 0, 0],
+      levels: [2, 1, 2, 1, 0, 0, 0, 0, 0, 0],
       rewardDays: [2, 5],
     })
   }
@@ -54,7 +56,7 @@ it('vérifie les rangs selon la campagne et préserve le calendrier', () => {
   const data = {
     bank: 20,
     day: 12,
-    levels: [6, 0, 0, 0, 0, 0, 4, 3, 0],
+    levels: [6, 0, 0, 0, 0, 0, 4, 3, 0, 4],
     rewardDays: [3, 6, 9, 12],
   }
   expect(readCampaign(JSON.stringify(data), [])).toBeNull()

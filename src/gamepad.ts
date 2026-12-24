@@ -81,10 +81,19 @@ export function gamepadReader() {
     const before = current === next ? previous?.buttons : undefined
     const { move, buttons } = next
     const tapped = (i: number) => !!buttons[i] && !before?.[i]
-    const axis = Math.abs(move.y) >= Math.abs(move.x) ? move.y : move.x
+    const horizontal = Math.abs(move.x) > Math.abs(move.y)
+    const axis = horizontal ? move.x : move.y
     // One menu step per tilt, with hysteresis so noise cannot move the selection.
     const navigation =
-      !navigating && Math.abs(axis) > 0.55 ? Math.sign(axis) : 0
+      !navigating && Math.abs(axis) > 0.55
+        ? horizontal
+          ? axis < 0
+            ? 'left'
+            : 'right'
+          : axis < 0
+            ? 'up'
+            : 'down'
+        : null
     if (navigation) navigating = true
     if (Math.abs(axis) < 0.3) navigating = false
     previous = next
@@ -98,6 +107,8 @@ export function gamepadReader() {
       accept: tapped(0),
       back: tapped(1),
       bone: tapped(2),
+      tumble: tapped(1),
+      squeak: tapped(0),
       pause: tapped(9),
     } as const
   }
@@ -109,16 +120,5 @@ export function browserGamepads() {
     return navigator.getGamepads?.() ?? []
   } catch {
     return []
-  }
-}
-
-export function padLabels(controller: Controller) {
-  switch (controller.layout) {
-    case 'sony':
-      return { accept: '✕', back: '○', bone: '□', pause: 'Options' }
-    case 'nintendo':
-      return { accept: 'B', back: 'A', bone: 'Y', pause: '+' }
-    default:
-      return { accept: 'A', back: 'B', bone: 'X', pause: 'Menu' }
   }
 }

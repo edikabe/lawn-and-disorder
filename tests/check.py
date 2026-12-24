@@ -108,7 +108,7 @@ with sync_playwright() as pw:
     assert run('state') == 'config'
     run("""muted=true;$('#mode').value=1;$('#mode').onchange()
     $('#stage').value=7;$('#maxed').click();$('#go').click()""")
-    assert run('[day,pack.length,levels]') == [7, 2, [7, 7, 5, 5, 4, 3, 4, 3, 1]]
+    assert run('[day,pack.length,levels]') == [7, 2, [7, 7, 5, 5, 4, 3, 4, 3, 1, 4]]
     assert run("$('#effect').textContent.includes(rewardDays.join(', '))")
     assert run("Number.isFinite(spawnTime)===rewardDays.includes(day)")
     replay = '()=>{for(let i=0;i<80;i++)update(1/60);draw();return [rngState,cats,pack]}'
@@ -316,9 +316,9 @@ with sync_playwright() as pw:
     assert original == run('localStorage.winstonGarden')
     # The tree only exposes available skills. Staying on a hole repairs it once.
     run("launch({...trial,day:2,plus:false,bank:20,levels:Array(8).fill(0)});shop()")
-    assert run("document.querySelectorAll('.item').length===6")
-    run("day=7;shop()")
     assert run("document.querySelectorAll('.item').length===7")
+    run("day=7;shop()")
+    assert run("document.querySelectorAll('.item').length===8")
     run("""day=8;shop();document.querySelector('[data-i="7"]').click()""")
     assert run("levels[7]===1 && bank===4")
     run("""$('#go').click();cats=[];holes.push({x:w.x,y:w.y,born:-2,direction:1})
@@ -332,6 +332,22 @@ with sync_playwright() as pw:
     assert run("holes.length===1")
     run("scheduled='seeds';spawnReward();w.x=rare.x;w.y=rare.y;updateReward()")
     assert run("gardening.used && holes.length===0")
+    # Buy a faster roll, collect between frames, and pause halfway through it.
+    run("""launch({...trial,day:1,plus:false,bank:8,levels:[]});shop();
+        document.querySelector('[data-i="9"]').click()""")
+    assert run("levels[9]===1 && bank===0")
+    run("$('#go').click();cats=[];piles=[{...pos(w.x+15,w.y+18),ready:100}]")
+    p.keyboard.down('ArrowRight')
+    p.keyboard.press('Shift')
+    p.keyboard.up('ArrowRight')
+    run('update(.05);draw()')
+    assert run("w.x===245 && !piles.length && earned===1 && tumbleBtn.disabled && tumble.cooldown===4.95")
+    p.keyboard.press('Escape')
+    p.keyboard.press('Shift')
+    assert run("state==='pause' && tumble.cooldown===4.95")
+    p.keyboard.press('Escape')
+    run('for(let i=0;i<99;i++)update(.05)')
+    assert run('!tumbleBtn.disabled && w.x===335')
     # DualSense simulated through the browser API, using the same mutable object.
     run("localStorage.clear()")
     p.goto('http://game.test/index.html')
@@ -344,18 +360,28 @@ with sync_playwright() as pw:
           dual.buttons[i].pressed=false;pollGamepad()}
         pollGamepad()""")
     assert run("$('#padHint').textContent.includes('DualSense') && $('#play').classList.contains('pad-choice')")
+    assert run(cursor) == 'none'
+    assert run("getComputedStyle($('#play')).cursor") == 'none'
     run('tapPad(0)')
     assert run("state==='menu' && !panel.hidden")
+    p.keyboard.press('ArrowLeft')
+    assert run("getComputedStyle($('#puppy')).cursor") == 'none'
     run('tapPad(1);tapPad(0);tapPad(0)')
     assert run("state==='credits'")
     run('tapPad(0);tapPad(0)')
     assert run("state==='run' && !freeze")
+    assert run(cursor) == 'none'
     run('dual.axes[0]=1;pollGamepad();window.beforeWalk=w.x;update(.05);dual.axes[0]=0;pollGamepad()')
     assert run('w.x>beforeWalk')
+    run('tapPad(5);tapPad(4)')
+    assert run('!tumble.active && !freeze && !cool')
+    run('tapPad(1);update(.05);draw()')
+    assert run("tumble.active && $('#tumble kbd svg').ariaLabel==='Rond' && $('#toy kbd svg').ariaLabel==='Croix' && $('#throw kbd svg').ariaLabel==='Carré'")
     run('tapPad(0);tapPad(9)')
     assert run("state==='pause' && freeze>0")
     run('tapPad(9);dual.connected=false;pollGamepad()')
     assert run("state==='pause' && $('#toy kbd').textContent==='Espace'")
+    assert run(cursor).startswith('url(')
     run('dual.connected=true;tapPad(9);plus=true;start();ammo=1;tapPad(2)')
     assert run('!!lure && !ammo')
     run('cool=0;threaten({x:100,y:140});dual.connected=false;pollGamepad();movieStep(.1)')
@@ -363,9 +389,27 @@ with sync_playwright() as pw:
     run('dual.connected=true;tapPad(9);tapPad(0)')
     assert run("state==='run' && freeze>0 && resumeShot.hidden")
     run('bank=100;shop();pollGamepad();tapPad(13)')
-    assert run("choice.matches('.item')")
+    assert run("choice.dataset.i==='0'")
+    # Horizontal movement follows the displayed row, not the DOM order.
+    for key, skill in [(15,'1'),(13,'3'),(15,'6'),(15,'7'),(12,'5'),(14,'2')]:
+        run(f'tapPad({key})')
+        assert run('choice.dataset.i') == skill
+    run('dual.axes[0]=-1;pollGamepad();dual.axes[0]=0;pollGamepad()')
+    assert run("choice.dataset.i==='1'")
+    run('tapPad(14)')
+    assert run("choice.dataset.i==='0'")
     run('tapPad(0)')
-    assert run('levels.some(Boolean) && bank<100')
+    assert run('levels[0]===1 && bank<100')
+    p.keyboard.press('ArrowRight')
+    assert run("document.activeElement.dataset.i==='1'")
+    p.keyboard.press('Enter')
+    assert run("levels[1]===1 && document.activeElement.dataset.i==='1'")
+    p.keyboard.press('ArrowDown')
+    assert run("document.activeElement.dataset.i==='8'")
+    p.keyboard.press('ArrowLeft')
+    assert run("document.activeElement.dataset.i==='9'")
+    run('bank=8;shop();tapPad(13);tapPad(15)')
+    assert run("choice.dataset.i==='2'")
     run('tapPad(1)')
     assert run("state==='menu'")
     # A second thumb should trigger the toy without releasing Walter.
@@ -384,6 +428,7 @@ with sync_playwright() as pw:
     for size in [(390,844),(844,390),(820,1180),(1180,820)]:
         phone.set_viewport_size(dict(zip(("width","height"),size)))
         assert mobile(cursor) == "auto"
+        assert mobile('''[toy,throwBtn].every(btn=>{const a=btn.getBoundingClientRect(),b=tumbleBtn.getBoundingClientRect();return b.left>=0 && b.bottom<=innerHeight && (a.right<=b.left || b.right<=a.left || a.bottom<=b.top || b.bottom<=a.top)})''')
     for width,height in [(568,320),(667,375),(844,390),(915,412)]:
         phone.set_viewport_size({'width':width,'height':height})
         toy = phone.locator('#toy').bounding_box()
@@ -393,6 +438,8 @@ with sync_playwright() as pw:
         assert field['x']+field['width']<=toy['x'] and toy['x']+toy['width']<=width
         assert bone['x']>=0 and bone['x']+bone['width']<=field['x']
         assert toy['y']+toy['height']<height
+    phone.tap('#tumble')
+    assert mobile('tumble.active && tumble.cooldown===6')
     session = phone.context.new_cdp_session(phone)
     move = {'x':width//2,'y':height//2,'id':1}
     press = {'x':toy['x']+8,'y':toy['y']+15,'id':2}

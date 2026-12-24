@@ -71,9 +71,6 @@ nav button {
   height: 4.6cqw;
   font-size: 4cqw;
 }
-button:hover {
-  filter: brightness(1.09);
-}
 button:active {
   translate: 0 0.35cqw;
 }
@@ -233,14 +230,14 @@ article .primary {
 #story {
   position: absolute;
   left: 30cqw;
-  width: 44cqw;
+  width: 28cqw;
   height: 6.25cqw;
   bottom: 0;
   display: grid;
   place-items: center;
   text-align: center;
   pointer-events: none;
-  font-size: 2.65cqw;
+  font-size: 2.2cqw;
   color: white;
   text-shadow: 0.17cqw 0.2cqw #272238;
 }
@@ -374,12 +371,12 @@ i {
 #throw {
   position: absolute;
   bottom: 1.4cqw;
-  right: 26cqw;
+  right: 42cqw;
   background: #ffe69c;
 }
 main.ng #story {
-  font-size: 2.3cqw;
-  width: 30cqw;
+  font-size: 2cqw;
+  width: 18cqw;
 }
 #panel.finale {
   align-items: end;
@@ -605,8 +602,30 @@ main:has(#panel:not([hidden])) #home .version {
 #toy {
   width: 23cqw;
 }
+#tumble {
+  position: absolute;
+  right: 26cqw;
+  bottom: 0.65cqw;
+  width: 15cqw;
+  height: 5.2cqw;
+  padding: 0 0.35cqw;
+  font-size: 2.55cqw;
+  touch-action: none;
+  background: #63e7bf;
+}
+#tumble:disabled {
+  background: linear-gradient(
+    to right,
+    #63e7bf var(--ready),
+    #d6d3c4 var(--ready)
+  );
+}
 #throw {
-  width: 13cqw;
+  width: 10cqw;
+  white-space: nowrap;
+  gap: 0.3cqw;
+  padding-inline: 0.25cqw;
+  font-size: 2.4cqw;
 }
 #toy:disabled {
   background: #d6d3c4;
@@ -626,8 +645,8 @@ main:has(#panel:not([hidden])) #home .version {
   width: 3.4cqw;
   height: 3.4cqw;
 }
-#throw svg {
-  width: 4cqw;
+#throw > svg {
+  width: 3cqw;
   height: 4cqw;
 }
 kbd {
@@ -645,6 +664,7 @@ kbd {
   }
 
   .playing #toy,
+  .playing #tumble,
   .playing #throw {
     min-height: 44px;
   }
@@ -669,6 +689,7 @@ kbd {
     top: -52px;
   }
   .playing #toy,
+  .playing #tumble,
   .playing #throw {
     bottom: -55px;
     height: 46px;
@@ -676,15 +697,23 @@ kbd {
     width: 45%;
     gap: 6px;
   }
-  .playing #throw {
+  .playing #tumble {
     right: 53%;
+  }
+  .playing.ng #tumble {
+    right: 49%;
+    width: 29%;
+  }
+  .playing #throw {
+    right: 80%;
+    width: 18%;
   }
   .playing #charge {
     width: 35px;
     height: 35px;
   }
   .playing #charge svg,
-  .playing #throw svg {
+  .playing #throw > svg {
     width: 29px;
     height: 29px;
   }
@@ -718,6 +747,7 @@ main:has(#panel.shop:not([hidden])) #debugBar {
     gap: 5px;
   }
   main.playing #toy,
+  main.playing #tumble,
   main.playing #throw {
     width: var(--pad);
     height: clamp(66px, 23dvh, 96px);
@@ -729,9 +759,17 @@ main:has(#panel.shop:not([hidden])) #debugBar {
     right: calc(0px - var(--pad) - 9px);
     touch-action: none;
   }
+  main.playing #tumble,
   main.playing #throw {
     right: auto;
     left: calc(0px - var(--pad) - 9px);
+  }
+  main.playing.ng #tumble {
+    bottom: calc(
+      max(8%, env(safe-area-inset-bottom)) +
+      clamp(66px, 23dvh, 96px) +
+      10px
+    );
   }
   main.playing #charge {
     width: clamp(38px, 13dvh, 54px);
@@ -739,9 +777,18 @@ main:has(#panel.shop:not([hidden])) #debugBar {
     height: auto;
   }
   main.playing #charge svg,
-  main.playing #throw svg {
+  main.playing #throw > svg {
     width: clamp(31px, 10.5dvh, 44px);
     height: auto;
+  }
+  main.playing.pad-mode #toy:not(.rescue) {
+    gap: 1px;
+  }
+  main.playing.pad-mode #toy:not(.rescue) #charge {
+    width: clamp(26px, 9dvh, 38px);
+  }
+  main.playing.pad-mode #toy:not(.rescue) #charge svg {
+    width: 82%;
   }
   main.playing #story {
     width: 67cqw;
@@ -902,33 +949,54 @@ main.playing #toy.rescue #charge svg {
   width: 5.35cqw;
   height: 5.35cqw;
 }
+.pad-key {
+  width: 1.17em;
+  height: 1.17em;
+  vertical-align: -0.22em;
+}
 .pad-mode kbd {
-  display: inline-block;
-  font-family: system-ui, sans-serif;
-  line-height: 1;
+  display: flex;
+  flex: none;
+  background: none;
+  padding: 0;
+}
+.pad-mode kbd .pad-key {
+  width: 3.65cqw;
+  height: 3.65cqw;
+}
+#padHint .pad-key {
+  width: 1.38em;
+  height: 1.38em;
+  vertical-align: -0.33em;
+}
+@media (pointer: coarse) {
+  .pad-mode kbd .pad-key {
+    width: clamp(17px, 3.65cqw, 26px);
+    height: clamp(17px, 3.65cqw, 26px);
+  }
 }
 main.playing #toy.rescue kbd {
   font-size: 2.7cqw;
 }
-/* Trois cartes dans la branche Collecte après le premier achat de pelle. */
-.branch:has([data-i="8"]) .item {
+/* Compacter les branches qui affichent trois améliorations. */
+.branch:has(.item:nth-of-type(3)) .item {
   height: 8cqw;
   margin-top: 0.6cqw;
   font-size: 2.1cqw;
 }
-.branch:has([data-i="8"]) .item canvas {
+.branch:has(.item:nth-of-type(3)) .item canvas {
   width: 3.5cqw;
 }
-.branch:has([data-i="8"]) .item small {
+.branch:has(.item:nth-of-type(3)) .item small {
   top: 0.2cqw;
   left: 4.5cqw;
 }
-.branch:has([data-i="8"]) .item em {
+.branch:has(.item:nth-of-type(3)) .item em {
   margin: 0;
   min-height: 0;
   font-size: 1.8cqw;
 }
-.branch:has([data-i="8"]) .item b {
+.branch:has(.item:nth-of-type(3)) .item b {
   top: 0.1cqw;
   font-size: 1.9cqw;
 }
@@ -952,8 +1020,37 @@ main.playing #toy.rescue kbd {
   top: 42%;
   z-index: 4;
 }
-button.pad-choice {
-  outline: 0.48cqw solid #fff;
-  outline-offset: 0.15cqw;
-  box-shadow: 0 0 0 1cqw #1560af;
+/* Même repère dans les menus et le jardin. Le contour intérieur reste
+   visible dans les colonnes défilantes de la boutique. */
+#game button:enabled:is(.pad-choice, :focus-visible) {
+  background: #174eae;
+  color: #fff;
+  border-color: #122347;
+  outline: 0.32cqw solid #72ebff;
+  outline-offset: -0.6cqw;
+  box-shadow: 0 0.38cqw #122347;
+  filter: none;
+}
+.shop .grid .item:is(.pad-choice, :focus-visible) small {
+  color: #fff4ac;
+}
+.shop .grid .item:is(.pad-choice, :focus-visible) b {
+  color: #35243a;
+}
+@media (hover: hover) {
+  html:not(.pad-connected)
+    #game:not(:has(button.pad-choice, button:focus-visible))
+    button:enabled:hover {
+    background: #a4efff;
+    color: #35243a;
+    box-shadow: 0 0.38cqw #174eae;
+    border-color: #174eae;
+    filter: none;
+  }
+}
+
+html.pad-connected,
+html.pad-connected body,
+html.pad-connected #game * {
+  cursor: none;
 }

@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
-import { controllerProfile, gamepadReader, padLabels } from '../gamepad'
+import { controllerProfile, gamepadReader } from '../gamepad'
 import { movePlayer, pos } from '../motion'
+import { padIcons } from '../pad-icons'
 import { weather } from '../rules'
 
 function setup() {
@@ -23,12 +24,20 @@ function setup() {
 it('identifie la DualSense par USB et affiche les boutons selon la position physique', () => {
   const { poll } = setup()
   expect(poll().profile.name).toBe('DualSense')
-  expect(padLabels(controllerProfile('DualSense Edge'))).toMatchObject({
-    accept: '✕',
-    bone: '□',
-  })
-  expect(padLabels(controllerProfile('Xbox')).accept).toBe('A')
-  expect(padLabels(controllerProfile('Switch Pro')).accept).toBe('B')
+  const icons = padIcons(controllerProfile('DualSense Edge'))
+  expect(icons.accept).toBe(icons.squeak)
+  expect(icons.tumble).toBe(icons.back)
+  expect(icons.accept).toContain('aria-label="Croix"')
+  expect(icons.tumble).toContain('aria-label="Rond"')
+  expect(icons.bone).toContain('aria-label="Carré"')
+  for (const icon of Object.values(icons)) {
+    expect(icon).toContain('<svg')
+    expect(icon).not.toContain('<text')
+  }
+  expect(padIcons(controllerProfile('Xbox')).accept).toContain('aria-label="A"')
+  expect(padIcons(controllerProfile('Switch Pro')).accept).toContain(
+    'aria-label="B"',
+  )
 })
 it('ignore la dérive et limite le défilement à un cran par inclinaison', () => {
   const { pad, poll } = setup()
@@ -36,19 +45,21 @@ it('ignore la dérive et limite le défilement à un cran par inclinaison', () =
   const read = gamepadReader()
   expect(read([{ ...pad, axes }])).toMatchObject({ active: false })
   pad.buttons[15].pressed = true
-  expect(poll().navigation).toBe(1)
-  expect(poll().navigation).toBe(0)
+  expect(poll().navigation).toBe('right')
+  expect(poll().navigation).toBeNull()
   pad.buttons[15].pressed = false
   poll()
   pad.buttons[12].pressed = true
-  expect(poll().navigation).toBe(-1)
+  expect(poll().navigation).toBe('up')
 })
 it('ne répète pas les actions maintenues et signale une perte une seule fois', () => {
   const { pad, poll, read } = setup()
   for (const [index, action] of [
     [0, 'accept'],
     [1, 'back'],
+    [1, 'tumble'],
     [2, 'bone'],
+    [0, 'squeak'],
     [9, 'pause'],
   ] as const) {
     pad.buttons[index].pressed = true

@@ -21,6 +21,7 @@ Chaque vrai dépôt s’accompagne d’un petit pet, plus discret quand le chat 
 Les répliques de Walter durent 3,6 secondes. L’Aspire-crottes commente sa prise de service et ses trouvailles dans des bulles turquoise de 3 secondes. Les personnages parlent chacun leur tour. Si un personnage ou un objet risque d’être caché, le bandeau inférieur prend le relais. Les alertes de jeu y sont prioritaires. Sur téléphone en paysage, guide Walter avec un doigt et appuie sur le PouikPouik avec le pouce droit. Le jouet se déclenche dès le contact.
 
 - Clic ou toucher pour déplacer Walter. Les flèches et ZQSD fonctionnent aussi. Sur le terrain, une grande flèche jaune à double contour indique la position de la souris. Elle apparaît uniquement si le pointeur principal est précis et permet le survol. Elle reste masquée en mode tactile.
+- **Maj** ou le bouton **Roulade** : Walter roule jusqu’à 120 pixels en 0,2 seconde et ramasse les crottes sur son trajet. Oriente-le avec les touches ou le stick, ou indique une destination en touchant la pelouse. Sans direction ni destination, il vise la crotte la plus proche ou roule devant lui si la pelouse est propre. La jauge se recharge en 6 secondes au départ.
 - Espace pour attirer le regard des chiens pendant deux secondes au départ. Un cœur rouge bat au-dessus de chaque teckel pendant le PouikPouik. Les chiens oublient les crottes ciblées, qui ne dégagent plus de vapeur. Walter peut toujours les ramasser. Si le jouet est chargé, le bouton apparaît en bas à droite du gros plan pendant les 2,15 secondes où le sauvetage est possible.
 - Quand un teckel s’apprête à creuser le trou de trop, le chrono se fige. Le jeu tire au hasard un des trois gros plans en excluant le précédent. Digby et Biscuit reniflent deux fois, se lèchent les babines avec des cœurs plein les yeux ou ouvrent grand la gueule. Si le sauvetage échoue, le gros plan se poursuit jusqu’au « GLOUPS ! ». Le jeu revient ensuite une seule fois au jardin pour montrer le dernier trou avant le bilan.
 - Échap ou le bouton pause pour reprendre ou revenir au menu principal. Seul l’accueil propose « Nouvelle partie ». « Continuer » reprend la manche en pause tant que la page reste ouverte. Après rechargement, la partie reprend au dernier jour sauvegardé. Une nouvelle partie demande confirmation et conserve le record.
@@ -35,9 +36,9 @@ Connecte ta DualSense en USB ou Bluetooth, ouvre le jeu sur HTTPS ou `localhost`
 | --- | --- |
 | Stick gauche | Déplacer Walter à vitesse progressive |
 | Croix directionnelle | Déplacer Walter à pleine vitesse |
-| Stick ou croix dans les menus | Sélection précédente ou suivante, y compris dans la boutique |
+| Stick ou croix dans les menus | Changer de sélection ; navigation en grille dans la boutique |
 | ✕ | Valider, passer le générique ou utiliser le PouikPouik, même en gros plan |
-| ○ | Annuler, quitter la boutique, reprendre après une pause ou passer le générique |
+| ○ | Roulade en jeu ; retour dans les menus, reprise en pause ou passage du générique |
 | □ | Lancer un os en New Game+ |
 | Options | Mettre en pause ou reprendre une manche |
 
@@ -66,6 +67,8 @@ Après deux secondes, les mouches signalent une crotte qui traîne. Les chiens l
 
 ## Boutique
 
+Au stick, à la croix directionnelle ou avec les flèches du clavier, déplace-toi **à gauche ou à droite** pour changer de branche et **en haut ou en bas** pour choisir une amélioration dans la même branche. La sélection saute les achats impossibles et privilégie la même ligne. Valide avec ✕ ou Entrée.
+
 L’arbre de compétences comporte quatre branches, Course, Collecte, PouikPouik et Pelouse. La Pelle aimantée apparaît après l’achat du premier rang de Pelle XXL. Les compétences à venir restent masquées jusqu’à leur jour de déblocage. Le New Game+ conserve les rangs et ouvre toutes les branches dès le premier jour.
 
 Une crotte ordinaire vaut 1. Un petit sac turquoise déjà rempli et noué rapporte 4 et disparaît après 3 secondes. Digby, Biscuit et le robot le laissent tranquille. Chaque achat augmente le prix du rang suivant. Les plafonds indiquent les rangs disponibles en campagne normale puis en New Game+.
@@ -73,6 +76,7 @@ Une crotte ordinaire vaut 1. Un petit sac turquoise déjà rempli et noué rappo
 | Achat | Premier prix | Plafonds | Effet |
 | --- | ---: | ---: | --- |
 | Baskets turbo | 6 | 5 / 7 | +20 % de la vitesse de base par rang |
+| Roulade express | 8 | 3 / 4 | −1 s de recharge par rang, jusqu’à 3 s en campagne et 2 s en New Game+ |
 | Pelle XXL | 5 | 5 / 7 | +10 pixels de portée par rang, à partir de 19 |
 | Pelle aimantée | 60 | 1 / 1 | Les sacs, bonus et os d’or se ramassent dans le rayon de la Pelle XXL |
 | Super PouikPouik | 8 | 4 / 5 | −1 seconde par rang sur les 6 secondes d’attente après le réveil |

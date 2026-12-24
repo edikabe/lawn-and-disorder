@@ -14,6 +14,8 @@ Le point d’entrée de développement est [src/index.html](../src/index.html). 
 | [credits.ts](../src/credits.ts) | Cartons du générique, gros plan de Digby et musique originale synchronisée avec Web Audio |
 | [prout.ts](../src/prout.ts) | Cinq extraits enregistrés, intégrés dans les pages autonomes et lus par Web Audio |
 | [motion.ts](../src/motion.ts) | Distances, limites du jardin, mouvement de Walter et adhérence |
+| [tumble.ts](../src/tumble.ts) | Trajectoire de la roulade, recharge et collecte entre deux images |
+| [pad-icons.ts](../src/pad-icons.ts) | Pictogrammes SVG des boutons selon la disposition de la manette, sans police externe |
 | [gamepad.ts](../src/gamepad.ts) | Lecture de la Gamepad API adaptée de Kiko : profils, zone morte radiale de 18 %, détection des pressions et navigation sans répétition |
 | [cats.ts](../src/cats.ts) et [dogs.ts](../src/dogs.ts) | Trajectoires et comportements des chats, mouches, choix des cibles par les chiens |
 | [dig.ts](../src/dig.ts) | Couverture des crottes, animation des teckels et projection des mottes |
@@ -57,6 +59,7 @@ Dans `difficulty`, le niveau effectif n correspond au jour en campagne normale e
 | Délai avant détection | 0,34 − 0,02 × n, avec un minimum de 0,14 s pour une crotte ordinaire | `difficulty`, `dropPile` |
 | Intervalle par chat | 1,48 × nombre de chats / (1 + 0,14 × (n − 1)) en secondes, modulé par le temps écoulé, le hasard et les comportements | `difficulty`, `nextMove`, `chooseMove` |
 | Walter | 164 × (1 + 0,2 × rang des baskets) avant bonus | `moveWalter` |
+| Roulade | 120 px en 0,2 s, recharge de 6 s moins le rang de Roulade express. Le chronomètre est suspendu en pause et en gros plan. | `Tumble`, `tumbleCycle` |
 | PouikPouik | Durée de 2 s + 0,5 s par rang de Pouik prolongé. Le délai entre deux activations ajoute à cette durée 6 s moins le rang de Super PouikPouik. | `squeakDuration`, `squeakCycle` |
 | Boutique | Prix de base × 1,65 à la puissance du rang acquis, arrondi à l’entier supérieur | `items`, `upgradePrice`, `extraRanks` |
 | Bonus | Apparition entre 7 et 9 s les jours tirés, pendant 4 s | `rewardCalendar`, `planReward`, `spawnReward` |
@@ -69,6 +72,6 @@ Le champ `dogName` de `winstonGarden` est facultatif à la lecture. Le format re
 
 Le navigateur conserve la progression dans `localStorage.winstonGarden` et le meilleur nombre de crottes ramassées en une manche dans `winstonDailyBest`. Les sacs noués et les multiplicateurs augmentent le solde, sans gonfler ce record. Le calendrier des jours à bonus persiste lors des nouvelles tentatives. Le debug ne réécrit aucune de ces deux clés.
 
-Les rangs sont enregistrés par position dans un tableau. Pour ajouter une amélioration, conserver l’ordre des entrées existantes, ajouter son indice à une branche de `branches`, compléter `extraRanks` et prévoir la lecture des anciennes sauvegardes. Vérifier les plafonds des deux campagnes.
+Les rangs sont enregistrés par position dans un tableau. Roulade express occupe l’indice 9. `readCampaign` complète les anciens tableaux avec des zéros, sans déplacer les achats existants. Pour ajouter une amélioration, conserver l’ordre des entrées existantes, ajouter son indice à une branche de `branches`, compléter `extraRanks` et prévoir la lecture des anciennes sauvegardes. Vérifier les plafonds des deux campagnes.
 
 Après toute modification des sources, lancer [la génération et les tests](../README.md#modifier-le-jeu) puis inclure les deux HTML générés dans le commit. Les tests utilisent les pages générées. Tester avant de reconstruire risque donc de valider la version précédente.
