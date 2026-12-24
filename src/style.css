@@ -171,6 +171,26 @@ h1 span {
   padding: 0.8cqw 1.7cqw;
   border-radius: 1cqw;
 }
+#puppy {
+  width: 35cqw;
+  padding: 0.6cqw;
+  border: 0.35cqw solid #392137;
+  border-radius: 0.8cqw;
+  background: #fffdf2;
+  color: #392137;
+  font:
+    max(16px, 4cqw) J,
+    monospace;
+  text-align: center;
+  user-select: text;
+}
+#puppy:focus {
+  outline: 0.45cqw solid #d48714;
+}
+#go:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 #cancel,
 #menuButton {
   display: inline-flex;

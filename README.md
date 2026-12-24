@@ -10,6 +10,8 @@ Ouvrir le fichier `index.html` téléchargé dans un navigateur. Le jeu fonction
 
 ## Jouer
 
+Dans « Nouvelle partie », donne un nom à ton teckel avant le générique (12 caractères maximum). Laisse le champ vide pour garder Digby. Valide avec Entrée ou le bouton à l’écran. Annuler ou appuyer sur Échap laisse ta partie intacte. Le nom est conservé en New Game+ ; le chien du voisin reste Biscuit.
+
 Le générique de 22 secondes se passe avec le bouton à l’écran, Échap, Entrée ou Espace. Le prologue animé présente Walter, Félix et Digby. Le bouton « Jour 1 · Au jardin ! » lance la partie immédiatement. Avec une sauvegarde, « Continuer » ouvre la boutique du jour sauvegardé et « Revoir l’intro » rejoue la scène sans perdre la progression.
 
 Chaque journée dure **25 secondes**. Les chats recouvrent leurs crottes de terre. Repère le sommet qui dépasse et ramasse-les avant que Digby les déterre pour les manger. Chaque trou dans la pelouse coûte un cœur à Walter. Le coupable gratte pendant 0,72 seconde et laisse un trou jusqu’au soir, sauf si Walter le répare. Ces trous ne bloquent pas les déplacements. En New Game+, l’autre teckel continue sa course. Dans les six dernières secondes, les chiens accélèrent de 32 %. Après une défaite, tu peux dépenser tes gains et retenter le même jour. En haut, le panneau indique le jour et la météo, le réveil compte les secondes et la cagnotte affiche le solde disponible en boutique. Le bilan compte uniquement les trous encore visibles. Le cercle autour du canard indique la recharge du PouikPouik.

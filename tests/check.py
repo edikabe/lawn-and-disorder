@@ -28,6 +28,12 @@ with sync_playwright() as pw:
     assert p.locator('#debug').is_hidden()
     p.keyboard.press('F2')
     assert run('state') == 'menu'
+    p.click('#play')
+    assert p.input_value('#puppy') == 'Digby'
+    p.fill('#puppy', '<img>')
+    assert p.is_disabled('#go')
+    p.keyboard.press('Escape')
+    assert run("panel.hidden && !localStorage.winstonGarden")
     # Pause keeps the live simulation. Closing the shop leaves the campaign intact.
     run("muted=true;day=3;bank=36;best=19;save()")
     p.reload()
@@ -48,8 +54,8 @@ with sync_playwright() as pw:
     p.keyboard.press('Escape')
     assert run("state==='run'")
     p.keyboard.press('Escape')
-    run("$('#menuButton').click();$('#newGame').click();$('#cancel').click()")
-    assert run("state==='menu' && suspended && !$('#play').hidden")
+    run("$('#menuButton').click();$('#newGame').click();$('#puppy').value='Tom';$('#cancel').click()")
+    assert run("state==='menu' && suspended && dogName==='Digby' && !$('#play').hidden")
     run("$('#play').click()")
     assert run("state==='run' && !toy.hidden && home.hidden")
     assert run("JSON.stringify([w,pack,cats,time,cool,freeze,bank])")==snapshot
@@ -64,13 +70,16 @@ with sync_playwright() as pw:
     calendar = run('save();rewardDays')
     p.reload()
     assert run('rewardDays') == calendar
-    run("muted=true;$('#play').click();creditsStep(14);creditsStep(6)")
+    run("muted=true;$('#play').click()")
+    p.fill('#puppy', '  Léon  ')
+    p.press('#puppy', 'Enter')
     assert run("state==='credits' && !$('#skip').hidden")
-    run("creditsStep(2);drawOpening(0);drawOpening(2.84);drawOpening(4)")
-    assert run("state==='opening' && home.hidden && !panel.hidden")
+    run("creditsStep(14);creditsStep(6);creditsStep(2);drawOpening(0);drawOpening(2.84);drawOpening(4)")
+    assert run("state==='opening' && home.hidden && panel.textContent.includes('Léon')")
     run("$('#go').click();draw()")
     assert run("state==='run' && time===0 && !$('nav').hidden && panel.hidden")
     assert run('pack.length') == 1
+    assert run('d.name') == 'Léon'
     # A dog facing away from Walter abandons its target, even on contact.
     run('''w.x=40;d.x=180;d.f=1;cats=[]
         piles=[{...pos(205,d.y),ready:0}];update(.01)
@@ -92,6 +101,8 @@ with sync_playwright() as pw:
     run("$('#go').click()")
     assert run("plus && day===1 && state==='shop'")
     assert run("$('h2').textContent==='New Game+ · Double peine'")
+    p.reload()
+    assert run("dogName==='Léon' && plus && canContinue()")
     original = run('localStorage.winstonGarden')
     p.goto('http://game.test/debug.html')
     assert run('state') == 'config'
@@ -328,7 +339,11 @@ with sync_playwright() as pw:
     phone.add_init_script('window.requestAnimationFrame = () => 0')
     phone.goto('http://game.test/index.html')
     mobile = phone.evaluate
-    mobile("muted=true;$('#play').click();$('#skip').click();drawOpening(3.6)")
+    mobile("muted=true;$('#play').click()")
+    phone.fill('#puppy', '')
+    phone.tap('#go')
+    assert mobile("dogName==='Digby' && state==='credits'")
+    mobile("$('#skip').click();drawOpening(3.6)")
     mobile("$('#go').click();plus=true;start();update(.01);draw()")
     for size in [(390,844),(844,390),(820,1180),(1180,820)]:
         phone.set_viewport_size(dict(zip(("width","height"),size)))

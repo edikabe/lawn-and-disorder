@@ -42,6 +42,7 @@ it('conserve les achats des versions à quatre à sept améliorations', () => {
   ]) {
     const raw = JSON.stringify({ day: 7, bank: 31, levels })
     expect(readCampaign(raw, [2, 5])).toMatchObject({
+      dogName: 'Digby',
       day: 7,
       bank: 31,
       levels: [2, 1, 2, 1, 0, 0, 0, 0, 0],
@@ -67,4 +68,16 @@ it('prolonge le PouikPouik sans permettre de figer les chiens en continu', () =>
   expect([0, 1, 2, 3, 4].map(squeakDuration)).toEqual([2, 2.5, 3, 3.5, 4])
   expect(squeakCycle([0, 0, 0, 0, 0, 0, 0])).toBe(8)
   expect(squeakCycle([0, 0, 5, 0, 0, 0, 4])).toBe(5)
+})
+
+it('restaure le nom du teckel sans perdre une sauvegarde au nom invalide', () => {
+  const load = (dogName: unknown) =>
+    readCampaign(
+      JSON.stringify({ dogName, day: 4, bank: 18, levels: [1, 0, 0, 0] }),
+      [],
+    )
+  expect(load('  P’tit  Loup ')?.dogName).toBe('P’tit Loup')
+  for (const name of [null, 8, '', '<b>Toutou', 'BeaucoupTropLong']) {
+    expect(load(name)).toMatchObject({ dogName: 'Digby', day: 4, bank: 18 })
+  }
 })

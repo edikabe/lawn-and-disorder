@@ -532,6 +532,7 @@ function drawCloseup(
   deadline: number,
   blond: boolean,
   cool: number,
+  name: string,
   variant: 'classic' | 'sniff' | 'love' = 'classic',
 ) {
   const clamp = (v: number) => Math.min(1, Math.max(0, v))
@@ -730,14 +731,10 @@ function drawCloseup(
   c.font = '27px J'
   c.fillStyle = '#fff4d7'
   if (snap || cool > 0)
-    c.fillText(
-      snap ? 'Trop tard…' : blond ? 'Biscuit… NON !' : 'Digby… NON !',
-      240,
-      281,
-    )
+    c.fillText(snap ? 'Trop tard…' : `${name}… NON !`, 240, 281)
   else {
     c.textAlign = 'left'
-    c.fillText(blond ? 'BISCUIT, NON !' : 'DIGBY, NON !', 16, 278)
+    c.fillText(`${name.toUpperCase()}, NON !`, 16, 278, 218)
     r(16, 285, 218, 5, '#55253b')
     r(16, 285, 218 * (1 - slow), 5, '#ff5257')
   }

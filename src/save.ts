@@ -1,6 +1,19 @@
 import { extraRanks, items, lastDay } from './rules'
 
+export const defaultDogName = 'Digby'
+export const dogNameLimit = 12
+
+export function parseDogName(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const name = value.normalize('NFC').trim().replace(/\s+/gu, ' ')
+  if (!name) return defaultDogName
+  return name.length <= dogNameLimit && /^\p{L}[\p{L}\p{M} ’'-]*$/u.test(name)
+    ? name
+    : null
+}
+
 export interface Campaign {
+  dogName: string
   day: number
   bank: number
   levels: number[]
@@ -25,7 +38,7 @@ export function readCampaign(
     return null
   }
   if (!data || typeof data !== 'object') return null
-  const { day, bank, levels, plus, finished, rewardDays } =
+  const { day, bank, levels, plus, finished, rewardDays, dogName } =
     data as Partial<Campaign>
   if (
     !integer(day) ||
@@ -48,6 +61,7 @@ export function readCampaign(
   )
     return null
   return {
+    dogName: parseDogName(dogName) ?? defaultDogName,
     day: Math.min(day, lastDay),
     bank,
     levels,

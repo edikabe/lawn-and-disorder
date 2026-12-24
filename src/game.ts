@@ -23,7 +23,12 @@ import {
 import { Gardening, gardeningDay, repairSeconds } from './gardening'
 import { drawDogHeart, drawHud, drawRepair, drawSpeech, resetHud } from './hud'
 import { playProut } from './prout'
-import { readCampaign } from './save'
+import {
+  defaultDogName,
+  dogNameLimit,
+  parseDogName,
+  readCampaign,
+} from './save'
 import { Dialogue } from './speech'
 import './style.css'
 import { debugCalendar, rewardCalendar, rewards } from './bonuses'
@@ -155,6 +160,7 @@ function dialog(title: string, html: string, label: string, fn: () => void) {
   panel.hidden = false
   $('h2').textContent = title
   $('section').innerHTML = html
+  button('#go').disabled = false
   $('#go').textContent = label
   action = fn
   keys = {}
@@ -292,7 +298,7 @@ function reveal() {
   beep(490, 1200, 0.5)
   dialog(
     'La véritable fin',
-    '<p>Félix avait enterré deux os en or gravés « Digby » et « Biscuit ». Pour une fois, les teckels délaissent la crotte. Walter peut enfin allumer le barbecue.</p><p>FIN · Douze jours pour faire griller une saucisse.</p>',
+    `<p>Félix avait enterré deux os en or gravés « ${dogName} » et « Biscuit ». Pour une fois, les teckels délaissent la crotte. Walter peut enfin allumer le barbecue.</p><p>FIN · Douze jours pour faire griller une saucisse.</p>`,
     'Rejouer en New Game+',
     briefing,
   )
@@ -370,10 +376,12 @@ function briefing() {
   $('#back').onclick = ending
 }
 
+let dogName = defaultDogName
 function save() {
   if (testing) return
   try {
     localStorage.winstonGarden = JSON.stringify({
+      dogName,
       day,
       bank,
       levels,
@@ -389,7 +397,8 @@ try {
     localStorage.getItem('winstonGarden'),
     rewardDays,
   )
-  if (campaign) ({ day, bank, levels, plus, rewardDays, finished } = campaign)
+  if (campaign)
+    ({ dogName, day, bank, levels, plus, rewardDays, finished } = campaign)
 } catch {
   /* Le navigateur peut interdire le stockage local. */
 }
@@ -443,13 +452,39 @@ function newGame() {
   beginCredits()
 }
 function confirmNewGame() {
+  const restart = canContinue()
   dialog(
-    'Nouvelle partie ?',
-    `<p>Tu vas recommencer au jour 1 et perdre ta progression du jour ${day}, tes crottes et tes améliorations. Ton record sera conservé.</p>`,
-    'Recommencer',
-    newGame,
+    'Quel nom pour ton chien ?',
+    `<p><label for="puppy">Nom du teckel · ${dogNameLimit} caractères max.</label></p>
+    <input id="puppy" maxlength="${dogNameLimit}" autocomplete="off" spellcheck="false" placeholder="${defaultDogName}">
+    ${restart ? `<p>Recommencer efface ta progression du jour ${day}, tes crottes et tes améliorations. Ton record sera conservé.</p>` : '<p>Walter va souvent crier son nom !</p>'}`,
+    restart ? 'Recommencer' : 'Commencer',
+    () => {
+      dogName = parseDogName(input.value) ?? defaultDogName
+      newGame()
+    },
   )
+  const input = required<HTMLInputElement>('#puppy')
+  input.value = dogName
+  input.oninput = () => {
+    const valid = parseDogName(input.value) !== null
+    input.setCustomValidity(
+      valid
+        ? ''
+        : 'Commence par une lettre. Utilise des lettres, espaces, traits d’union ou apostrophes.',
+    )
+    button('#go').disabled = !valid
+    if (!valid) input.reportValidity()
+  }
+  input.onkeydown = (event) => {
+    if (event.key === 'Enter' && !event.isComposing) {
+      event.stopPropagation()
+      event.preventDefault()
+      if (!event.repeat) button('#go').click()
+    }
+  }
   secondaryAction('cancel', 'Annuler', mainMenu)
+  input.select()
 }
 function secondaryAction(id: string, label: string, fn: () => void) {
   const button = document.createElement('button')
@@ -462,7 +497,7 @@ function intro() {
   beep(330, 660)
   dialog(
     '12 jours pour un trophée',
-    '<p>Walter vise la Pelouse d’or. Les chats peuvent feinter ! Les mouches attirent les chiens vers les vieilles crottes.</p><p>Clique sur les crottes ou utilise les flèches pour les ramasser. Espace ou « PouikPouik ! » distrait Digby.</p><p>Tiens 25 secondes. Au départ, Walter craque au troisième trou. Un sac de graines en rebouche un. Guette les bonus violets !</p>',
+    `<p>Walter vise la Pelouse d’or. Les chats peuvent feinter ! Les mouches attirent les chiens vers les vieilles crottes.</p><p>Clique sur les crottes ou utilise les flèches pour les ramasser. Espace ou « PouikPouik ! » distrait ${dogName}.</p><p>Tiens 25 secondes. Au départ, Walter craque au troisième trou. Un sac de graines en rebouche un. Guette les bonus violets !</p>`,
     'Retour au menu',
     mainMenu,
   )
@@ -516,7 +551,7 @@ function opening() {
   panel.classList.add('finale')
   dialog(
     'Le barbecue de Walter',
-    '<p>Depuis 11 ans, Walter finit deuxième à la Pelouse d’or. Derrière le gazon en plastique du voisin. Dans 12 jours, le jury vient déjeuner ici !</p><p>Félix enterre ses crottes. Digby en raffole ! Pour les manger, il arrache le gazon à coups de pattes. Au troisième trou, Walter craque.</p><p>Ramasse les crottes avant lui ou distrais-le avec le PouikPouik (Espace).</p>',
+    `<p>Depuis 11 ans, Walter finit deuxième à la Pelouse d’or. Derrière le gazon en plastique du voisin. Dans 12 jours, le jury vient déjeuner ici !</p><p>Félix enterre ses crottes. ${dogName} en raffole ! Pour les manger, il arrache le gazon à coups de pattes. Au troisième trou, Walter craque.</p><p>Ramasse les crottes avant lui ou distrais-le avec le PouikPouik (Espace).</p>`,
     canContinue() ? 'Continuer la partie' : 'Jour 1 · Au jardin !',
     () => {
       panel.classList.remove('finale')
@@ -563,7 +598,7 @@ function drawOpening(t: number) {
     t < 1.4
       ? 'Gazon impeccable !'
       : age < 0
-        ? 'DIGBY, NON !'
+        ? `${dogName.toUpperCase()}, NON !`
         : 'J’AI SEMÉ HIER !',
     { x: 83, y: 152 - jump },
     [],
@@ -574,7 +609,7 @@ function drawOpening(t: number) {
   c.restore()
 }
 $('#prologue').onclick = beginCredits
-$('#play').onclick = () => (canContinue() ? continueGame() : beginCredits())
+$('#play').onclick = () => (canContinue() ? continueGame() : confirmNewGame())
 $('#newGame').onclick = confirmNewGame
 $('#help').onclick = () => {
   if (state === 'menu') intro()
@@ -644,7 +679,7 @@ function forecast() {
   if (day === gardeningDay && !plus)
     return 'Nouveau · Main verte dans la branche Pelouse !'
   if (plus)
-    return `Digby et Biscuit · ${quota()} os sur 3 · B pour les distraire`
+    return `${dogName} et Biscuit · ${quota()} os sur 3 · B pour les distraire`
   if (day === lastDay)
     return 'Fin du monde dans 25 s. Le jury maintient le concours.'
   if (day === 3) return 'Première pluie ! Les crampons sont disponibles.'
@@ -708,7 +743,14 @@ function price(i: number) {
   return upgradePrice(i, levels[i])
 }
 function cinema(t: number) {
-  drawCloseup(t, deadline, !!guest && culprit === guest, cool, closeup.variant)
+  drawCloseup(
+    t,
+    deadline,
+    !!guest && culprit === guest,
+    cool,
+    culprit?.name ?? dogName,
+    closeup.variant,
+  )
 }
 function hasFlies(p: Pile) {
   return attractsFlies(p, time)
@@ -872,7 +914,7 @@ function start() {
   stats = difficulty(day, plus)
   sky = weather(day)
   w = { ...pos(215, 183), vx: 0, vy: 0 }
-  d = { ...pos(51, 235), name: 'Digby' }
+  d = { ...pos(51, 235), name: dogName }
   goal = null
   guest = plus ? { ...pos(422, 110), name: 'Biscuit', f: -1 } : null
   pack = guest ? [d, guest] : [d]
@@ -1208,7 +1250,7 @@ function squeak() {
     freeze = squeakDuration(levels[6])
     cool = squeakCycle(levels)
     beep(1300, 380, 0.28)
-    say(plus ? 'Les deux : « MON CANARD ! »' : 'Digby : « MON CANARD ! »')
+    say(plus ? 'Les deux : « MON CANARD ! »' : `${dogName} : « MON CANARD ! »`)
     draw()
   }
 }
@@ -1334,7 +1376,7 @@ function update(dt: number) {
   }
   if (time >= duration - 6 && time - dt < duration - 6) {
     beep(370, 900)
-    say(plus ? 'Les deux au sprint !' : 'Digby passe au sprint !', true)
+    say(plus ? 'Les deux au sprint !' : `${dogName} passe au sprint !`, true)
   }
   // A fresh drop under a distracted dog must not cause an instant bite either.
   if (freeze || justWoke) {
